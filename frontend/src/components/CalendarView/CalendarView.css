@@ -32,8 +32,23 @@
   background: var(--background-2);
 }
 
-.calendar-cell header {
+.calendar-cell-header {
   margin-bottom: 8px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.calendar-add-button {
+  border: 0;
+  background: transparent;
+  color: var(--main-text-1);
+  padding: 0;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.25;
   font-weight: 700;
 }
 
@@ -41,4 +56,22 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.calendar-inline-create-card {
+  margin-bottom: 0;
+}
+
+.calendar-inline-create-input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--main-text-1);
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+.calendar-inline-create-input::placeholder {
+  color: var(--main-text-2);
 }

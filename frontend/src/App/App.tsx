@@ -11,6 +11,12 @@ import type { AllTasksResponse, Settings, Task, TaskInput, WeekResponse } from "
 import "./App.css";
 
 const initialMonthDate = new Date();
+function toLocalDateString(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 export default function App() {
   const [activeView, setActiveView] = useState<"week" | "calendar">("week");
@@ -20,7 +26,7 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>({ vaultPath: "", colorMode: "light", tags: [] });
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
+  const [inlineCreateDate, setInlineCreateDate] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [currentYear, setCurrentYear] = useState(initialMonthDate.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(initialMonthDate.getMonth() + 1);
@@ -69,7 +75,7 @@ export default function App() {
 
   async function handleCreateTask(payload: TaskInput) {
     await api.createTask(payload);
-    setIsCreating(false);
+    setInlineCreateDate(null);
     await refreshAll();
   }
 
@@ -127,6 +133,23 @@ export default function App() {
     setCurrentMonth(nextDate.getMonth() + 1);
   }
 
+  function openInlineCreateForDate(date: string) {
+    setInlineCreateDate(date);
+  }
+
+  function openInlineCreateForToday() {
+    const today = weekData?.days[0]?.date ?? toLocalDateString(new Date());
+    setInlineCreateDate(today);
+  }
+
+  async function handleCreateInlineTask(date: string, title: string) {
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) {
+      return;
+    }
+    await handleCreateTask({ date, title: trimmedTitle });
+  }
+
   function getTagColor(tagTitle?: string): string | undefined {
     const normalizedTagTitle = tagTitle?.trim().toLowerCase();
     if (!normalizedTagTitle) {
@@ -141,7 +164,7 @@ export default function App() {
       <Header
         activeView={activeView}
         onChangeView={setActiveView}
-        onNewTask={() => setIsCreating(true)}
+        onNewTask={openInlineCreateForToday}
         onOpenSettings={() => setShowSettings(true)}
       />
 
@@ -157,6 +180,10 @@ export default function App() {
               getTagColor={getTagColor}
               onSelectTask={setSelectedTask}
               onToggleTask={(task) => void handleToggleTask(task)}
+              inlineCreateDate={inlineCreateDate}
+              onCreateForDate={openInlineCreateForDate}
+              onCancelInlineCreate={() => setInlineCreateDate(null)}
+              onSubmitInlineCreate={(date, title) => void handleCreateInlineTask(date, title)}
             />
           ) : null}
           {!loading && activeView === "calendar" ? (
@@ -173,6 +200,10 @@ export default function App() {
                 tasks={monthTasks}
                 getTagColor={getTagColor}
                 onSelectTask={setSelectedTask}
+                inlineCreateDate={inlineCreateDate}
+                onCreateForDate={openInlineCreateForDate}
+                onCancelInlineCreate={() => setInlineCreateDate(null)}
+                onSubmitInlineCreate={(date, title) => void handleCreateInlineTask(date, title)}
               />
             </>
           ) : null}
@@ -187,14 +218,6 @@ export default function App() {
           onDelete={(task) => void handleDeleteTask(task)}
           onComplete={(task) => void handleCompleteTask(task)}
           onReopen={(task) => void handleReopenTask(task)}
-        />
-      ) : null}
-
-      {isCreating ? (
-        <TaskFormModal
-          tags={settings.tags}
-          onClose={() => setIsCreating(false)}
-          onSubmit={handleCreateTask}
         />
       ) : null}
 

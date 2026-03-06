@@ -6,6 +6,7 @@ import "./TaskFormModal.css";
 type TaskFormModalProps = {
   task?: Task | null;
   tags: TagSetting[];
+  initialDate?: string;
   onClose: () => void;
   onSubmit: (task: TaskInput) => Promise<void>;
 };
@@ -21,13 +22,13 @@ const emptyForm: TaskInput = {
   notePath: ""
 };
 
-export function TaskFormModal({ task, tags, onClose, onSubmit }: TaskFormModalProps) {
+export function TaskFormModal({ task, tags, initialDate, onClose, onSubmit }: TaskFormModalProps) {
   const [form, setForm] = useState<TaskInput>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     setForm({
-      date: task?.date ?? "",
+      date: task?.date ?? initialDate ?? "",
       title: task?.title ?? "",
       time: task?.time ?? "",
       description: task?.description ?? "",
@@ -36,7 +37,7 @@ export function TaskFormModal({ task, tags, onClose, onSubmit }: TaskFormModalPr
       tag: task?.tag ?? "",
       notePath: task?.notePath ?? ""
     });
-  }, [task]);
+  }, [initialDate, task]);
 
   function updateField<K extends keyof TaskInput>(key: K, value: string) {
     setForm((current) => ({ ...current, [key]: value }));

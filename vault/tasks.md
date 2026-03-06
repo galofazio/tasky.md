@@ -1,3 +1,5 @@
 - [ ] date=2026-03-06 | title=Pay rent | time=10:00 | description=Transfer via bank app | recurrence=monthly | location=Home | tag=Finance | notePath=Areas/Finance/Rent.md | id=task_001
+- [ ] date=2026-03-07 | title=Planiiinnn | id=task_1772832017410_ol4kk0
 - [ ] date=2026-03-07 | title=Plan next sprint andthen plan the next one and the next one | time=09:00 | tag=Work | id=task_002
+- [ ] date=2026-03-07 | title=Plan next sprints forever | time=10:00 | tag=Personal | id=task_1772831332125_o2kqzx
 - [ ] date=2026-03-10 | title=Buy groceries | location=Neighborhood market | tag=Errands | id=task_003

@@ -2,47 +2,55 @@
   font-family: "Space Grotesk", sans-serif;
   line-height: 1.4;
   font-weight: 400;
-  --text-primary: #10201b;
-  --app-background:
-    radial-gradient(circle at top left, rgba(216, 244, 228, 0.95), transparent 35%),
-    linear-gradient(135deg, #f5f1e8 0%, #d9ebe0 50%, #eff6f1 100%);
-  --panel: rgba(255, 252, 245, 0.9);
-  --panel-border: rgba(16, 32, 27, 0.1);
-  --task-card-border: rgba(16, 32, 27, 0.08);
-  --surface: rgba(255, 255, 255, 0.85);
-  --surface-soft: rgba(255, 255, 255, 0.72);
-  --surface-muted: rgba(255, 255, 255, 0.2);
+  --border-1: #808080;
+  --main-text-1: #10201b;
+  --main-text-2: #53625d;
+  --accent-text-1: #134834;
+  --accent-text-2: #ffffff;
+  --background-1: #dbebe1;
+  --background-2: #f4f1e8;
+  --background-3: #fffcf5;
+  --surface-1: rgba(255, 255, 255, 0.85);
+  --surface-2: rgba(255, 255, 255, 0.72);
+  --surface-3: rgba(255, 255, 255, 0.2);
   --surface-disabled: rgba(255, 255, 255, 0.55);
-  --header-bg: rgba(245, 241, 232, 0.92);
-  --header-border: rgba(16, 32, 27, 0.08);
-  --modal-bg: #fffcf5;
-  --input-bg: #ffffff;
-  --accent: #1d6b50;
-  --accent-dark: #134834;
-  --ink-soft: #53625d;
-  --danger: #a6403b;
-  --shadow: 0 12px 32px rgba(16, 32, 27, 0.1);
+  --overlay-1: rgba(11, 20, 16, 0.4);
+  --accent-1: #1d6b50;
+  --accent-weak: rgba(29, 107, 80, 0.12);
+  --accent-border: rgba(29, 107, 80, 0.2);
+  --danger-1: #a6403b;
+  --danger-border: rgba(166, 64, 59, 0.2);
+  --error-1: #7f231f;
+  --shadow-1: 0 12px 32px rgba(16, 32, 27, 0.1);
+  --panel-border: rgba(16, 32, 27, 0.1);
+  --input-border: rgba(16, 32, 27, 0.12);
+  --calendar-tile-border: rgba(16, 32, 27, 0.07);
 }
 
 :root[data-theme="dark"] {
-  --text-primary: #e7ebe8;
-  --app-background: #191919;
-  --panel: #222222;
-  --panel-border: rgba(255, 255, 255, 0.08);
-  --task-card-border: #505050;
-  --surface: #222222;
-  --surface-soft: #222222;
-  --surface-muted: #222222;
+  --border-1: #505050;
+  --main-text-1: #e7ebe8;
+  --main-text-2: #a8b4af;
+  --accent-text-1: #dbf2e7;
+  --accent-text-2: #222222;
+  --background-1: #191919;
+  --background-2: #191919;
+  --background-3: #222222;
+  --surface-1: #222222;
+  --surface-2: #222222;
+  --surface-3: #222222;
   --surface-disabled: rgba(34, 34, 34, 0.6);
-  --header-bg: #222222;
-  --header-border: #505050;
-  --modal-bg: #222222;
-  --input-bg: #222222;
-  --accent: #2a8a68;
-  --accent-dark: #dbf2e7;
-  --ink-soft: #a8b4af;
-  --danger: #db7f78;
-  --shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+  --overlay-1: rgba(0, 0, 0, 0.45);
+  --accent-1: #2a8a68;
+  --accent-weak: rgba(42, 138, 104, 0.12);
+  --accent-border: rgba(42, 138, 104, 0.26);
+  --danger-1: #db7f78;
+  --danger-border: rgba(219, 127, 120, 0.28);
+  --error-1: #db7f78;
+  --shadow-1: 0 16px 36px rgba(0, 0, 0, 0.28);
+  --panel-border: rgba(255, 255, 255, 0.08);
+  --input-border: rgba(255, 255, 255, 0.14);
+  --calendar-tile-border: rgba(255, 255, 255, 0.08);
 }
 
 * {
@@ -52,8 +60,10 @@
 body {
   margin: 0;
   min-height: 100vh;
-  color: var(--text-primary);
-  background: var(--app-background);
+  color: var(--main-text-1);
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--background-1) 80%, transparent) 0%, transparent 35%),
+    linear-gradient(135deg, var(--background-2) 0%, var(--background-1) 100%);
 }
 
 button,

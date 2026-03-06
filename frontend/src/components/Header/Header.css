@@ -7,8 +7,8 @@
   gap: 12px;
   padding: 5px 8px;
   align-items: center;
-  background: var(--header-bg);
-  border-bottom: 1px solid var(--header-border);
+  background: var(--background-3);
+  border-bottom: 1px solid var(--border-1);
   backdrop-filter: blur(10px);
 }
 
@@ -29,7 +29,7 @@
   display: inline-flex;
   padding: 2px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  background: var(--accent-weak);
 }
 
 .segmented-control button {
@@ -40,8 +40,8 @@
 }
 
 .segmented-control .active {
-  background: var(--accent);
-  color: white;
+  background: var(--accent-1);
+  color: var(--accent-text-2);
 }
 
 .header-settings-button {

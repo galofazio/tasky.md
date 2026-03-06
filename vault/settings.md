@@ -1,5 +1,5 @@
 vaultPath: d:/Documents/Trabajo/tasky.md/vault
-colorMode: light
+colorMode: dark
 
 tags:
 - Work | #B8D8BD

@@ -4,7 +4,7 @@
   display: inline-flex;
   padding: 2px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  background: var(--accent-weak);
 }
 
 .settings-mode-toggle button {
@@ -12,12 +12,12 @@
   border-radius: 8px;
   padding: 8px 12px;
   background: transparent;
-  color: var(--text-primary);
+  color: var(--main-text-1);
 }
 
 .settings-mode-toggle .active {
-  background: var(--accent);
-  color: white;
+  background: var(--accent-1);
+  color: var(--accent-text-2);
 }
 
 .settings-form textarea {

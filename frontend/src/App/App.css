@@ -3,10 +3,10 @@
 }
 
 .panel {
-  background: var(--panel);
+  background: var(--background-3);
   border: 1px solid var(--panel-border);
   border-radius: 12px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
   backdrop-filter: blur(8px);
 }
 
@@ -27,14 +27,14 @@
 }
 
 .primary-button {
-  background: var(--accent);
-  color: white;
+  background: var(--accent-1);
+  color: var(--accent-text-2);
 }
 
 .secondary-button {
-  background: white;
-  color: var(--accent-dark);
-  border: 1px solid rgba(29, 107, 80, 0.2);
+  background: var(--background-3);
+  color: var(--accent-text-1);
+  border: 1px solid var(--accent-border);
 }
 
 .transparent-action-button {
@@ -42,12 +42,12 @@
 }
 
 .danger-button {
-  color: var(--danger);
-  border-color: rgba(166, 64, 59, 0.2);
+  color: var(--danger-1);
+  border-color: var(--danger-border);
 }
 
 .muted {
-  color: var(--ink-soft);
+  color: var(--main-text-2);
 }
 
 .empty-state,
@@ -57,5 +57,5 @@
 
 .error-banner {
   margin-bottom: 8px;
-  color: #7f231f;
+  color: var(--error-1);
 }

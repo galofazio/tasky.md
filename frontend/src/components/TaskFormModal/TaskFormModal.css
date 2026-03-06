@@ -11,8 +11,8 @@
 .task-form input,
 .task-form textarea {
   border-radius: 8px;
-  border: 1px solid rgba(16, 32, 27, 0.12);
+  border: 1px solid var(--input-border);
   padding: 10px 12px;
-  background: var(--input-bg);
-  color: var(--text-primary);
+  background: var(--background-3);
+  color: var(--main-text-1);
 }

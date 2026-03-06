@@ -11,7 +11,7 @@
 }
 
 .task-detail-grid span {
-  color: var(--ink-soft);
+  color: var(--main-text-2);
 }
 
 @media (max-width: 720px) {

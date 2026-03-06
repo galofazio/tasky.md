@@ -1,7 +1,7 @@
 .task-compact-item {
   width: 100%;
-  border: 1px solid rgba(16, 32, 27, 0.08);
-  background: var(--surface);
+  border: 1px solid var(--border-1);
+  background: var(--surface-1);
   border-radius: 8px;
   text-align: left;
   padding: 0 6px;
@@ -18,10 +18,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   word-break: break-all;
+  color: var(--accent-text-2);
 }
 
 .task-compact-time {
   flex: 0 0 auto;
   white-space: nowrap;
-  color: rgba(16, 32, 27, 0.8);
+  color: var(--accent-text-2);
 }

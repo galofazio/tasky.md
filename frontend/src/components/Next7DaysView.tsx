@@ -6,9 +6,10 @@ type Next7DaysViewProps = {
   data: WeekResponse | null;
   completedTasks: Task[];
   onSelectTask: (task: Task) => void;
+  onToggleTask: (task: Task) => void;
 };
 
-export function Next7DaysView({ data, completedTasks, onSelectTask }: Next7DaysViewProps) {
+export function Next7DaysView({ data, completedTasks, onSelectTask, onToggleTask }: Next7DaysViewProps) {
   if (!data) {
     return <div className="panel empty-state">Loading weekly tasks...</div>;
   }
@@ -20,7 +21,7 @@ export function Next7DaysView({ data, completedTasks, onSelectTask }: Next7DaysV
           <h2>Overdue</h2>
         </header>
         <div className="task-list">
-          {data.overdue.length ? data.overdue.map((task) => <TaskCard key={task.id} task={task} onClick={onSelectTask} />) : <p className="muted">No overdue tasks.</p>}
+          {data.overdue.length ? data.overdue.map((task) => <TaskCard key={task.id} task={task} onClick={onSelectTask} onToggle={onToggleTask} />) : <p className="muted">No overdue tasks.</p>}
         </div>
       </article>
       {data.days.map((day, index) => (
@@ -29,13 +30,13 @@ export function Next7DaysView({ data, completedTasks, onSelectTask }: Next7DaysV
             <h2>{index === 0 ? `${formatDateLabel(day.date)} (Today)` : formatDateLabel(day.date)}</h2>
           </header>
           <div className="task-list">
-            {day.tasks.length ? day.tasks.map((task) => <TaskCard key={task.id} task={task} onClick={onSelectTask} />) : <p className="muted">No tasks.</p>}
+            {day.tasks.length ? day.tasks.map((task) => <TaskCard key={task.id} task={task} onClick={onSelectTask} onToggle={onToggleTask} />) : <p className="muted">No tasks.</p>}
             {completedTasks.filter((task) => task.date === day.date).length ? (
               <div className="completed-inline-group">
                 <p className="muted completed-inline-label">Completed</p>
                 {completedTasks
                   .filter((task) => task.date === day.date)
-                  .map((task) => <TaskCard key={task.id} task={task} disabled onClick={onSelectTask} />)}
+                  .map((task) => <TaskCard key={task.id} task={task} disabled onClick={onSelectTask} onToggle={onToggleTask} />)}
               </div>
             ) : null}
           </div>

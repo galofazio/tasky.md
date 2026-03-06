@@ -128,7 +128,7 @@ button {
 
 .week-grid {
   display: grid;
-  grid-template-columns: repeat(8, minmax(180px, 1fr));
+  grid-template-columns: repeat(8, minmax(320px, 1fr));
   gap: 10px;
   overflow-x: auto;
   padding-bottom: 4px;
@@ -141,6 +141,17 @@ button {
 
 .day-column header {
   margin-bottom: 8px;
+}
+
+.day-column h2,
+.task-card strong,
+.completed-item strong {
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.day-column h2 {
+  font-weight: 700;
 }
 
 .muted,
@@ -167,6 +178,30 @@ button {
   padding: 10px;
 }
 
+.task-card-main,
+.task-compact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.task-card-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.task-checkbox {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.compact-checkbox {
+  margin-top: 1px;
+}
+
 .disabled-task {
   opacity: 0.5;
   background: rgba(255, 255, 255, 0.55);
@@ -182,6 +217,7 @@ button {
 .completed-item strong {
   display: block;
   margin-bottom: 6px;
+  font-weight: 500;
 }
 
 .task-card-meta {

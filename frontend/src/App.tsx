@@ -96,6 +96,15 @@ export default function App() {
     await refreshAll();
   }
 
+  async function handleToggleTask(task: Task) {
+    if (task.status === "completed") {
+      await handleReopenTask(task);
+      return;
+    }
+
+    await handleCompleteTask(task);
+  }
+
   async function handleSaveSettings(nextSettings: Settings) {
     await api.updateSettings(nextSettings);
     setShowSettings(false);
@@ -128,7 +137,12 @@ export default function App() {
         <section className="content-column">
           {loading ? <div className="panel empty-state">Loading...</div> : null}
           {!loading && activeView === "week" ? (
-            <Next7DaysView data={weekData} completedTasks={allTasks.completed} onSelectTask={setSelectedTask} />
+            <Next7DaysView
+              data={weekData}
+              completedTasks={allTasks.completed}
+              onSelectTask={setSelectedTask}
+              onToggleTask={(task) => void handleToggleTask(task)}
+            />
           ) : null}
           {!loading && activeView === "calendar" ? (
             <>
@@ -138,7 +152,13 @@ export default function App() {
                 onPrevious={() => moveMonth(-1)}
                 onNext={() => moveMonth(1)}
               />
-              <CalendarView year={currentYear} month={currentMonth} tasks={monthTasks} onSelectTask={setSelectedTask} />
+              <CalendarView
+                year={currentYear}
+                month={currentMonth}
+                tasks={monthTasks}
+                onSelectTask={setSelectedTask}
+                onToggleTask={(task) => void handleToggleTask(task)}
+              />
             </>
           ) : null}
         </section>

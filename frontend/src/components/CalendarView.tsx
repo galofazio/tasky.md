@@ -7,11 +7,12 @@ type CalendarViewProps = {
   month: number;
   tasks: Task[];
   onSelectTask: (task: Task) => void;
+  onToggleTask: (task: Task) => void;
 };
 
 const weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-export function CalendarView({ year, month, tasks, onSelectTask }: CalendarViewProps) {
+export function CalendarView({ year, month, tasks, onSelectTask, onToggleTask }: CalendarViewProps) {
   const days = buildCalendarDays(year, month);
   const groupedTasks = groupTasksByDate(tasks);
 
@@ -30,7 +31,7 @@ export function CalendarView({ year, month, tasks, onSelectTask }: CalendarViewP
                 <header>{Number(day.date.slice(-2))}</header>
                 <div className="calendar-task-list">
                   {(groupedTasks[day.date] ?? []).map((task) => (
-                    <TaskCompactItem key={task.id} task={task} onClick={onSelectTask} />
+                    <TaskCompactItem key={task.id} task={task} onClick={onSelectTask} onToggle={onToggleTask} />
                   ))}
                 </div>
               </>

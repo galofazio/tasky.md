@@ -1,0 +1,17 @@
+import { z } from "zod";
+
+export const taskInputSchema = z.object({
+  date: z.string().min(1),
+  title: z.string().min(1),
+  time: z.string().min(1).optional(),
+  description: z.string().min(1).optional(),
+  recurrence: z.string().min(1).optional(),
+  location: z.string().min(1).optional(),
+  tag: z.string().min(1).optional(),
+  notePath: z.string().min(1).optional()
+});
+
+export const settingsSchema = z.object({
+  vaultPath: z.string().min(1),
+  tags: z.array(z.string().min(1))
+});

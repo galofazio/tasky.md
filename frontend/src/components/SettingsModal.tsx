@@ -1,0 +1,53 @@
+import { useEffect, useState, type FormEvent } from "react";
+import type { Settings } from "../types";
+import { ModalShell } from "./ModalShell";
+
+type SettingsModalProps = {
+  settings: Settings;
+  onClose: () => void;
+  onSubmit: (settings: Settings) => Promise<void>;
+};
+
+export function SettingsModal({ settings, onClose, onSubmit }: SettingsModalProps) {
+  const [vaultPath, setVaultPath] = useState(settings.vaultPath);
+  const [tagsText, setTagsText] = useState(settings.tags.join("\n"));
+
+  useEffect(() => {
+    setVaultPath(settings.vaultPath);
+    setTagsText(settings.tags.join("\n"));
+  }, [settings]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await onSubmit({
+      vaultPath,
+      tags: tagsText
+        .split("\n")
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+    });
+  }
+
+  return (
+    <ModalShell title="Settings" onClose={onClose}>
+      <form className="task-form" onSubmit={handleSubmit}>
+        <label>
+          <span>Vault Path</span>
+          <input value={vaultPath} onChange={(event) => setVaultPath(event.target.value)} required />
+        </label>
+        <label>
+          <span>Allowed Tags</span>
+          <textarea value={tagsText} onChange={(event) => setTagsText(event.target.value)} rows={6} />
+        </label>
+        <div className="modal-actions">
+          <button type="button" className="secondary-button" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="primary-button">
+            Save Settings
+          </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+}

@@ -173,7 +173,6 @@ export default function App() {
                 tasks={monthTasks}
                 getTagColor={getTagColor}
                 onSelectTask={setSelectedTask}
-                onToggleTask={(task) => void handleToggleTask(task)}
               />
             </>
           ) : null}

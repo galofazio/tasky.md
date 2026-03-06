@@ -1,6 +1,9 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Settings, TagSetting } from "./types.js";
+import { parseTaskLine } from "./taskParser.js";
+import { serializeTask } from "./taskSerializer.js";
+import type { Task } from "./types.js";
 import { settingsSchema } from "./validators.js";
 
 const DEFAULT_VAULT_PATH = path.resolve(process.cwd(), "..", "vault");
@@ -62,6 +65,93 @@ function serializeSettings(settings: Settings): string {
   return `${lines.join("\n")}\n`;
 }
 
+function comparePending(a: Task, b: Task): number {
+  return a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title);
+}
+
+function compareCompleted(a: Task, b: Task): number {
+  return (b.completedAt ?? "").localeCompare(a.completedAt ?? "") || a.title.localeCompare(b.title);
+}
+
+function buildTagRenameMap(previousTags: TagSetting[], nextTags: TagSetting[]): Map<string, string> {
+  const renames = new Map<string, string>();
+  const sharedLength = Math.min(previousTags.length, nextTags.length);
+
+  for (let index = 0; index < sharedLength; index += 1) {
+    const previousTitle = previousTags[index]?.title.trim();
+    const nextTitle = nextTags[index]?.title.trim();
+
+    if (!previousTitle || !nextTitle) {
+      continue;
+    }
+
+    if (previousTitle !== nextTitle) {
+      renames.set(previousTitle, nextTitle);
+    }
+  }
+
+  return renames;
+}
+
+function rewriteTaskTags(tasks: Task[], renames: Map<string, string>): Task[] {
+  return tasks.map((task) => {
+    const currentTag = task.tag?.trim();
+    if (!currentTag) {
+      return task;
+    }
+
+    const nextTag = renames.get(currentTag);
+    if (!nextTag) {
+      return task;
+    }
+
+    return {
+      ...task,
+      tag: nextTag
+    };
+  });
+}
+
+async function readTasksFromFile(filePath: string): Promise<Task[]> {
+  try {
+    const content = await readFile(filePath, "utf8");
+    return content
+      .split(/\r?\n/)
+      .map((line) => parseTaskLine(line))
+      .filter((task): task is Task => Boolean(task));
+  } catch {
+    return [];
+  }
+}
+
+async function writeTasksToFile(filePath: string, tasks: Task[]): Promise<void> {
+  const serialized = tasks.map((task) => serializeTask(task)).join("\n");
+  await writeFile(filePath, serialized ? `${serialized}\n` : "", "utf8");
+}
+
+async function syncTaskTags(previousSettings: Settings, nextSettings: Settings): Promise<void> {
+  const renames = buildTagRenameMap(previousSettings.tags, nextSettings.tags);
+  if (!renames.size) {
+    return;
+  }
+
+  const pendingFilePath = path.join(nextSettings.vaultPath, "tasks.md");
+  const completedFilePath = path.join(nextSettings.vaultPath, "completedTasks.md");
+
+  const [pendingTasks, completedTasks] = await Promise.all([
+    readTasksFromFile(pendingFilePath),
+    readTasksFromFile(completedFilePath)
+  ]);
+
+  const nextPendingTasks = rewriteTaskTags(pendingTasks, renames).sort(comparePending);
+  const nextCompletedTasks = rewriteTaskTags(completedTasks, renames).sort(compareCompleted);
+
+  await Promise.all([
+    writeTasksToFile(pendingFilePath, nextPendingTasks),
+    writeTasksToFile(completedFilePath, nextCompletedTasks)
+  ]);
+}
+
 export async function ensureDefaultSettings(): Promise<void> {
   await mkdir(DEFAULT_VAULT_PATH, { recursive: true });
 
@@ -89,8 +179,10 @@ export async function getSettings(): Promise<Settings> {
 }
 
 export async function updateSettings(input: Settings): Promise<Settings> {
+  const previousSettings = await getSettings();
   const settings = settingsSchema.parse(input);
   await mkdir(settings.vaultPath, { recursive: true });
+  await syncTaskTags(previousSettings, settings);
   const serialized = serializeSettings(settings);
   await writeFile(SETTINGS_FILE_PATH, serialized, "utf8");
   const vaultSettingsPath = path.join(settings.vaultPath, "settings.md");

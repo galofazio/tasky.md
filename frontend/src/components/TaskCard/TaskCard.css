@@ -12,29 +12,41 @@
   border-radius: 8px;
 }
 
-.task-card-main {
+.task-card-row {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 10px;
 }
 
-.task-card-content {
+.task-card-title {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.25;
+  font-weight: 500;
   min-width: 0;
   flex: 1;
 }
 
-.task-card strong {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 1rem;
-  line-height: 1.25;
-  font-weight: 500;
+.task-card-meta-row {
+  margin-top: 6px;
+  align-items: stretch;
 }
 
-.task-card-meta {
+.task-tag-marker {
+  width: 16px;
+  height: auto;
+  border-radius: 4px;
+  background: rgba(16, 32, 27, 0.12);
+  align-self: stretch;
+  flex: 0 0 auto;
+}
+
+.task-card-meta-text {
+  min-width: 0;
+  flex: 1;
+  color: var(--ink-soft);
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
 }
 
 .task-checkbox {
@@ -43,12 +55,6 @@
   margin: 2px 0 0;
   flex: 0 0 auto;
   cursor: pointer;
-}
-
-.tag-pill {
-  color: #10201b;
-  border-radius: 999px;
-  padding: 2px 8px;
 }
 
 .disabled-task {

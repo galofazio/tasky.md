@@ -128,7 +128,12 @@ export default function App() {
   }
 
   function getTagColor(tagTitle?: string): string | undefined {
-    return settings.tags.find((tag) => tag.title === tagTitle)?.hex;
+    const normalizedTagTitle = tagTitle?.trim().toLowerCase();
+    if (!normalizedTagTitle) {
+      return undefined;
+    }
+
+    return settings.tags.find((tag) => tag.title.trim().toLowerCase() === normalizedTagTitle)?.hex;
   }
 
   return (

@@ -29,20 +29,22 @@ export function TaskCard({ task, compact = false, disabled = false, tagColor, on
       role="button"
       tabIndex={0}
     >
-      <div className="task-card-row">
-        <input
-          className="task-checkbox"
-          type="checkbox"
-          checked={task.status === "completed"}
-          onChange={() => onToggle(task)}
-          onClick={(event) => event.stopPropagation()}
-          aria-label={`Mark ${task.title} as ${task.status === "completed" ? "pending" : "completed"}`}
-        />
-        <strong className="task-card-title">{task.title}</strong>
-      </div>
-      <div className="task-card-row task-card-meta-row">
-        <div className="task-tag-marker" style={tagColor ? { backgroundColor: tagColor } : undefined} />
-        <div className="task-card-meta-text">{metaParts.join(" | ")}</div>
+      <div className="task-card-layout">
+        <div className="task-card-left">
+          <input
+            className="task-checkbox"
+            type="checkbox"
+            checked={task.status === "completed"}
+            onChange={() => onToggle(task)}
+            onClick={(event) => event.stopPropagation()}
+            aria-label={`Mark ${task.title} as ${task.status === "completed" ? "pending" : "completed"}`}
+          />
+          <div className="task-tag-marker" style={tagColor ? { backgroundColor: tagColor } : undefined} />
+        </div>
+        <div className="task-card-right">
+          <strong className="task-card-title">{task.title}</strong>
+          <div className="task-card-meta-text">{metaParts.join(" | ")}</div>
+        </div>
       </div>
     </div>
   );

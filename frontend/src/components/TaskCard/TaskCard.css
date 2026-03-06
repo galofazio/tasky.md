@@ -12,10 +12,24 @@
   border-radius: 8px;
 }
 
-.task-card-row {
+.task-card-layout {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 6px;
+}
+
+.task-card-left {
   display: flex;
-  align-items: stretch;
-  gap: 10px;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.task-card-right {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 .task-card-title {
@@ -24,29 +38,19 @@
   line-height: 1.25;
   font-weight: 500;
   min-width: 0;
-  flex: 1;
-}
-
-.task-card-meta-row {
-  margin-top: 6px;
-  align-items: stretch;
 }
 
 .task-tag-marker {
   width: 16px;
-  height: auto;
+  flex: 1;
+  min-height: 20px;
   border-radius: 4px;
   background: var(--accent-weak);
-  align-self: stretch;
-  flex: 0 0 auto;
 }
 
 .task-card-meta-text {
   min-width: 0;
-  flex: 1;
   color: var(--main-text-2);
-  display: flex;
-  align-items: center;
 }
 
 .task-checkbox {

@@ -8,11 +8,13 @@
     linear-gradient(135deg, #f5f1e8 0%, #d9ebe0 50%, #eff6f1 100%);
   --panel: rgba(255, 252, 245, 0.9);
   --panel-border: rgba(16, 32, 27, 0.1);
+  --task-card-border: rgba(16, 32, 27, 0.08);
   --surface: rgba(255, 255, 255, 0.85);
   --surface-soft: rgba(255, 255, 255, 0.72);
   --surface-muted: rgba(255, 255, 255, 0.2);
   --surface-disabled: rgba(255, 255, 255, 0.55);
   --header-bg: rgba(245, 241, 232, 0.92);
+  --header-border: rgba(16, 32, 27, 0.08);
   --modal-bg: #fffcf5;
   --input-bg: #ffffff;
   --accent: #1d6b50;
@@ -24,17 +26,18 @@
 
 :root[data-theme="dark"] {
   --text-primary: #e7ebe8;
-  --app-background:
-    linear-gradient(135deg, #171717 0%, #242424 48%, #2d2d2d 100%);
-  --panel: rgba(48, 48, 48, 0.88);
-  --panel-border: rgba(231, 235, 232, 0.1);
-  --surface: rgba(66, 66, 66, 0.92);
-  --surface-soft: rgba(58, 58, 58, 0.9);
-  --surface-muted: rgba(54, 54, 54, 0.48);
-  --surface-disabled: rgba(70, 70, 70, 0.6);
-  --header-bg: rgba(30, 30, 30, 0.92);
-  --modal-bg: #282828;
-  --input-bg: #363636;
+  --app-background: #191919;
+  --panel: #222222;
+  --panel-border: rgba(255, 255, 255, 0.08);
+  --task-card-border: #505050;
+  --surface: #222222;
+  --surface-soft: #222222;
+  --surface-muted: #222222;
+  --surface-disabled: rgba(34, 34, 34, 0.6);
+  --header-bg: #222222;
+  --header-border: #505050;
+  --modal-bg: #222222;
+  --input-bg: #222222;
   --accent: #2a8a68;
   --accent-dark: #dbf2e7;
   --ink-soft: #a8b4af;

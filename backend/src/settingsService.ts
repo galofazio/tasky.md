@@ -15,12 +15,20 @@ function parseSettingsContent(content: string): Settings {
     .filter(Boolean);
 
   let vaultPath = "";
+  let colorMode: Settings["colorMode"] = "light";
   const tags: TagSetting[] = [];
   let inTags = false;
 
   for (const line of lines) {
     if (line.startsWith("vaultPath:")) {
       vaultPath = line.slice("vaultPath:".length).trim();
+      inTags = false;
+      continue;
+    }
+
+    if (line.startsWith("colorMode:")) {
+      const nextColorMode = line.slice("colorMode:".length).trim();
+      colorMode = nextColorMode === "dark" ? "dark" : "light";
       inTags = false;
       continue;
     }
@@ -41,12 +49,13 @@ function parseSettingsContent(content: string): Settings {
 
   return settingsSchema.parse({
     vaultPath,
+    colorMode,
     tags
   });
 }
 
 function serializeSettings(settings: Settings): string {
-  const lines = [`vaultPath: ${settings.vaultPath}`, "", "tags:"];
+  const lines = [`vaultPath: ${settings.vaultPath}`, `colorMode: ${settings.colorMode}`, "", "tags:"];
   for (const tag of settings.tags) {
     lines.push(`- ${tag.title} | ${tag.hex}`);
   }
@@ -61,6 +70,7 @@ export async function ensureDefaultSettings(): Promise<void> {
   } catch {
     const defaultSettings: Settings = {
       vaultPath: DEFAULT_VAULT_PATH.replace(/\\/g, "/"),
+      colorMode: "light",
       tags: [
         { title: "work", hex: "#B8D8BA" },
         { title: "personal", hex: "#F4C7AB" },

@@ -23,13 +23,13 @@
 .calendar-cell {
   min-height: 140px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--surface-soft);
   padding: 8px;
   border: 1px solid rgba(16, 32, 27, 0.07);
 }
 
 .calendar-cell.empty {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--surface-muted);
 }
 
 .calendar-cell header {

@@ -1,7 +1,7 @@
 .task-card {
   width: 100%;
   border: 1px solid rgba(16, 32, 27, 0.08);
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--surface);
   border-radius: 10px;
   text-align: left;
   padding: 10px;
@@ -46,13 +46,12 @@
 }
 
 .tag-pill {
-  background: rgba(29, 107, 80, 0.1);
-  color: var(--accent-dark);
+  color: #10201b;
   border-radius: 999px;
   padding: 2px 8px;
 }
 
 .disabled-task {
   opacity: 0.5;
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--surface-disabled);
 }

@@ -1,5 +1,25 @@
 @import "../TaskFormModal/TaskFormModal.css";
 
+.settings-mode-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.settings-mode-toggle button {
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.settings-mode-toggle .active {
+  background: var(--accent);
+  color: white;
+}
+
 .settings-form textarea {
   min-height: 140px;
 }

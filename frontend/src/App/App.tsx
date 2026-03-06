@@ -17,7 +17,7 @@ export default function App() {
   const [weekData, setWeekData] = useState<WeekResponse | null>(null);
   const [monthTasks, setMonthTasks] = useState<Task[]>([]);
   const [allTasks, setAllTasks] = useState<AllTasksResponse>({ pending: [], completed: [] });
-  const [settings, setSettings] = useState<Settings>({ vaultPath: "", tags: [] });
+  const [settings, setSettings] = useState<Settings>({ vaultPath: "", colorMode: "light", tags: [] });
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -51,6 +51,10 @@ export default function App() {
   useEffect(() => {
     void refreshAll();
   }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.colorMode;
+  }, [settings.colorMode]);
 
   useEffect(() => {
     void (async () => {

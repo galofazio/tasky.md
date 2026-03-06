@@ -22,7 +22,7 @@ export function Header({ activeView, onChangeView, onNewTask, onOpenSettings }: 
             Calendar
           </button>
         </div>
-        <button className="secondary-button" onClick={onOpenSettings}>
+        <button className="secondary-button header-settings-button" onClick={onOpenSettings}>
           Settings
         </button>
         <button className="primary-button" onClick={onNewTask}>

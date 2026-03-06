@@ -1,7 +1,7 @@
 .task-compact-item {
   width: 100%;
   border: 1px solid rgba(16, 32, 27, 0.08);
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--surface);
   border-radius: 8px;
   text-align: left;
   padding: 8px 10px;

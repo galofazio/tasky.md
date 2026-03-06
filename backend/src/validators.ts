@@ -13,6 +13,7 @@ export const taskInputSchema = z.object({
 
 export const settingsSchema = z.object({
   vaultPath: z.string().min(1),
+  colorMode: z.enum(["light", "dark"]),
   tags: z.array(
     z.object({
       title: z.string().min(1),

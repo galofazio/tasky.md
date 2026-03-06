@@ -30,7 +30,10 @@ export type TagSetting = {
   hex: string;
 };
 
+export type ColorMode = "light" | "dark";
+
 export type Settings = {
   vaultPath: string;
   tags: TagSetting[];
+  colorMode: ColorMode;
 };

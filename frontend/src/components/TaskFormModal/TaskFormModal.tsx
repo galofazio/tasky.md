@@ -96,7 +96,7 @@ export function TaskFormModal({ task, tags, onClose, onSubmit }: TaskFormModalPr
           <input value={form.notePath} onChange={(event) => updateField("notePath", event.target.value)} />
         </label>
         <div className="modal-actions">
-          <button type="button" className="secondary-button" onClick={onClose}>
+          <button type="button" className="secondary-button transparent-action-button" onClick={onClose}>
             Cancel
           </button>
           <button type="submit" className="primary-button" disabled={submitting}>

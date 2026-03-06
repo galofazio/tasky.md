@@ -40,10 +40,10 @@ export function TaskModal({ task, onClose, onEdit, onDelete, onComplete, onReope
       <div className="modal-actions">
         {task.status === "pending" ? (
           <>
-            <button className="secondary-button" onClick={() => onEdit(task)}>
+            <button className="secondary-button transparent-action-button" onClick={() => onEdit(task)}>
               Edit
             </button>
-            <button className="secondary-button danger-button" onClick={() => onDelete(task)}>
+            <button className="secondary-button danger-button transparent-action-button" onClick={() => onDelete(task)}>
               Delete
             </button>
             <button className="primary-button" onClick={() => onComplete(task)}>

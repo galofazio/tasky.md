@@ -37,6 +37,10 @@
   border: 1px solid rgba(29, 107, 80, 0.2);
 }
 
+.transparent-action-button {
+  background: transparent !important;
+}
+
 .danger-button {
   color: var(--danger);
   border-color: rgba(166, 64, 59, 0.2);

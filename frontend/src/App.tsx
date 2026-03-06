@@ -127,7 +127,9 @@ export default function App() {
       <main className="main-layout">
         <section className="content-column">
           {loading ? <div className="panel empty-state">Loading...</div> : null}
-          {!loading && activeView === "week" ? <Next7DaysView data={weekData} onSelectTask={setSelectedTask} /> : null}
+          {!loading && activeView === "week" ? (
+            <Next7DaysView data={weekData} completedTasks={allTasks.completed} onSelectTask={setSelectedTask} />
+          ) : null}
           {!loading && activeView === "calendar" ? (
             <>
               <MonthNavigator
@@ -140,19 +142,6 @@ export default function App() {
             </>
           ) : null}
         </section>
-
-        <aside className="panel sidebar">
-          <h2>Recently Completed</h2>
-          <div className="completed-list">
-            {allTasks.completed.slice(0, 10).map((task) => (
-              <button key={task.id} className="completed-item" onClick={() => setSelectedTask(task)}>
-                <strong>{task.title}</strong>
-                <span>{task.completedAt?.slice(0, 16).replace("T", " ")}</span>
-              </button>
-            ))}
-            {!allTasks.completed.length ? <p className="muted">No completed tasks yet.</p> : null}
-          </div>
-        </aside>
       </main>
 
       {selectedTask ? (

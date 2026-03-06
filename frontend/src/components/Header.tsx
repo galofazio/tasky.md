@@ -7,10 +7,9 @@ type HeaderProps = {
 
 export function Header({ activeView, onChangeView, onNewTask, onOpenSettings }: HeaderProps) {
   return (
-    <header className="panel header">
-      <div>
-        <p className="eyebrow">Local-first task manager</p>
-        <h1>Tasky</h1>
+    <header className="header">
+      <div className="header-brand">
+        <h1>tasky.md</h1>
       </div>
       <div className="header-actions">
         <div className="segmented-control">

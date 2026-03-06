@@ -4,17 +4,18 @@ import { TaskCard } from "./TaskCard";
 
 type Next7DaysViewProps = {
   data: WeekResponse | null;
+  completedTasks: Task[];
   onSelectTask: (task: Task) => void;
 };
 
-export function Next7DaysView({ data, onSelectTask }: Next7DaysViewProps) {
+export function Next7DaysView({ data, completedTasks, onSelectTask }: Next7DaysViewProps) {
   if (!data) {
     return <div className="panel empty-state">Loading weekly tasks...</div>;
   }
 
   return (
     <section className="week-grid">
-      <article className="panel day-column">
+      <article className="day-column">
         <header>
           <h2>Overdue</h2>
         </header>
@@ -23,13 +24,20 @@ export function Next7DaysView({ data, onSelectTask }: Next7DaysViewProps) {
         </div>
       </article>
       {data.days.map((day, index) => (
-        <article className="panel day-column" key={day.date}>
+        <article className="day-column" key={day.date}>
           <header>
-            <h2>{index === 0 ? "Today" : formatDateLabel(day.date)}</h2>
-            <span>{day.date}</span>
+            <h2>{index === 0 ? `${formatDateLabel(day.date)} (Today)` : formatDateLabel(day.date)}</h2>
           </header>
           <div className="task-list">
             {day.tasks.length ? day.tasks.map((task) => <TaskCard key={task.id} task={task} onClick={onSelectTask} />) : <p className="muted">No tasks.</p>}
+            {completedTasks.filter((task) => task.date === day.date).length ? (
+              <div className="completed-inline-group">
+                <p className="muted completed-inline-label">Completed</p>
+                {completedTasks
+                  .filter((task) => task.date === day.date)
+                  .map((task) => <TaskCard key={task.id} task={task} disabled onClick={onSelectTask} />)}
+              </div>
+            ) : null}
           </div>
         </article>
       ))}

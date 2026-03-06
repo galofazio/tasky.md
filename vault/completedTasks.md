@@ -1,1 +1,1 @@
-- [x] date=2026-03-05 | title=Review subscriptions | tag=finance | id=task_900 | completedAt=2026-03-05T18:45:00
+- [x] date=2026-03-05 | title=Review subscriptions | tag=Finance | id=task_900 | completedAt=2026-03-05T18:45:00

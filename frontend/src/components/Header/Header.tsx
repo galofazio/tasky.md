@@ -1,3 +1,5 @@
+import "./Header.css";
+
 type HeaderProps = {
   activeView: "week" | "calendar";
   onChangeView: (view: "week" | "calendar") => void;
@@ -7,10 +9,9 @@ type HeaderProps = {
 
 export function Header({ activeView, onChangeView, onNewTask, onOpenSettings }: HeaderProps) {
   return (
-    <header className="panel header">
-      <div>
-        <p className="eyebrow">Local-first task manager</p>
-        <h1>Tasky</h1>
+    <header className="header">
+      <div className="header-brand">
+        <h1>tasky.md</h1>
       </div>
       <div className="header-actions">
         <div className="segmented-control">
@@ -21,7 +22,7 @@ export function Header({ activeView, onChangeView, onNewTask, onOpenSettings }: 
             Calendar
           </button>
         </div>
-        <button className="secondary-button" onClick={onOpenSettings}>
+        <button className="secondary-button header-settings-button" onClick={onOpenSettings}>
           Settings
         </button>
         <button className="primary-button" onClick={onNewTask}>

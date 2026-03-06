@@ -1,0 +1,28 @@
+.task-compact-item {
+  width: 100%;
+  border: 1px solid var(--border-1);
+  background: var(--calendar-task-untagged-bg);
+  border-radius: 8px;
+  text-align: left;
+  padding: 0 6px;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.task-compact-title {
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-all;
+  color: var(--accent-text-2);
+}
+
+.task-compact-time {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  color: var(--accent-text-2);
+}

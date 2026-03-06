@@ -1,3 +1,5 @@
+import "./Header.css";
+
 type HeaderProps = {
   activeView: "week" | "calendar";
   onChangeView: (view: "week" | "calendar") => void;

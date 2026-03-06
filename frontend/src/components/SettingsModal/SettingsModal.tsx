@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { Settings } from "../types";
-import { ModalShell } from "./ModalShell";
+import type { Settings } from "../../types";
+import { ModalShell } from "../ModalShell/ModalShell";
+import "./SettingsModal.css";
 
 type SettingsModalProps = {
   settings: Settings;
@@ -30,7 +31,7 @@ export function SettingsModal({ settings, onClose, onSubmit }: SettingsModalProp
 
   return (
     <ModalShell title="Settings" onClose={onClose}>
-      <form className="task-form" onSubmit={handleSubmit}>
+      <form className="task-form settings-form" onSubmit={handleSubmit}>
         <label>
           <span>Vault Path</span>
           <input value={vaultPath} onChange={(event) => setVaultPath(event.target.value)} required />

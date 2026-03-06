@@ -1,0 +1,5 @@
+@import "../TaskFormModal/TaskFormModal.css";
+
+.settings-form textarea {
+  min-height: 140px;
+}

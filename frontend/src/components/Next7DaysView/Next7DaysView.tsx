@@ -1,6 +1,7 @@
-import type { Task, WeekResponse } from "../types";
-import { formatDateLabel } from "../utils";
-import { TaskCard } from "./TaskCard";
+import type { Task, WeekResponse } from "../../types";
+import { formatDateLabel } from "../../utils";
+import { TaskCard } from "../TaskCard/TaskCard";
+import "./Next7DaysView.css";
 
 type Next7DaysViewProps = {
   data: WeekResponse | null;

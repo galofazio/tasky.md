@@ -1,4 +1,5 @@
-import { formatMonthLabel } from "../utils";
+import { formatMonthLabel } from "../../utils";
+import "./MonthNavigator.css";
 
 type MonthNavigatorProps = {
   year: number;
@@ -10,11 +11,11 @@ type MonthNavigatorProps = {
 export function MonthNavigator({ year, month, onPrevious, onNext }: MonthNavigatorProps) {
   return (
     <div className="month-navigator">
-      <button onClick={onPrevious} aria-label="Previous month">
+      <button className="secondary-button" onClick={onPrevious} aria-label="Previous month">
         ←
       </button>
       <h2>{formatMonthLabel(year, month)}</h2>
-      <button onClick={onNext} aria-label="Next month">
+      <button className="secondary-button" onClick={onNext} aria-label="Next month">
         →
       </button>
     </div>

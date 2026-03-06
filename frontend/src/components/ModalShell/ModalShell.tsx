@@ -1,4 +1,5 @@
 import type { PropsWithChildren } from "react";
+import "./ModalShell.css";
 
 type ModalShellProps = PropsWithChildren<{
   title: string;

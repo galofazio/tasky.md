@@ -1,0 +1,17 @@
+.task-form {
+  display: grid;
+  gap: 10px;
+}
+
+.task-form label {
+  display: grid;
+  gap: 6px;
+}
+
+.task-form input,
+.task-form textarea {
+  border-radius: 8px;
+  border: 1px solid rgba(16, 32, 27, 0.12);
+  padding: 10px 12px;
+  background: white;
+}

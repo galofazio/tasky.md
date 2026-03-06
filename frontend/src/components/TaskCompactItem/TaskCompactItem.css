@@ -1,0 +1,24 @@
+.task-compact-item {
+  width: 100%;
+  border: 1px solid rgba(16, 32, 27, 0.08);
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 8px;
+  text-align: left;
+  padding: 8px 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.task-compact-item span {
+  min-width: 0;
+  flex: 1;
+}
+
+.task-checkbox.compact-checkbox {
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  flex: 0 0 auto;
+  cursor: pointer;
+}

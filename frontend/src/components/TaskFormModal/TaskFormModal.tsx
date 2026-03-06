@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { Task, TaskInput } from "../types";
-import { ModalShell } from "./ModalShell";
+import type { Task, TaskInput } from "../../types";
+import { ModalShell } from "../ModalShell/ModalShell";
+import "./TaskFormModal.css";
 
 type TaskFormModalProps = {
   task?: Task | null;

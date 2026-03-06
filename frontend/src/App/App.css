@@ -1,0 +1,57 @@
+.app-shell {
+  padding: 0;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+}
+
+.main-layout {
+  display: block;
+  padding: 12px;
+}
+
+.content-column {
+  min-width: 0;
+}
+
+.secondary-button,
+.primary-button {
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.primary-button {
+  background: var(--accent);
+  color: white;
+}
+
+.secondary-button {
+  background: white;
+  color: var(--accent-dark);
+  border: 1px solid rgba(29, 107, 80, 0.2);
+}
+
+.danger-button {
+  color: var(--danger);
+  border-color: rgba(166, 64, 59, 0.2);
+}
+
+.muted {
+  color: var(--ink-soft);
+}
+
+.empty-state,
+.error-banner {
+  padding: 12px;
+}
+
+.error-banner {
+  margin-bottom: 8px;
+  color: #7f231f;
+}

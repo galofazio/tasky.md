@@ -1,6 +1,7 @@
-import type { Task } from "../types";
-import { buildCalendarDays, groupTasksByDate } from "../utils";
-import { TaskCompactItem } from "./TaskCompactItem";
+import type { Task } from "../../types";
+import { buildCalendarDays, groupTasksByDate } from "../../utils";
+import { TaskCompactItem } from "../TaskCompactItem/TaskCompactItem";
+import "./CalendarView.css";
 
 type CalendarViewProps = {
   year: number;

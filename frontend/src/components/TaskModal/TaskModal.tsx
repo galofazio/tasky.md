@@ -1,5 +1,6 @@
-import type { Task } from "../types";
-import { ModalShell } from "./ModalShell";
+import type { Task } from "../../types";
+import { ModalShell } from "../ModalShell/ModalShell";
+import "./TaskModal.css";
 
 type TaskModalProps = {
   task: Task;

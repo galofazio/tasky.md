@@ -1,0 +1,40 @@
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(250px, 1fr));
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.day-column {
+  padding: 4px 2px;
+  min-height: 320px;
+}
+
+.day-column header {
+  margin-bottom: 8px;
+}
+
+.day-column h2 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.completed-inline-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.completed-inline-label {
+  margin: 0;
+}

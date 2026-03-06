@@ -1,0 +1,58 @@
+.task-card {
+  width: 100%;
+  border: 1px solid rgba(16, 32, 27, 0.08);
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 10px;
+  text-align: left;
+  padding: 10px;
+}
+
+.task-card.compact {
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.task-card-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.task-card-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.task-card strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 1rem;
+  line-height: 1.25;
+  font-weight: 500;
+}
+
+.task-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.task-checkbox {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.tag-pill {
+  background: rgba(29, 107, 80, 0.1);
+  color: var(--accent-dark);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.disabled-task {
+  opacity: 0.5;
+  background: rgba(255, 255, 255, 0.55);
+}

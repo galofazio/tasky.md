@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
-import { api } from "./api";
-import { CalendarView } from "./components/CalendarView";
-import { Header } from "./components/Header";
-import { MonthNavigator } from "./components/MonthNavigator";
-import { Next7DaysView } from "./components/Next7DaysView";
-import { SettingsModal } from "./components/SettingsModal";
-import { TaskFormModal } from "./components/TaskFormModal";
-import { TaskModal } from "./components/TaskModal";
-import type { AllTasksResponse, Settings, Task, TaskInput, WeekResponse } from "./types";
+import { api } from "../api";
+import { CalendarView } from "../components/CalendarView/CalendarView";
+import { Header } from "../components/Header/Header";
+import { MonthNavigator } from "../components/MonthNavigator/MonthNavigator";
+import { Next7DaysView } from "../components/Next7DaysView/Next7DaysView";
+import { SettingsModal } from "../components/SettingsModal/SettingsModal";
+import { TaskFormModal } from "../components/TaskFormModal/TaskFormModal";
+import { TaskModal } from "../components/TaskModal/TaskModal";
+import type { AllTasksResponse, Settings, Task, TaskInput, WeekResponse } from "../types";
+import "./App.css";
 
 const initialMonthDate = new Date();
 

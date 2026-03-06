@@ -5,7 +5,6 @@ import { Header } from "../components/Header/Header";
 import { MonthNavigator } from "../components/MonthNavigator/MonthNavigator";
 import { Next7DaysView } from "../components/Next7DaysView/Next7DaysView";
 import { SettingsModal } from "../components/SettingsModal/SettingsModal";
-import { TaskFormModal } from "../components/TaskFormModal/TaskFormModal";
 import { TaskModal } from "../components/TaskModal/TaskModal";
 import type { AllTasksResponse, Settings, Task, TaskInput, WeekResponse } from "../types";
 import "./App.css";
@@ -25,7 +24,7 @@ export default function App() {
   const [allTasks, setAllTasks] = useState<AllTasksResponse>({ pending: [], completed: [] });
   const [settings, setSettings] = useState<Settings>({ vaultPath: "", colorMode: "light", tags: [] });
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [selectedTaskAnchorRect, setSelectedTaskAnchorRect] = useState<DOMRect | null>(null);
   const [inlineCreateDate, setInlineCreateDate] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [currentYear, setCurrentYear] = useState(initialMonthDate.getFullYear());
@@ -79,31 +78,24 @@ export default function App() {
     await refreshAll();
   }
 
-  async function handleUpdateTask(payload: TaskInput) {
-    if (!editingTask) {
-      return;
-    }
-    await api.updateTask(editingTask.id, payload);
-    setEditingTask(null);
-    setSelectedTask(null);
-    await refreshAll();
-  }
-
   async function handleDeleteTask(task: Task) {
     await api.deleteTask(task.id);
     setSelectedTask(null);
+    setSelectedTaskAnchorRect(null);
     await refreshAll();
   }
 
   async function handleCompleteTask(task: Task) {
     await api.completeTask(task.id);
     setSelectedTask(null);
+    setSelectedTaskAnchorRect(null);
     await refreshAll();
   }
 
   async function handleReopenTask(task: Task) {
     await api.reopenTask(task.id);
     setSelectedTask(null);
+    setSelectedTaskAnchorRect(null);
     await refreshAll();
   }
 
@@ -122,9 +114,9 @@ export default function App() {
     await refreshAll();
   }
 
-  function openEditModal(task: Task) {
-    setSelectedTask(null);
-    setEditingTask(task);
+  function openTaskModal(task: Task, anchorRect: DOMRect) {
+    setSelectedTask(task);
+    setSelectedTaskAnchorRect(anchorRect);
   }
 
   function moveMonth(offset: number) {
@@ -159,6 +151,102 @@ export default function App() {
     return settings.tags.find((tag) => tag.title.trim().toLowerCase() === normalizedTagTitle)?.hex;
   }
 
+  async function handleSaveFromTaskModal(
+    task: Task,
+    updates: { title: string; description: string; completed: boolean; date: string; time?: string; tag?: string },
+    options?: { closeAfterSave?: boolean }
+  ) {
+    const closeAfterSave = options?.closeAfterSave ?? true;
+    const nextTitle = updates.title.trim() || task.title;
+    const nextDescription = updates.description.trim();
+    const nextDate = updates.date;
+    const nextTime = updates.time;
+    const nextTag = updates.tag;
+    const descriptionValue = nextDescription || undefined;
+    const fieldsChanged =
+      task.title !== nextTitle ||
+      (task.description ?? "") !== nextDescription ||
+      task.date !== nextDate ||
+      (task.time ?? "") !== (nextTime ?? "") ||
+      (task.tag ?? "") !== (nextTag ?? "");
+
+    if (task.status === "completed" && fieldsChanged) {
+      await api.reopenTask(task.id);
+      await api.updateTask(task.id, {
+        date: nextDate,
+        title: nextTitle,
+        time: nextTime,
+        description: descriptionValue,
+        recurrence: task.recurrence,
+        location: task.location,
+        tag: nextTag,
+        notePath: task.notePath
+      });
+      await api.completeTask(task.id);
+      if (closeAfterSave) {
+        setSelectedTask(null);
+        setSelectedTaskAnchorRect(null);
+        await refreshAll();
+      } else {
+        setSelectedTask((current) =>
+          current
+            ? {
+                ...current,
+                title: nextTitle,
+                description: descriptionValue,
+                date: nextDate,
+                time: nextTime,
+                tag: nextTag,
+                status: "completed"
+              }
+            : current
+        );
+      }
+      return;
+    }
+
+    if (task.status === "pending" && fieldsChanged) {
+      await api.updateTask(task.id, {
+        date: nextDate,
+        title: nextTitle,
+        time: nextTime,
+        description: descriptionValue,
+        recurrence: task.recurrence,
+        location: task.location,
+        tag: nextTag,
+        notePath: task.notePath
+      });
+    }
+
+    if (updates.completed && task.status === "pending") {
+      await api.completeTask(task.id);
+    }
+    if (!updates.completed && task.status === "completed") {
+      await api.reopenTask(task.id);
+    }
+
+    if (closeAfterSave) {
+      setSelectedTask(null);
+      setSelectedTaskAnchorRect(null);
+      await refreshAll();
+      return;
+    }
+
+    setSelectedTask((current) =>
+      current
+        ? {
+            ...current,
+            title: nextTitle,
+            description: descriptionValue,
+            date: nextDate,
+            time: nextTime,
+            tag: nextTag,
+            status: updates.completed ? "completed" : "pending"
+          }
+        : current
+    );
+  }
+
   return (
     <div className="app-shell">
       <Header
@@ -178,7 +266,7 @@ export default function App() {
               data={weekData}
               completedTasks={allTasks.completed}
               getTagColor={getTagColor}
-              onSelectTask={setSelectedTask}
+              onSelectTask={openTaskModal}
               onToggleTask={(task) => void handleToggleTask(task)}
               inlineCreateDate={inlineCreateDate}
               onCreateForDate={openInlineCreateForDate}
@@ -199,7 +287,7 @@ export default function App() {
                 month={currentMonth}
                 tasks={monthTasks}
                 getTagColor={getTagColor}
-                onSelectTask={setSelectedTask}
+                onSelectTask={openTaskModal}
                 inlineCreateDate={inlineCreateDate}
                 onCreateForDate={openInlineCreateForDate}
                 onCancelInlineCreate={() => setInlineCreateDate(null)}
@@ -213,20 +301,14 @@ export default function App() {
       {selectedTask ? (
         <TaskModal
           task={selectedTask}
-          onClose={() => setSelectedTask(null)}
-          onEdit={openEditModal}
-          onDelete={(task) => void handleDeleteTask(task)}
-          onComplete={(task) => void handleCompleteTask(task)}
-          onReopen={(task) => void handleReopenTask(task)}
-        />
-      ) : null}
-
-      {editingTask ? (
-        <TaskFormModal
-          task={editingTask}
           tags={settings.tags}
-          onClose={() => setEditingTask(null)}
-          onSubmit={handleUpdateTask}
+          anchorRect={selectedTaskAnchorRect}
+          onCancel={() => {
+            setSelectedTask(null);
+            setSelectedTaskAnchorRect(null);
+          }}
+          onSave={(task, updates, options) => void handleSaveFromTaskModal(task, updates, options)}
+          onDelete={(task) => void handleDeleteTask(task)}
         />
       ) : null}
 

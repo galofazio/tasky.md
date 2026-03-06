@@ -8,7 +8,7 @@ type Next7DaysViewProps = {
   data: WeekResponse | null;
   completedTasks: Task[];
   getTagColor: (tag?: string) => string | undefined;
-  onSelectTask: (task: Task) => void;
+  onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   onToggleTask: (task: Task) => void;
   inlineCreateDate: string | null;
   onCreateForDate: (date: string) => void;

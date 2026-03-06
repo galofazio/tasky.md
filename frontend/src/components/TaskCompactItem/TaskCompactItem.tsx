@@ -5,14 +5,14 @@ import "./TaskCompactItem.css";
 type TaskCompactItemProps = {
   task: Task;
   tagColor?: string;
-  onClick: (task: Task) => void;
+  onClick: (task: Task, anchorRect: DOMRect) => void;
 };
 
 export function TaskCompactItem({ task, tagColor, onClick }: TaskCompactItemProps) {
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      onClick(task);
+      onClick(task, event.currentTarget.getBoundingClientRect());
     }
   }
 
@@ -20,7 +20,7 @@ export function TaskCompactItem({ task, tagColor, onClick }: TaskCompactItemProp
     <div
       className="task-compact-item"
       style={tagColor ? { backgroundColor: tagColor } : undefined}
-      onClick={() => onClick(task)}
+      onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}
       onKeyDown={handleKeyDown}
       role="button"
       tabIndex={0}

@@ -9,7 +9,7 @@ type CalendarViewProps = {
   month: number;
   tasks: Task[];
   getTagColor: (tag?: string) => string | undefined;
-  onSelectTask: (task: Task) => void;
+  onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   inlineCreateDate: string | null;
   onCreateForDate: (date: string) => void;
   onCancelInlineCreate: () => void;

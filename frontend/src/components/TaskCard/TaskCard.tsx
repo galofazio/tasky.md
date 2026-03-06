@@ -7,7 +7,7 @@ type TaskCardProps = {
   compact?: boolean;
   disabled?: boolean;
   tagColor?: string;
-  onClick: (task: Task) => void;
+  onClick: (task: Task, anchorRect: DOMRect) => void;
   onToggle: (task: Task) => void;
 };
 
@@ -17,14 +17,14 @@ export function TaskCard({ task, compact = false, disabled = false, tagColor, on
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      onClick(task);
+      onClick(task, event.currentTarget.getBoundingClientRect());
     }
   }
 
   return (
     <div
       className={`task-card ${compact ? "compact" : ""} ${disabled ? "disabled-task" : ""}`}
-      onClick={() => onClick(task)}
+      onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}
       onKeyDown={handleKeyDown}
       role="button"
       tabIndex={0}

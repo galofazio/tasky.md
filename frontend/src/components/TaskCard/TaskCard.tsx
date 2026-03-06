@@ -6,11 +6,12 @@ type TaskCardProps = {
   task: Task;
   compact?: boolean;
   disabled?: boolean;
+  tagColor?: string;
   onClick: (task: Task) => void;
   onToggle: (task: Task) => void;
 };
 
-export function TaskCard({ task, compact = false, disabled = false, onClick, onToggle }: TaskCardProps) {
+export function TaskCard({ task, compact = false, disabled = false, tagColor, onClick, onToggle }: TaskCardProps) {
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -39,7 +40,7 @@ export function TaskCard({ task, compact = false, disabled = false, onClick, onT
           <strong>{task.title}</strong>
           <div className="task-card-meta">
             {task.time ? <span>{task.time}</span> : null}
-            {task.tag ? <span className="tag-pill">{task.tag}</span> : null}
+            {task.tag ? <span className="tag-pill" style={tagColor ? { backgroundColor: tagColor } : undefined}>{task.tag}</span> : null}
           </div>
         </div>
       </div>

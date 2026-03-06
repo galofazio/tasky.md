@@ -4,6 +4,7 @@ import "./TaskCompactItem.css";
 
 type TaskCompactItemProps = {
   task: Task;
+  tagColor?: string;
   onClick: (task: Task) => void;
   onToggle: (task: Task) => void;
 };

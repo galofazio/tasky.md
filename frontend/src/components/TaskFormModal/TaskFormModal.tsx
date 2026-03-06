@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { Task, TaskInput } from "../../types";
+import type { TagSetting, Task, TaskInput } from "../../types";
 import { ModalShell } from "../ModalShell/ModalShell";
 import "./TaskFormModal.css";
 
 type TaskFormModalProps = {
   task?: Task | null;
-  tags: string[];
+  tags: TagSetting[];
   onClose: () => void;
   onSubmit: (task: TaskInput) => Promise<void>;
 };
@@ -87,7 +87,7 @@ export function TaskFormModal({ task, tags, onClose, onSubmit }: TaskFormModalPr
           <input list="tag-options" value={form.tag} onChange={(event) => updateField("tag", event.target.value)} />
           <datalist id="tag-options">
             {tags.map((tag) => (
-              <option key={tag} value={tag} />
+              <option key={tag.title} value={tag.title} />
             ))}
           </datalist>
         </label>

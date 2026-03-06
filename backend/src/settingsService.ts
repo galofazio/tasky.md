@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { Settings } from "./types.js";
+import type { Settings, TagSetting } from "./types.js";
 import { settingsSchema } from "./validators.js";
 
 const DEFAULT_VAULT_PATH = path.resolve(process.cwd(), "..", "vault");
@@ -15,7 +15,7 @@ function parseSettingsContent(content: string): Settings {
     .filter(Boolean);
 
   let vaultPath = "";
-  const tags: string[] = [];
+  const tags: TagSetting[] = [];
   let inTags = false;
 
   for (const line of lines) {
@@ -31,7 +31,11 @@ function parseSettingsContent(content: string): Settings {
     }
 
     if (inTags && line.startsWith("- ")) {
-      tags.push(line.slice(2).trim());
+      const rawTag = line.slice(2).trim();
+      const [titlePart, hexPart] = rawTag.split("|").map((part) => part.trim());
+      if (titlePart && hexPart) {
+        tags.push({ title: titlePart, hex: hexPart });
+      }
     }
   }
 
@@ -44,7 +48,7 @@ function parseSettingsContent(content: string): Settings {
 function serializeSettings(settings: Settings): string {
   const lines = [`vaultPath: ${settings.vaultPath}`, "", "tags:"];
   for (const tag of settings.tags) {
-    lines.push(`- ${tag}`);
+    lines.push(`- ${tag.title} | ${tag.hex}`);
   }
   return `${lines.join("\n")}\n`;
 }
@@ -57,7 +61,12 @@ export async function ensureDefaultSettings(): Promise<void> {
   } catch {
     const defaultSettings: Settings = {
       vaultPath: DEFAULT_VAULT_PATH.replace(/\\/g, "/"),
-      tags: ["work", "personal", "finance", "errands"]
+      tags: [
+        { title: "work", hex: "#B8D8BA" },
+        { title: "personal", hex: "#F4C7AB" },
+        { title: "finance", hex: "#C7D3F4" },
+        { title: "errands", hex: "#F2D388" }
+      ]
     };
     await writeFile(SETTINGS_FILE_PATH, serializeSettings(defaultSettings), "utf8");
   }

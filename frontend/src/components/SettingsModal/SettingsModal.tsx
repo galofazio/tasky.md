@@ -11,11 +11,11 @@ type SettingsModalProps = {
 
 export function SettingsModal({ settings, onClose, onSubmit }: SettingsModalProps) {
   const [vaultPath, setVaultPath] = useState(settings.vaultPath);
-  const [tagsText, setTagsText] = useState(settings.tags.join("\n"));
+  const [tagsText, setTagsText] = useState(settings.tags.map((tag) => `${tag.title} | ${tag.hex}`).join("\n"));
 
   useEffect(() => {
     setVaultPath(settings.vaultPath);
-    setTagsText(settings.tags.join("\n"));
+    setTagsText(settings.tags.map((tag) => `${tag.title} | ${tag.hex}`).join("\n"));
   }, [settings]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -24,8 +24,12 @@ export function SettingsModal({ settings, onClose, onSubmit }: SettingsModalProp
       vaultPath,
       tags: tagsText
         .split("\n")
-        .map((tag) => tag.trim())
+        .map((tagLine) => tagLine.trim())
         .filter(Boolean)
+        .map((tagLine) => {
+          const [title, hex] = tagLine.split("|").map((part) => part.trim());
+          return { title, hex };
+        })
     });
   }
 

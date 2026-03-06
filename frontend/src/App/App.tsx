@@ -123,6 +123,10 @@ export default function App() {
     setCurrentMonth(nextDate.getMonth() + 1);
   }
 
+  function getTagColor(tagTitle?: string): string | undefined {
+    return settings.tags.find((tag) => tag.title === tagTitle)?.hex;
+  }
+
   return (
     <div className="app-shell">
       <Header
@@ -141,6 +145,7 @@ export default function App() {
             <Next7DaysView
               data={weekData}
               completedTasks={allTasks.completed}
+              getTagColor={getTagColor}
               onSelectTask={setSelectedTask}
               onToggleTask={(task) => void handleToggleTask(task)}
             />
@@ -157,6 +162,7 @@ export default function App() {
                 year={currentYear}
                 month={currentMonth}
                 tasks={monthTasks}
+                getTagColor={getTagColor}
                 onSelectTask={setSelectedTask}
                 onToggleTask={(task) => void handleToggleTask(task)}
               />

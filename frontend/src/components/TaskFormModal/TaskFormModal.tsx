@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { Task, TaskInput } from "../types";
-import { ModalShell } from "./ModalShell";
+import type { TagSetting, Task, TaskInput } from "../../types";
+import { ModalShell } from "../ModalShell/ModalShell";
+import "./TaskFormModal.css";
 
 type TaskFormModalProps = {
   task?: Task | null;
-  tags: string[];
+  tags: TagSetting[];
+  initialDate?: string;
   onClose: () => void;
   onSubmit: (task: TaskInput) => Promise<void>;
 };
@@ -20,13 +22,13 @@ const emptyForm: TaskInput = {
   notePath: ""
 };
 
-export function TaskFormModal({ task, tags, onClose, onSubmit }: TaskFormModalProps) {
+export function TaskFormModal({ task, tags, initialDate, onClose, onSubmit }: TaskFormModalProps) {
   const [form, setForm] = useState<TaskInput>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     setForm({
-      date: task?.date ?? "",
+      date: task?.date ?? initialDate ?? "",
       title: task?.title ?? "",
       time: task?.time ?? "",
       description: task?.description ?? "",
@@ -35,7 +37,7 @@ export function TaskFormModal({ task, tags, onClose, onSubmit }: TaskFormModalPr
       tag: task?.tag ?? "",
       notePath: task?.notePath ?? ""
     });
-  }, [task]);
+  }, [initialDate, task]);
 
   function updateField<K extends keyof TaskInput>(key: K, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -86,7 +88,7 @@ export function TaskFormModal({ task, tags, onClose, onSubmit }: TaskFormModalPr
           <input list="tag-options" value={form.tag} onChange={(event) => updateField("tag", event.target.value)} />
           <datalist id="tag-options">
             {tags.map((tag) => (
-              <option key={tag} value={tag} />
+              <option key={tag.title} value={tag.title} />
             ))}
           </datalist>
         </label>
@@ -95,7 +97,7 @@ export function TaskFormModal({ task, tags, onClose, onSubmit }: TaskFormModalPr
           <input value={form.notePath} onChange={(event) => updateField("notePath", event.target.value)} />
         </label>
         <div className="modal-actions">
-          <button type="button" className="secondary-button" onClick={onClose}>
+          <button type="button" className="secondary-button transparent-action-button" onClick={onClose}>
             Cancel
           </button>
           <button type="submit" className="primary-button" disabled={submitting}>

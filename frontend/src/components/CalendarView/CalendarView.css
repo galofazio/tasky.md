@@ -1,0 +1,77 @@
+.calendar-panel {
+  padding: 4px 2px;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.calendar-weekdays {
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  color: var(--main-text-2);
+}
+
+.calendar-cell {
+  min-height: 140px;
+  border-radius: 10px;
+  background: var(--background-3);
+  padding: 8px;
+  border: 1px solid var(--calendar-tile-border);
+}
+
+.calendar-cell.empty {
+  background: var(--background-2);
+}
+
+.calendar-cell-header {
+  margin-bottom: 8px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.calendar-add-button {
+  border: 0;
+  background: transparent;
+  color: var(--main-text-1);
+  padding: 0;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.calendar-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.calendar-inline-create-card {
+  margin-bottom: 0;
+}
+
+.calendar-inline-create-input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--main-text-1);
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+.calendar-inline-create-input::placeholder {
+  color: var(--main-text-2);
+}

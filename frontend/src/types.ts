@@ -25,9 +25,17 @@ export type TaskInput = {
   notePath?: string;
 };
 
+export type TagSetting = {
+  title: string;
+  hex: string;
+};
+
+export type ColorMode = "light" | "dark";
+
 export type Settings = {
   vaultPath: string;
-  tags: string[];
+  tags: TagSetting[];
+  colorMode: ColorMode;
 };
 
 export type WeekResponse = {

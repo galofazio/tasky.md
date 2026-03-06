@@ -1,5 +1,6 @@
 .app-shell {
   padding: 0;
+  height: 100%;
 }
 
 .panel {
@@ -13,6 +14,8 @@
 .main-layout {
   display: block;
   padding: 12px;
+  padding-bottom: 0px;
+  height: calc(100% - 54px);
 }
 
 .content-column {

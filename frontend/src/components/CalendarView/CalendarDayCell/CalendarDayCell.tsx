@@ -1,4 +1,4 @@
-import { memo, type KeyboardEvent, type RefObject } from "react";
+import { memo, useState, type DragEvent, type KeyboardEvent, type RefObject } from "react";
 import type { Task } from "../../../types";
 import { CalendarTaskCard } from "./CalendarTaskCard/CalendarTaskCard";
 
@@ -10,6 +10,9 @@ type CalendarDayCellProps = {
   draftTitle?: string;
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
+  onDragTaskStart: (task: Task) => void;
+  onDragTaskEnd: () => void;
+  onDropTaskForDate: (date: string) => void;
   onCreateForDate: (date: string) => void;
   onCancelInlineCreate: () => void;
   onDraftTitleChange: (title: string) => void;
@@ -24,11 +27,16 @@ function CalendarDayCellComponent({
   draftTitle,
   getTagColor,
   onSelectTask,
+  onDragTaskStart,
+  onDragTaskEnd,
+  onDropTaskForDate,
   onCreateForDate,
   onCancelInlineCreate,
   onDraftTitleChange,
   onSubmitInlineCreate
 }: CalendarDayCellProps) {
+  const [isDragOver, setIsDragOver] = useState(false);
+
   if (!date) {
     return <article className="calendar-cell empty" />;
   }
@@ -39,8 +47,24 @@ function CalendarDayCellComponent({
     }
   }
 
+  function handleDragOver(event: DragEvent<HTMLElement>) {
+    event.preventDefault();
+  }
+
+  function handleDrop(event: DragEvent<HTMLElement>) {
+    event.preventDefault();
+    setIsDragOver(false);
+    onDropTaskForDate(date);
+  }
+
   return (
-    <article className="calendar-cell">
+    <article
+      className={`calendar-cell ${isDragOver ? "drop-target-active" : ""}`}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+      onDragEnter={() => setIsDragOver(true)}
+      onDragLeave={() => setIsDragOver(false)}
+    >
       <header className="calendar-cell-header">
         <span>{Number(date.slice(-2))}</span>
         <button className="calendar-add-button" onClick={() => onCreateForDate(date)} aria-label={`Add task for ${date}`}>
@@ -68,7 +92,14 @@ function CalendarDayCellComponent({
           </form>
         ) : null}
         {tasks.map((task) => (
-          <CalendarTaskCard key={task.id} task={task} tagColor={getTagColor(task.tag)} onClick={onSelectTask} />
+          <CalendarTaskCard
+            key={task.id}
+            task={task}
+            tagColor={getTagColor(task.tag)}
+            onClick={onSelectTask}
+            onDragStart={onDragTaskStart}
+            onDragEnd={onDragTaskEnd}
+          />
         ))}
       </div>
     </article>

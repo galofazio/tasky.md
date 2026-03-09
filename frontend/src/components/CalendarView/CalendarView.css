@@ -28,6 +28,11 @@
   border: 1px solid var(--calendar-tile-border);
 }
 
+.calendar-cell.drop-target-active {
+  border-color: var(--accent-border);
+  background: color-mix(in srgb, var(--accent-1) 14%, var(--background-3));
+}
+
 .calendar-cell.empty {
   background: var(--background-2);
 }

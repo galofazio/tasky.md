@@ -6,9 +6,11 @@ type CalendarTaskCardProps = {
   task: Task;
   tagColor?: string;
   onClick: (task: Task, anchorRect: DOMRect) => void;
+  onDragStart?: (task: Task) => void;
+  onDragEnd?: () => void;
 };
 
-export function CalendarTaskCard({ task, tagColor, onClick }: CalendarTaskCardProps) {
+export function CalendarTaskCard({ task, tagColor, onClick, onDragStart, onDragEnd }: CalendarTaskCardProps) {
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -22,6 +24,9 @@ export function CalendarTaskCard({ task, tagColor, onClick }: CalendarTaskCardPr
       style={tagColor ? { backgroundColor: tagColor } : undefined}
       onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}
       onKeyDown={handleKeyDown}
+      draggable={task.status === "pending"}
+      onDragStart={() => onDragStart?.(task)}
+      onDragEnd={onDragEnd}
       role="button"
       tabIndex={0}
     >

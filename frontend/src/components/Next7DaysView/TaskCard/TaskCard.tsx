@@ -9,9 +9,20 @@ type TaskCardProps = {
   tagColor?: string;
   onClick: (task: Task, anchorRect: DOMRect) => void;
   onToggle: (task: Task) => void;
+  onDragStart?: (task: Task) => void;
+  onDragEnd?: () => void;
 };
 
-export function TaskCard({ task, compact = false, disabled = false, tagColor, onClick, onToggle }: TaskCardProps) {
+export function TaskCard({
+  task,
+  compact = false,
+  disabled = false,
+  tagColor,
+  onClick,
+  onToggle,
+  onDragStart,
+  onDragEnd
+}: TaskCardProps) {
   const metaParts = [task.tag, task.time, task.location].filter(Boolean);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -26,6 +37,9 @@ export function TaskCard({ task, compact = false, disabled = false, tagColor, on
       className={`task-card ${compact ? "compact" : ""} ${disabled ? "disabled-task" : ""}`}
       onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}
       onKeyDown={handleKeyDown}
+      draggable={!disabled && task.status === "pending"}
+      onDragStart={() => onDragStart?.(task)}
+      onDragEnd={onDragEnd}
       role="button"
       tabIndex={0}
     >

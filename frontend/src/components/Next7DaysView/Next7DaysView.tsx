@@ -10,6 +10,7 @@ type Next7DaysViewProps = {
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   onToggleTask: (task: Task) => void;
+  onMoveTaskToDate: (task: Task, date: string) => void;
   inlineCreateDate: string | null;
   onCreateForDate: (date: string) => void;
   onCancelInlineCreate: () => void;
@@ -22,12 +23,14 @@ export function Next7DaysView({
   getTagColor,
   onSelectTask,
   onToggleTask,
+  onMoveTaskToDate,
   inlineCreateDate,
   onCreateForDate,
   onCancelInlineCreate,
   onSubmitInlineCreate
 }: Next7DaysViewProps) {
   const [draftTitle, setDraftTitle] = useState("");
+  const [draggedTask, setDraggedTask] = useState<Task | null>(null);
   const inlineCreateRef = useRef<HTMLFormElement | null>(null);
 
   useEffect(() => {
@@ -62,7 +65,14 @@ export function Next7DaysView({
 
   return (
     <section className="week-grid">
-      <OverdueColumn tasks={data.overdue} getTagColor={getTagColor} onSelectTask={onSelectTask} onToggleTask={onToggleTask} />
+      <OverdueColumn
+        tasks={data.overdue}
+        getTagColor={getTagColor}
+        onSelectTask={onSelectTask}
+        onToggleTask={onToggleTask}
+        onDragTaskStart={setDraggedTask}
+        onDragTaskEnd={() => setDraggedTask(null)}
+      />
       {data.days.map((day, index) => (
         <DayColumn
           key={day.date}
@@ -76,6 +86,15 @@ export function Next7DaysView({
           getTagColor={getTagColor}
           onSelectTask={onSelectTask}
           onToggleTask={onToggleTask}
+          onDragTaskStart={setDraggedTask}
+          onDragTaskEnd={() => setDraggedTask(null)}
+          onDropTaskForDate={(date) => {
+            if (!draggedTask) {
+              return;
+            }
+            onMoveTaskToDate(draggedTask, date);
+            setDraggedTask(null);
+          }}
           onCreateForDate={onCreateForDate}
           onCancelInlineCreate={onCancelInlineCreate}
           onSetDraftTitle={setDraftTitle}

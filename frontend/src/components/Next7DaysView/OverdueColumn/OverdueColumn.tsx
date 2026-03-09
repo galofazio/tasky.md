@@ -7,9 +7,18 @@ type OverdueColumnProps = {
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   onToggleTask: (task: Task) => void;
+  onDragTaskStart: (task: Task) => void;
+  onDragTaskEnd: () => void;
 };
 
-function OverdueColumnComponent({ tasks, getTagColor, onSelectTask, onToggleTask }: OverdueColumnProps) {
+function OverdueColumnComponent({
+  tasks,
+  getTagColor,
+  onSelectTask,
+  onToggleTask,
+  onDragTaskStart,
+  onDragTaskEnd
+}: OverdueColumnProps) {
   return (
     <article className="day-column">
       <header>
@@ -18,7 +27,15 @@ function OverdueColumnComponent({ tasks, getTagColor, onSelectTask, onToggleTask
       <div className="task-list">
         {tasks.length ? (
           tasks.map((task) => (
-            <TaskCard key={task.id} task={task} tagColor={getTagColor(task.tag)} onClick={onSelectTask} onToggle={onToggleTask} />
+            <TaskCard
+              key={task.id}
+              task={task}
+              tagColor={getTagColor(task.tag)}
+              onClick={onSelectTask}
+              onToggle={onToggleTask}
+              onDragStart={onDragTaskStart}
+              onDragEnd={onDragTaskEnd}
+            />
           ))
         ) : (
           <p className="muted">No overdue tasks.</p>

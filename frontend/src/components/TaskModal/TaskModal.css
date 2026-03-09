@@ -144,6 +144,22 @@
   white-space: nowrap;
 }
 
+.task-custom-selector-trigger:focus,
+.task-custom-selector-trigger:focus-visible,
+.task-top-editor-input:focus,
+.task-top-editor-input:focus-visible,
+.task-bottom-tag-select:focus,
+.task-bottom-tag-select:focus-visible,
+.task-repeat-switch:focus,
+.task-repeat-switch:focus-visible,
+.task-date-cell:focus,
+.task-date-cell:focus-visible,
+.task-time-option:focus,
+.task-time-option:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 .task-custom-selector-icon {
   font-size: 0.85rem;
 }

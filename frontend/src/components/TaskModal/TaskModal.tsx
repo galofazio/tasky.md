@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { buildRecurrenceString, formatRecurrenceLabel, type RecurrenceType, type WeekdayToken } from "../../recurrence";
 import { parseRecurrenceString } from "../../recurrence";
 import type { TagSetting, Task, TaskStatus } from "../../types";
+import { DateSelector } from "./DateSelector/DateSelector";
 import { StatusCheckbox } from "../StatusCheckbox/StatusCheckbox";
+import { TimeSelector } from "./TimeSelector/TimeSelector";
 import "./TaskModal.css";
 
 type TaskModalProps = {
@@ -248,23 +250,8 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete }
         {scheduleEditorOpen ? (
           <div className="task-top-editor-popover task-schedule-editor" onClick={(event) => event.stopPropagation()}>
             <div className="task-schedule-row">
-              <div className="task-schedule-control">
-                <input
-                  className="task-native-schedule-input"
-                  type="date"
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                />
-              </div>
-              <div className="task-schedule-control">
-                <input
-                  className="task-native-schedule-input"
-                  type="time"
-                  value={time}
-                  lang="en-GB"
-                  onChange={(event) => setTime(event.target.value)}
-                />
-              </div>
+              <DateSelector value={date} onChange={setDate} />
+              <TimeSelector value={time} onChange={setTime} />
               <label className="task-repeat-switch-row">
                 <span>Repeat</span>
                 <button

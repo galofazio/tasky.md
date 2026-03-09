@@ -1,4 +1,4 @@
-- [ ] date=2026-03-09 | status=pending | order=1 | title=Planiiinnn | tag=Work | id=task_1772832017410_ol4kk0
-- [ ] date=2026-03-09 | status=pending | order=2 | title=Buy groceries | location=Neighborhood market | tag=Errands | id=task_003
-- [ ] date=2026-03-09 | status=pending | order=3 | title=Pay rentttt | time=10:00 | description=Transfer via bank app | recurrence=monthly | location=Home | tag=Finance | notePath=Areas/Finance/Rent.md | id=task_001
-- [ ] date=2026-03-09 | status=pending | order=4 | title=Plan next sprint andthen plan the next one and the next | time=09:00 | description=gdhndfg | tag=Work | id=task_002
+- [ ] date=2026-03-09 | status=pending | order=1 | title=Planiiinnn | time=23:00 | recurrence=weekly(1,TU,WE,TH) | tag=Work | id=task_1772832017410_ol4kk0
+- [ ] date=2026-03-09 | status=pending | order=2 | title=Pay rentttt | time=10:00 | description=Transfer via bank app | recurrence=monthly | location=Home | tag=Finance | notePath=Areas/Finance/Rent.md | id=task_001
+- [ ] date=2026-03-09 | status=pending | order=3 | title=Plan next sprint andthen plan the next one and the next | time=09:00 | description=gdhndfg | tag=Work | id=task_002
+- [ ] date=2026-03-11 | status=pending | order=1 | title=Buy groceries | time=00:00 | location=Neighborhood market | tag=Errands | id=task_003

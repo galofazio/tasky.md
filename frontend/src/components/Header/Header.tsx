@@ -2,8 +2,8 @@ import { MonthNavigator } from "./MonthNavigator/MonthNavigator";
 import "./Header.css";
 
 type HeaderProps = {
-  activeView: "week" | "calendar";
-  onChangeView: (view: "week" | "calendar") => void;
+  activeView: "week" | "calendar" | "assistant";
+  onChangeView: (view: "week" | "calendar" | "assistant") => void;
   onOpenSettings: () => void;
   currentYear: number;
   currentMonth: number;
@@ -36,6 +36,9 @@ export function Header({
             </button>
             <button className={activeView === "calendar" ? "active" : ""} onClick={() => onChangeView("calendar")}>
               Calendar
+            </button>
+            <button className={activeView === "assistant" ? "active" : ""} onClick={() => onChangeView("assistant")}>
+              Assistant
             </button>
           </div>
           <button className="secondary-button header-settings-button" onClick={onOpenSettings}>

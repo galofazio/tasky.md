@@ -19,6 +19,7 @@
 }
 
 .content-column {
+  height: 100%;
   min-width: 0;
 }
 
@@ -61,4 +62,11 @@
 .error-banner {
   margin-bottom: 8px;
   color: var(--error-1);
+}
+
+@media (max-width: 1100px) {
+  .main-layout {
+    height: auto;
+    padding-bottom: 12px;
+  }
 }

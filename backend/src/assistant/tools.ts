@@ -1,0 +1,438 @@
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import OpenAI from "openai";
+
+const DEFAULT_VAULT_ROOT = path.resolve(process.cwd(), "..", "vault");
+const IGNORED_DIRECTORY_NAMES = new Set([".git", "node_modules"]);
+const MAX_SEARCH_MATCHES = 200;
+
+type ListDirArgs = {
+  relativePath?: string;
+};
+
+type GlobFilesArgs = {
+  pattern: string;
+};
+
+type ReadFileArgs = {
+  relativePath: string;
+};
+
+type WriteFileArgs = {
+  relativePath: string;
+  content: string;
+};
+
+type SearchInFilesArgs = {
+  query: string;
+};
+
+type AssistantToolArgs = {
+  list_dir: ListDirArgs;
+  glob_files: GlobFilesArgs;
+  read_file: ReadFileArgs;
+  write_file: WriteFileArgs;
+  search_in_files: SearchInFilesArgs;
+};
+
+type AssistantToolName = keyof AssistantToolArgs;
+
+function getVaultRoot(): string {
+  return path.resolve(process.env.VAULT_ROOT ?? DEFAULT_VAULT_ROOT);
+}
+
+function ensurePathInsideVault(targetPath: string): void {
+  const vaultRoot = getVaultRoot();
+  const relative = path.relative(vaultRoot, targetPath);
+  const escapesVault = relative.startsWith("..") || path.isAbsolute(relative);
+
+  if (escapesVault) {
+    throw new Error("Path traversal is not allowed");
+  }
+}
+
+function normalizeRelativePath(relativePath?: string): string {
+  if (typeof relativePath !== "string") {
+    return ".";
+  }
+
+  const trimmed = relativePath.trim();
+  return trimmed.length ? trimmed : ".";
+}
+
+function resolveVaultPath(relativePath?: string): string {
+  const safeRelativePath = normalizeRelativePath(relativePath);
+  if (safeRelativePath.includes("\0")) {
+    throw new Error("Invalid path");
+  }
+
+  const targetPath = path.resolve(getVaultRoot(), safeRelativePath);
+  ensurePathInsideVault(targetPath);
+  return targetPath;
+}
+
+function toRelativeVaultPath(absolutePath: string): string {
+  const vaultRoot = getVaultRoot();
+  const relative = path.relative(vaultRoot, absolutePath);
+  return relative.split(path.sep).join("/");
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[|\\{}()[\]^$+?.]/g, "\\$&");
+}
+
+function compileGlobPattern(pattern: string): RegExp {
+  const normalizedPattern = pattern.replace(/\\/g, "/").replace(/^\.\/+/, "");
+  let regex = "^";
+
+  for (let index = 0; index < normalizedPattern.length; index += 1) {
+    const token = normalizedPattern[index];
+    const nextToken = normalizedPattern[index + 1];
+    const tokenAfterNext = normalizedPattern[index + 2];
+
+    if (token === "*" && nextToken === "*") {
+      if (tokenAfterNext === "/") {
+        regex += "(?:.*/)?";
+        index += 2;
+        continue;
+      }
+
+      regex += ".*";
+      index += 1;
+      continue;
+    }
+
+    if (token === "*") {
+      regex += "[^/]*";
+      continue;
+    }
+
+    if (token === "?") {
+      regex += "[^/]";
+      continue;
+    }
+
+    regex += escapeRegex(token);
+  }
+
+  regex += "$";
+  return new RegExp(regex);
+}
+
+async function collectVaultFilesRecursive(startDirectoryPath: string): Promise<string[]> {
+  const entries = await readdir(startDirectoryPath, { withFileTypes: true });
+  const files: string[] = [];
+
+  for (const entry of entries) {
+    if (entry.isSymbolicLink()) {
+      continue;
+    }
+
+    if (entry.isDirectory() && IGNORED_DIRECTORY_NAMES.has(entry.name)) {
+      continue;
+    }
+
+    const entryPath = path.join(startDirectoryPath, entry.name);
+    ensurePathInsideVault(entryPath);
+
+    if (entry.isDirectory()) {
+      files.push(...(await collectVaultFilesRecursive(entryPath)));
+      continue;
+    }
+
+    if (entry.isFile()) {
+      files.push(toRelativeVaultPath(entryPath));
+    }
+  }
+
+  return files;
+}
+
+async function listDirectory(args: ListDirArgs): Promise<{ path: string; entries: Array<{ name: string; type: "file" | "dir" }> }> {
+  const directoryPath = resolveVaultPath(args.relativePath);
+  const directoryEntries = await readdir(directoryPath, { withFileTypes: true });
+  const entries: Array<{ name: string; type: "file" | "dir" }> = directoryEntries
+    .filter((entry) => !IGNORED_DIRECTORY_NAMES.has(entry.name))
+    .map((entry) => ({
+      name: entry.name,
+      type: (entry.isDirectory() ? "dir" : "file") as "file" | "dir"
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  return {
+    path: toRelativeVaultPath(directoryPath) || ".",
+    entries
+  };
+}
+
+async function globFiles(args: GlobFilesArgs): Promise<{ pattern: string; files: string[] }> {
+  const pattern = args.pattern?.trim();
+  if (!pattern) {
+    throw new Error("Pattern is required");
+  }
+
+  const patternRegex = compileGlobPattern(pattern);
+  const allFiles = await collectVaultFilesRecursive(getVaultRoot());
+  const files = allFiles.filter((filePath) => patternRegex.test(filePath)).sort((a, b) => a.localeCompare(b));
+
+  return { pattern, files };
+}
+
+async function readVaultFile(args: ReadFileArgs): Promise<{ path: string; content: string }> {
+  const filePath = resolveVaultPath(args.relativePath);
+  const content = await readFile(filePath, "utf8");
+  return {
+    path: toRelativeVaultPath(filePath),
+    content
+  };
+}
+
+async function writeVaultFile(args: WriteFileArgs): Promise<{ path: string; backupPath: string | null; bytesWritten: number }> {
+  const relativePath = args.relativePath?.trim();
+  if (!relativePath) {
+    throw new Error("Path is required");
+  }
+
+  if (typeof args.content !== "string") {
+    throw new Error("Content must be a string");
+  }
+
+  const filePath = resolveVaultPath(relativePath);
+  const parentDirectory = path.dirname(filePath);
+  await mkdir(parentDirectory, { recursive: true });
+
+  let backupPath: string | null = null;
+  try {
+    const currentContent = await readFile(filePath, "utf8");
+    backupPath = `${filePath}.bak`;
+    await writeFile(backupPath, currentContent, "utf8");
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "ENOENT") {
+      throw error;
+    }
+  }
+
+  await writeFile(filePath, args.content, "utf8");
+  const fileStats = await stat(filePath);
+
+  return {
+    path: toRelativeVaultPath(filePath),
+    backupPath: backupPath ? toRelativeVaultPath(backupPath) : null,
+    bytesWritten: fileStats.size
+  };
+}
+
+async function searchInVaultFiles(args: SearchInFilesArgs): Promise<{
+  query: string;
+  matches: Array<{ path: string; line: number; snippet: string }>;
+  truncated: boolean;
+}> {
+  const query = args.query?.trim();
+  if (!query) {
+    throw new Error("Query is required");
+  }
+
+  const files = await collectVaultFilesRecursive(getVaultRoot());
+  const lowercaseQuery = query.toLowerCase();
+  const matches: Array<{ path: string; line: number; snippet: string }> = [];
+  let truncated = false;
+
+  searchLoop: for (const relativePath of files) {
+    const filePath = resolveVaultPath(relativePath);
+    let content = "";
+
+    try {
+      content = await readFile(filePath, "utf8");
+    } catch {
+      continue;
+    }
+
+    const lines = content.split(/\r?\n/);
+    for (let index = 0; index < lines.length; index += 1) {
+      if (!lines[index].toLowerCase().includes(lowercaseQuery)) {
+        continue;
+      }
+
+      matches.push({
+        path: relativePath,
+        line: index + 1,
+        snippet: lines[index].trim().slice(0, 240)
+      });
+
+      if (matches.length >= MAX_SEARCH_MATCHES) {
+        truncated = true;
+        break searchLoop;
+      }
+    }
+  }
+
+  return {
+    query,
+    matches,
+    truncated
+  };
+}
+
+function parseToolArguments(rawArguments: string | undefined): Record<string, unknown> {
+  if (!rawArguments?.trim()) {
+    return {};
+  }
+
+  try {
+    const parsed = JSON.parse(rawArguments) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("Tool arguments must be an object");
+    }
+    return parsed as Record<string, unknown>;
+  } catch {
+    throw new Error("Invalid JSON tool arguments");
+  }
+}
+
+function getStringValue(argumentsObject: Record<string, unknown>, key: string): string {
+  const value = argumentsObject[key];
+  if (typeof value !== "string") {
+    throw new Error(`Missing or invalid '${key}'`);
+  }
+  return value;
+}
+
+function parseToolInput<Name extends AssistantToolName>(name: Name, rawArguments: string | undefined): AssistantToolArgs[Name] {
+  const argumentsObject = parseToolArguments(rawArguments);
+
+  switch (name) {
+    case "list_dir":
+      return {
+        relativePath: typeof argumentsObject.relativePath === "string" ? argumentsObject.relativePath : undefined
+      } as AssistantToolArgs[Name];
+    case "glob_files":
+      return { pattern: getStringValue(argumentsObject, "pattern") } as AssistantToolArgs[Name];
+    case "read_file":
+      return { relativePath: getStringValue(argumentsObject, "relativePath") } as AssistantToolArgs[Name];
+    case "write_file":
+      return {
+        relativePath: getStringValue(argumentsObject, "relativePath"),
+        content: getStringValue(argumentsObject, "content")
+      } as AssistantToolArgs[Name];
+    case "search_in_files":
+      return { query: getStringValue(argumentsObject, "query") } as AssistantToolArgs[Name];
+    default:
+      throw new Error(`Unsupported tool: ${name satisfies never}`);
+  }
+}
+
+export const assistantToolDefinitions: OpenAI.Chat.Completions.ChatCompletionTool[] = [
+  {
+    type: "function",
+    function: {
+      name: "list_dir",
+      description: "List files and directories inside the vault for a relative path.",
+      parameters: {
+        type: "object",
+        properties: {
+          relativePath: {
+            type: "string",
+            description: "Path relative to VAULT_ROOT. Defaults to current vault root."
+          }
+        },
+        additionalProperties: false
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "glob_files",
+      description: "Find files in the vault using a glob pattern like '**/*.md'.",
+      parameters: {
+        type: "object",
+        properties: {
+          pattern: {
+            type: "string",
+            description: "Glob pattern relative to VAULT_ROOT."
+          }
+        },
+        required: ["pattern"],
+        additionalProperties: false
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "read_file",
+      description: "Read a UTF-8 file from the vault.",
+      parameters: {
+        type: "object",
+        properties: {
+          relativePath: {
+            type: "string",
+            description: "File path relative to VAULT_ROOT."
+          }
+        },
+        required: ["relativePath"],
+        additionalProperties: false
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "write_file",
+      description: "Write UTF-8 text to a vault file. Creates a .bak backup before overwriting existing files.",
+      parameters: {
+        type: "object",
+        properties: {
+          relativePath: {
+            type: "string",
+            description: "File path relative to VAULT_ROOT."
+          },
+          content: {
+            type: "string",
+            description: "Full file content to write."
+          }
+        },
+        required: ["relativePath", "content"],
+        additionalProperties: false
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_in_files",
+      description: "Search for text in vault files and return matching lines with file and line number.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: {
+            type: "string",
+            description: "Text query to search for."
+          }
+        },
+        required: ["query"],
+        additionalProperties: false
+      }
+    }
+  }
+];
+
+export async function executeAssistantToolCall(name: string, rawArguments: string | undefined): Promise<unknown> {
+  const toolName = name as AssistantToolName;
+
+  switch (toolName) {
+    case "list_dir":
+      return listDirectory(parseToolInput("list_dir", rawArguments));
+    case "glob_files":
+      return globFiles(parseToolInput("glob_files", rawArguments));
+    case "read_file":
+      return readVaultFile(parseToolInput("read_file", rawArguments));
+    case "write_file":
+      return writeVaultFile(parseToolInput("write_file", rawArguments));
+    case "search_in_files":
+      return searchInVaultFiles(parseToolInput("search_in_files", rawArguments));
+    default:
+      throw new Error(`Unsupported tool: ${name}`);
+  }
+}

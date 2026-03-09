@@ -1,4 +1,5 @@
 import type {
+  AssistantChatResponse,
   AllTasksResponse,
   DayTasksResponse,
   MonthResponse,
@@ -65,5 +66,10 @@ export const api = {
     request<Settings>("/settings", {
       method: "PUT",
       body: JSON.stringify(settings)
+    }),
+  chatWithAssistant: (message: string) =>
+    request<AssistantChatResponse>("/assistant/chat", {
+      method: "POST",
+      body: JSON.stringify({ message })
     })
 };

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
+import { AssistantPanel } from "../components/AssistantPanel/AssistantPanel";
 import { CalendarView } from "../components/CalendarView/CalendarView";
 import { Header } from "../components/Header/Header";
 import { Next7DaysView } from "../components/Next7DaysView/Next7DaysView";
@@ -35,7 +36,7 @@ function buildMonthDates(year: number, month: number): string[] {
 }
 
 export default function App() {
-  const [activeView, setActiveView] = useState<"week" | "calendar">("week");
+  const [activeView, setActiveView] = useState<"week" | "calendar" | "assistant">("week");
   const [weekPendingByDate, setWeekPendingByDate] = useState<Record<string, Task[]>>({});
   const [weekCompletedByDate, setWeekCompletedByDate] = useState<Record<string, Task[]>>({});
   const [overdueTasks, setOverdueTasks] = useState<Task[]>([]);
@@ -443,7 +444,7 @@ export default function App() {
 
       <main className="main-layout">
         <section className="content-column">
-          {loading ? <div className="panel empty-state">Loading...</div> : null}
+          {loading && activeView !== "assistant" ? <div className="panel empty-state">Loading...</div> : null}
           {!loading && activeView === "week" ? (
             <Next7DaysView
               data={weekData}
@@ -472,6 +473,7 @@ export default function App() {
               onSubmitInlineCreate={(date, title) => void handleCreateInlineTask(date, title)}
             />
           ) : null}
+          {activeView === "assistant" ? <AssistantPanel /> : null}
         </section>
       </main>
 

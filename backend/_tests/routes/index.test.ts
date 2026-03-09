@@ -22,4 +22,5 @@ function whenNormalizingMountedPaths(paths: string[]): string[] {
 function thenMountedPathsContainExpectedRouters(paths: string[]): void {
   expect(paths.some((path) => path.includes("tasks"))).toBe(true);
   expect(paths.some((path) => path.includes("settings"))).toBe(true);
+  expect(paths.some((path) => path.includes("assistant"))).toBe(true);
 }

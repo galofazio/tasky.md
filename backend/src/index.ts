@@ -1,7 +1,17 @@
+import dotenv from "dotenv";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
 import { apiRouter } from "./routes/index.js";
 import { ensureDefaultSettings, getSettingsFilePath } from "./services/settings.service.js";
+
+const indexFilePath = fileURLToPath(import.meta.url);
+const backendRootPath = path.resolve(path.dirname(indexFilePath), "..");
+dotenv.config({
+  path: path.join(backendRootPath, ".env"),
+  override: true
+});
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);

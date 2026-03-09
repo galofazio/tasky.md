@@ -66,3 +66,7 @@ export type AllTasksResponse = {
   pending: Task[];
   completed: Task[];
 };
+
+export type AssistantChatResponse = {
+  reply: string;
+};

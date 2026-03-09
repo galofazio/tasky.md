@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { formatMonthLabel } from "../../../utils";
 import "./MonthNavigator.css";
 
@@ -8,9 +9,9 @@ type MonthNavigatorProps = {
   onNext: () => void;
 };
 
-export function MonthNavigator({ year, month, onPrevious, onNext }: MonthNavigatorProps) {
+function MonthNavigatorComponent({ year, month, onPrevious, onNext }: MonthNavigatorProps) {
   return (
-    <div className="month-navigator">
+    <div className="header-month-navigator">
       <button className="secondary-button" onClick={onPrevious} aria-label="Previous month">
         {"<"}
       </button>
@@ -21,3 +22,5 @@ export function MonthNavigator({ year, month, onPrevious, onNext }: MonthNavigat
     </div>
   );
 }
+
+export const MonthNavigator = memo(MonthNavigatorComponent);

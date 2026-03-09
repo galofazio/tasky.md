@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { CalendarView } from "../components/CalendarView/CalendarView";
-import { MonthNavigator } from "../components/CalendarView/MonthNavigator/MonthNavigator";
 import { Header } from "../components/Header/Header";
 import { Next7DaysView } from "../components/Next7DaysView/Next7DaysView";
 import { SettingsModal } from "../components/SettingsModal/SettingsModal";
@@ -231,19 +230,17 @@ export default function App() {
     setSelectedTaskAnchorRect(anchorRect);
   }
 
-  function moveMonth(offset: number) {
+  const moveMonth = useCallback((offset: number) => {
     const nextDate = new Date(currentYear, currentMonth - 1 + offset, 1);
     setCurrentYear(nextDate.getFullYear());
     setCurrentMonth(nextDate.getMonth() + 1);
-  }
+  }, [currentMonth, currentYear]);
+
+  const handlePreviousMonth = useCallback(() => moveMonth(-1), [moveMonth]);
+  const handleNextMonth = useCallback(() => moveMonth(1), [moveMonth]);
 
   function openInlineCreateForDate(date: string) {
     setInlineCreateDate(date);
-  }
-
-  function openInlineCreateForToday() {
-    const today = weekDates[0] ?? toLocalDateString(new Date());
-    setInlineCreateDate(today);
   }
 
   async function handleCreateInlineTask(date: string, title: string) {
@@ -364,8 +361,11 @@ export default function App() {
       <Header
         activeView={activeView}
         onChangeView={setActiveView}
-        onNewTask={openInlineCreateForToday}
         onOpenSettings={() => setShowSettings(true)}
+        currentYear={currentYear}
+        currentMonth={currentMonth}
+        onPreviousMonth={handlePreviousMonth}
+        onNextMonth={handleNextMonth}
       />
 
       {error ? <div className="panel error-banner">{error}</div> : null}
@@ -387,25 +387,17 @@ export default function App() {
             />
           ) : null}
           {!loading && activeView === "calendar" ? (
-            <>
-              <MonthNavigator
-                year={currentYear}
-                month={currentMonth}
-                onPrevious={() => moveMonth(-1)}
-                onNext={() => moveMonth(1)}
-              />
-              <CalendarView
-                year={currentYear}
-                month={currentMonth}
-                tasksByDate={monthPendingByDate}
-                getTagColor={getTagColor}
-                onSelectTask={openTaskModal}
-                inlineCreateDate={inlineCreateDate}
-                onCreateForDate={openInlineCreateForDate}
-                onCancelInlineCreate={() => setInlineCreateDate(null)}
-                onSubmitInlineCreate={(date, title) => void handleCreateInlineTask(date, title)}
-              />
-            </>
+            <CalendarView
+              year={currentYear}
+              month={currentMonth}
+              tasksByDate={monthPendingByDate}
+              getTagColor={getTagColor}
+              onSelectTask={openTaskModal}
+              inlineCreateDate={inlineCreateDate}
+              onCreateForDate={openInlineCreateForDate}
+              onCancelInlineCreate={() => setInlineCreateDate(null)}
+              onSubmitInlineCreate={(date, title) => void handleCreateInlineTask(date, title)}
+            />
           ) : null}
         </section>
       </main>

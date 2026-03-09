@@ -84,18 +84,21 @@ export function formatRecurrenceLabel(value?: string): string {
   }
 
   if (parsed.type === "daily") {
-    return parsed.interval === 1 ? "Daily" : `Daily x${parsed.interval}`;
+    return parsed.interval === 1 ? "Every day" : `Every ${parsed.interval} days`;
   }
 
   if (parsed.type === "weekly") {
-    return parsed.interval === 1 ? "Weekly" : `Weekly x${parsed.interval}`;
+    if (parsed.weekdays.length > 1) {
+      return "Custom repeat";
+    }
+    return parsed.interval === 1 ? "Every week" : `Every ${parsed.interval} weeks`;
   }
 
   if (parsed.type === "monthly") {
-    return parsed.interval === 1 ? "Monthly" : `Monthly x${parsed.interval}`;
+    return parsed.interval === 1 ? "Every month" : `Every ${parsed.interval} months`;
   }
 
-  return parsed.interval === 1 ? "Yearly" : `Yearly x${parsed.interval}`;
+  return parsed.interval === 1 ? "Every year" : `Every ${parsed.interval} years`;
 }
 
 function parseDateString(dateString: string): Date | null {

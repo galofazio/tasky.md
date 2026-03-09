@@ -6,7 +6,7 @@
 
 .task-floating-modal {
   position: fixed;
-  width: 320px;
+  width: 350px;
   max-height: min(70vh, 360px);
   overflow: auto;
   background: var(--background-3);
@@ -50,6 +50,20 @@
   white-space: nowrap;
 }
 
+.task-floating-topline-button {
+  border: 0;
+  background: transparent;
+  color: var(--modal-top-text);
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
 .task-top-param {
   border: 0;
   background: transparent;
@@ -90,6 +104,70 @@
   box-shadow: var(--shadow-1);
   padding: 6px;
   z-index: 2;
+}
+
+.task-schedule-editor {
+  display: grid;
+  gap: 8px;
+}
+
+.task-schedule-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.task-schedule-control {
+  position: relative;
+}
+
+.task-native-schedule-input {
+  width: 100%;
+  border: 1px solid var(--input-border);
+  border-radius: 6px;
+  background: var(--background-3);
+  color: var(--main-text-1);
+  padding: 4px 6px;
+  font-size: 0.8rem;
+}
+
+.task-native-schedule-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+.task-repeat-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--main-text-1);
+  font-size: 0.8rem;
+}
+
+.task-repeat-switch {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid var(--input-border);
+  background: var(--background-2);
+  padding: 0;
+}
+
+.task-repeat-switch-thumb {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--main-text-1);
+  transition: transform 120ms ease;
+}
+
+.task-repeat-switch.is-on .task-repeat-switch-thumb {
+  transform: translateX(14px);
 }
 
 .task-recurrence-editor {

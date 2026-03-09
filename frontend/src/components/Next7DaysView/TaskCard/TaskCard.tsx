@@ -1,5 +1,6 @@
 import { useState, type DragEvent, type KeyboardEvent } from "react";
 import type { Task } from "../../../types";
+import { StatusCheckbox } from "../../StatusCheckbox/StatusCheckbox";
 import "./TaskCard.css";
 
 type TaskCardProps = {
@@ -59,6 +60,18 @@ export function TaskCard({
     onDropOnTask(task, nextDropPosition);
   }
 
+  function getNextStatusLabel(): string {
+    if (task.status === "pending") {
+      return "in progress";
+    }
+
+    if (task.status === "inprogress") {
+      return "completed";
+    }
+
+    return "pending";
+  }
+
   return (
     <div
       className={`task-card ${compact ? "compact" : ""} ${disabled ? "disabled-task" : ""} ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
@@ -79,13 +92,10 @@ export function TaskCard({
     >
       <div className="task-card-layout">
         <div className="task-card-left">
-          <input
-            className="task-checkbox"
-            type="checkbox"
-            checked={task.status === "completed"}
-            onChange={() => onToggle(task)}
-            onClick={(event) => event.stopPropagation()}
-            aria-label={`Mark ${task.title} as ${task.status === "completed" ? "pending" : "completed"}`}
+          <StatusCheckbox
+            status={task.status}
+            onCycleStatus={() => onToggle(task)}
+            label={`Change ${task.title} status to ${getNextStatusLabel()}`}
           />
           <div className="task-tag-marker" style={tagColor ? { backgroundColor: tagColor } : undefined} />
         </div>

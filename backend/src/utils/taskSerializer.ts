@@ -20,6 +20,10 @@ function getSerializedOrder(task: Task): string | null {
   return `order=${task.order}`;
 }
 
+function getSerializedStatus(task: Task): string {
+  return `status=${task.status}`;
+}
+
 export function serializeTask(task: Task): string {
   const prefix = task.status === "completed" ? "- [x] " : "- [ ] ";
   const parts: string[] = [];
@@ -31,6 +35,7 @@ export function serializeTask(task: Task): string {
     }
 
     if (key === "date") {
+      parts.push(getSerializedStatus(task));
       const serializedOrder = getSerializedOrder(task);
       if (serializedOrder) {
         parts.push(serializedOrder);

@@ -63,6 +63,30 @@ function parseOrderValue(entries: Map<string, string>): number | undefined {
   return parsedOrder;
 }
 
+function parseStatusValue(entries: Map<string, string>): TaskStatus | undefined {
+  const rawStatus = entries.get("status");
+  if (!rawStatus) {
+    return undefined;
+  }
+
+  if (rawStatus === "pending" || rawStatus === "inprogress" || rawStatus === "completed") {
+    return rawStatus;
+  }
+
+  return undefined;
+}
+
+function resolveTaskStatus(
+  checkboxStatus: TaskStatus,
+  parsedStatus: TaskStatus | undefined
+): TaskStatus {
+  if (checkboxStatus === "completed") {
+    return "completed";
+  }
+
+  return parsedStatus ?? "pending";
+}
+
 function addOptionalStringFields(task: Task, entries: Map<string, string>): void {
   for (const key of OPTIONAL_STRING_KEYS) {
     const value = entries.get(key);
@@ -117,7 +141,7 @@ export function parseTaskLine(line: string): Task | null {
     id,
     date,
     title,
-    status: normalized.status
+    status: resolveTaskStatus(normalized.status, parseStatusValue(entries))
   };
 
   const order = parseOrderValue(entries);

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import type { TagSetting, Task } from "../../types";
+import { StatusCheckbox } from "../StatusCheckbox/StatusCheckbox";
+import type { TagSetting, Task, TaskStatus } from "../../types";
 import "./TaskModal.css";
 
 type TaskModalProps = {
@@ -9,7 +10,7 @@ type TaskModalProps = {
   onCancel: () => void;
   onSave: (
     task: Task,
-    updates: { title: string; description: string; completed: boolean; date: string; time?: string; tag?: string },
+    updates: { title: string; description: string; status: TaskStatus; date: string; time?: string; tag?: string },
     options?: { closeAfterSave?: boolean }
   ) => void;
   onDelete: (task: Task) => void;
@@ -28,7 +29,7 @@ type TopField = "time" | "date" | "tag" | null;
 export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete }: TaskModalProps) {
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? "");
-  const [completed, setCompleted] = useState(task.status === "completed");
+  const [status, setStatus] = useState<TaskStatus>(task.status);
   const [date, setDate] = useState(task.date);
   const [time, setTime] = useState(task.time ?? "");
   const [tag, setTag] = useState(task.tag ?? "");
@@ -64,11 +65,21 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete }
     onSave(task, {
       title: title.trim() || task.title,
       description: description.trim(),
-      completed,
+      status,
       date,
       time: time.trim() || undefined,
       tag: tag.trim() || undefined
     }, options);
+  }
+
+  function getNextStatus(currentStatus: TaskStatus): TaskStatus {
+    if (currentStatus === "pending") {
+      return "inprogress";
+    }
+    if (currentStatus === "inprogress") {
+      return "completed";
+    }
+    return "pending";
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -120,12 +131,10 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete }
       >
         <header className="task-floating-header">
           <div className="task-floating-topline">
-            <input
-              className="task-checkbox"
-              type="checkbox"
-              checked={completed}
-              onChange={(event) => setCompleted(event.target.checked)}
-              aria-label={`Mark ${title} as ${completed ? "pending" : "completed"}`}
+            <StatusCheckbox
+              status={status}
+              onCycleStatus={() => setStatus((currentStatus) => getNextStatus(currentStatus))}
+              label={`Change ${title} status to ${getNextStatus(status)}`}
             />
             <button className="task-top-param" onClick={() => setEditingTopField("time")}>
               {metaText.time}

@@ -1,0 +1,38 @@
+.status-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  flex: 0 0 auto;
+  border: 1px solid var(--main-text-2);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+}
+
+.status-checkbox.inprogress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--main-text-1) 50%, transparent 50%);
+}
+
+.status-checkbox.completed {
+  background: var(--main-text-1);
+}
+
+.status-checkbox.completed::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border-right: 2px solid var(--background-1);
+  border-bottom: 2px solid var(--background-1);
+  transform: rotate(45deg);
+}

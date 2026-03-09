@@ -1,1 +1,1 @@
-export type TaskStatus = "pending" | "completed";
+export type TaskStatus = "pending" | "inprogress" | "completed";

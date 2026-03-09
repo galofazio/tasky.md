@@ -5,7 +5,7 @@ import { Header } from "../components/Header/Header";
 import { Next7DaysView } from "../components/Next7DaysView/Next7DaysView";
 import { SettingsModal } from "../components/SettingsModal/SettingsModal";
 import { TaskModal } from "../components/TaskModal/TaskModal";
-import type { Settings, Task, TaskInput, WeekResponse } from "../types";
+import type { Settings, Task, TaskInput, TaskStatus, WeekResponse } from "../types";
 import "./App.css";
 
 const initialMonthDate = new Date();
@@ -211,12 +211,29 @@ export default function App() {
   }
 
   async function handleToggleTask(task: Task) {
-    if (task.status === "completed") {
-      await handleReopenTask(task);
+    if (task.status === "pending") {
+      await api.updateTask(task.id, {
+        date: task.date,
+        title: task.title,
+        status: "inprogress",
+        order: task.order,
+        time: task.time,
+        description: task.description,
+        recurrence: task.recurrence,
+        location: task.location,
+        tag: task.tag,
+        notePath: task.notePath
+      });
+      await refreshAfterTaskMutation(task.date, task.date);
       return;
     }
 
-    await handleCompleteTask(task);
+    if (task.status === "inprogress") {
+      await handleCompleteTask(task);
+      return;
+    }
+
+    await handleReopenTask(task);
   }
 
   async function handleMoveTaskToDate(task: Task, targetDate: string, targetOrder?: number) {
@@ -293,7 +310,7 @@ export default function App() {
 
   async function handleSaveFromTaskModal(
     task: Task,
-    updates: { title: string; description: string; completed: boolean; date: string; time?: string; tag?: string },
+    updates: { title: string; description: string; status: TaskStatus; date: string; time?: string; tag?: string },
     options?: { closeAfterSave?: boolean }
   ) {
     const closeAfterSave = options?.closeAfterSave ?? true;
@@ -309,46 +326,60 @@ export default function App() {
       task.date !== nextDate ||
       (task.time ?? "") !== (nextTime ?? "") ||
       (task.tag ?? "") !== (nextTag ?? "");
+    const statusChanged = task.status !== updates.status;
+    const desiredPendingStatus: TaskStatus = updates.status === "inprogress" ? "inprogress" : "pending";
 
-    if (task.status === "completed" && fieldsChanged) {
-      await api.reopenTask(task.id);
-      await api.updateTask(task.id, {
-        date: nextDate,
-        title: nextTitle,
-        time: nextTime,
-        description: descriptionValue,
-        recurrence: task.recurrence,
-        location: task.location,
-        tag: nextTag,
-        notePath: task.notePath
-      });
-      await api.completeTask(task.id);
-      if (closeAfterSave) {
-        setSelectedTask(null);
-        setSelectedTaskAnchorRect(null);
-      } else {
-        setSelectedTask((current) =>
-          current
-            ? {
-                ...current,
-                title: nextTitle,
-                description: descriptionValue,
-                date: nextDate,
-                time: nextTime,
-                tag: nextTag,
-                status: "completed"
-              }
-            : current
-        );
+    if (task.status === "completed") {
+      if (updates.status === "completed" && !fieldsChanged) {
+        if (closeAfterSave) {
+          setSelectedTask(null);
+          setSelectedTaskAnchorRect(null);
+        }
+        return;
       }
-      await refreshAfterTaskMutation(task.date, nextDate);
-      return;
-    }
 
-    if (task.status === "pending" && fieldsChanged) {
+      await api.reopenTask(task.id);
+
+      if (fieldsChanged || updates.status !== "pending") {
+        await api.updateTask(task.id, {
+          date: nextDate,
+          title: nextTitle,
+          status: updates.status === "completed" ? "pending" : desiredPendingStatus,
+          order: task.order,
+          time: nextTime,
+          description: descriptionValue,
+          recurrence: task.recurrence,
+          location: task.location,
+          tag: nextTag,
+          notePath: task.notePath
+        });
+      }
+
+      if (updates.status === "completed") {
+        await api.completeTask(task.id);
+      }
+    } else if (updates.status === "completed") {
+      if (fieldsChanged) {
+        await api.updateTask(task.id, {
+          date: nextDate,
+          title: nextTitle,
+          status: task.status,
+          order: task.order,
+          time: nextTime,
+          description: descriptionValue,
+          recurrence: task.recurrence,
+          location: task.location,
+          tag: nextTag,
+          notePath: task.notePath
+        });
+      }
+      await api.completeTask(task.id);
+    } else if (fieldsChanged || statusChanged) {
       await api.updateTask(task.id, {
         date: nextDate,
         title: nextTitle,
+        status: desiredPendingStatus,
+        order: task.order,
         time: nextTime,
         description: descriptionValue,
         recurrence: task.recurrence,
@@ -356,13 +387,6 @@ export default function App() {
         tag: nextTag,
         notePath: task.notePath
       });
-    }
-
-    if (updates.completed && task.status === "pending") {
-      await api.completeTask(task.id);
-    }
-    if (!updates.completed && task.status === "completed") {
-      await api.reopenTask(task.id);
     }
 
     if (closeAfterSave) {
@@ -378,7 +402,7 @@ export default function App() {
               date: nextDate,
               time: nextTime,
               tag: nextTag,
-              status: updates.completed ? "completed" : "pending"
+              status: updates.status
             }
           : current
       );

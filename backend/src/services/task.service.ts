@@ -90,11 +90,16 @@ function ensureCompletedTaskIndex(index: number): void {
 }
 
 function buildUpdatedPendingTask(currentTask: Task, id: string, input: TaskInput): Task {
+  const nextPendingStatus =
+    input.status === "inprogress" || (input.status === undefined && currentTask.status === "inprogress")
+      ? "inprogress"
+      : "pending";
+
   const updatedTask: Task = {
     ...currentTask,
     ...input,
     id,
-    status: "pending"
+    status: nextPendingStatus
   };
   delete updatedTask.completedAt;
   return updatedTask;

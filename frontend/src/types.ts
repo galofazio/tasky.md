@@ -1,4 +1,4 @@
-export type TaskStatus = "pending" | "completed";
+export type TaskStatus = "pending" | "inprogress" | "completed";
 
 export type Task = {
   id: string;
@@ -18,6 +18,7 @@ export type Task = {
 export type TaskInput = {
   date: string;
   title: string;
+  status?: TaskStatus;
   order?: number;
   time?: string;
   description?: string;

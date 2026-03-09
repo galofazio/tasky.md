@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Task, WeekResponse } from "../../types";
-import { formatDateLabel } from "../../utils";
-import { TaskCard } from "../TaskCard/TaskCard";
+import { DayColumn } from "./DayColumn/DayColumn";
+import { OverdueColumn } from "./OverdueColumn/OverdueColumn";
 import "./Next7DaysView.css";
 
 type Next7DaysViewProps = {
   data: WeekResponse | null;
-  completedTasks: Task[];
+  completedTasksByDate: Record<string, Task[]>;
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   onToggleTask: (task: Task) => void;
@@ -18,7 +18,7 @@ type Next7DaysViewProps = {
 
 export function Next7DaysView({
   data,
-  completedTasks,
+  completedTasksByDate,
   getTagColor,
   onSelectTask,
   onToggleTask,
@@ -60,61 +60,27 @@ export function Next7DaysView({
     return <div className="panel empty-state">Loading weekly tasks...</div>;
   }
 
-  function handleDraftInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Escape") {
-      onCancelInlineCreate();
-    }
-  }
-
   return (
     <section className="week-grid">
-      <article className="day-column">
-        <header>
-          <h2>Overdue</h2>
-        </header>
-        <div className="task-list">
-          {data.overdue.length ? data.overdue.map((task) => <TaskCard key={task.id} task={task} tagColor={getTagColor(task.tag)} onClick={onSelectTask} onToggle={onToggleTask} />) : <p className="muted">No overdue tasks.</p>}
-        </div>
-      </article>
+      <OverdueColumn tasks={data.overdue} getTagColor={getTagColor} onSelectTask={onSelectTask} onToggleTask={onToggleTask} />
       {data.days.map((day, index) => (
-        <article className="day-column" key={day.date}>
-          <header className="day-column-header">
-            <h2>{index === 0 ? `${formatDateLabel(day.date)} (Today)` : formatDateLabel(day.date)}</h2>
-            <button className="day-add-button" onClick={() => onCreateForDate(day.date)} aria-label={`Add task for ${day.date}`}>
-              +
-            </button>
-          </header>
-          {inlineCreateDate === day.date ? (
-            <form
-              ref={inlineCreateRef}
-              className="task-card inline-create-card"
-              onSubmit={(event) => {
-                event.preventDefault();
-                onSubmitInlineCreate(day.date, draftTitle);
-              }}
-            >
-              <input
-                className="inline-create-input"
-                value={draftTitle}
-                onChange={(event) => setDraftTitle(event.target.value)}
-                onKeyDown={handleDraftInputKeyDown}
-                placeholder="New task title..."
-                autoFocus
-              />
-            </form>
-          ) : null}
-          <div className="task-list">
-            {day.tasks.length ? day.tasks.map((task) => <TaskCard key={task.id} task={task} tagColor={getTagColor(task.tag)} onClick={onSelectTask} onToggle={onToggleTask} />) : <p className="muted">No tasks.</p>}
-            {completedTasks.filter((task) => task.date === day.date).length ? (
-              <div className="completed-inline-group">
-                <p className="muted completed-inline-label">Completed</p>
-                {completedTasks
-                  .filter((task) => task.date === day.date)
-                  .map((task) => <TaskCard key={task.id} task={task} tagColor={getTagColor(task.tag)} disabled onClick={onSelectTask} onToggle={onToggleTask} />)}
-              </div>
-            ) : null}
-          </div>
-        </article>
+        <DayColumn
+          key={day.date}
+          date={day.date}
+          index={index}
+          tasks={day.tasks}
+          completedTasks={completedTasksByDate[day.date] ?? []}
+          inlineCreateDate={inlineCreateDate}
+          inlineCreateRef={inlineCreateRef}
+          draftTitle={draftTitle}
+          getTagColor={getTagColor}
+          onSelectTask={onSelectTask}
+          onToggleTask={onToggleTask}
+          onCreateForDate={onCreateForDate}
+          onCancelInlineCreate={onCancelInlineCreate}
+          onSetDraftTitle={setDraftTitle}
+          onSubmitInlineCreate={onSubmitInlineCreate}
+        />
       ))}
     </section>
   );

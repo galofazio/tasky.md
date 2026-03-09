@@ -1,4 +1,13 @@
-import type { AllTasksResponse, MonthResponse, Settings, Task, TaskInput, WeekResponse } from "./types";
+import type {
+  AllTasksResponse,
+  DayTasksResponse,
+  MonthResponse,
+  OverdueResponse,
+  Settings,
+  Task,
+  TaskInput,
+  WeekResponse
+} from "./types";
 
 const API_BASE_URL = "http://localhost:3001/api";
 
@@ -25,6 +34,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   getAllTasks: () => request<AllTasksResponse>("/tasks"),
   getWeekTasks: () => request<WeekResponse>("/tasks/week"),
+  getOverdueTasks: () => request<OverdueResponse>("/tasks/overdue"),
+  getTasksForDate: (date: string) => request<DayTasksResponse>(`/tasks/day?date=${date}`),
   getMonthTasks: (year: number, month: number) =>
     request<MonthResponse>(`/tasks/month?year=${year}&month=${month}`),
   createTask: (task: TaskInput) =>

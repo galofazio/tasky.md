@@ -43,6 +43,16 @@ export type WeekResponse = {
   days: Array<{ date: string; tasks: Task[] }>;
 };
 
+export type DayTasksResponse = {
+  date: string;
+  pending: Task[];
+  completed: Task[];
+};
+
+export type OverdueResponse = {
+  tasks: Task[];
+};
+
 export type MonthResponse = {
   year: number;
   month: number;

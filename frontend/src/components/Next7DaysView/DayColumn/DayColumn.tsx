@@ -1,0 +1,73 @@
+import { memo, type RefObject } from "react";
+import type { Task } from "../../../types";
+import { formatDateLabel } from "../../../utils";
+import { TaskCard } from "../../TaskCard/TaskCard";
+import { CompletedGroup } from "../CompletedGroup/CompletedGroup";
+import { InlineCreateForm } from "../InlineCreateForm/InlineCreateForm";
+
+type DayColumnProps = {
+  date: string;
+  index: number;
+  tasks: Task[];
+  completedTasks: Task[];
+  inlineCreateDate: string | null;
+  inlineCreateRef: RefObject<HTMLFormElement | null>;
+  draftTitle: string;
+  getTagColor: (tag?: string) => string | undefined;
+  onSelectTask: (task: Task, anchorRect: DOMRect) => void;
+  onToggleTask: (task: Task) => void;
+  onCreateForDate: (date: string) => void;
+  onCancelInlineCreate: () => void;
+  onSetDraftTitle: (title: string) => void;
+  onSubmitInlineCreate: (date: string, title: string) => void;
+};
+
+function DayColumnComponent({
+  date,
+  index,
+  tasks,
+  completedTasks,
+  inlineCreateDate,
+  inlineCreateRef,
+  draftTitle,
+  getTagColor,
+  onSelectTask,
+  onToggleTask,
+  onCreateForDate,
+  onCancelInlineCreate,
+  onSetDraftTitle,
+  onSubmitInlineCreate
+}: DayColumnProps) {
+  return (
+    <article className="day-column">
+      <header className="day-column-header">
+        <h2>{index === 0 ? `${formatDateLabel(date)} (Today)` : formatDateLabel(date)}</h2>
+        <button className="day-add-button" onClick={() => onCreateForDate(date)} aria-label={`Add task for ${date}`}>
+          +
+        </button>
+      </header>
+      {inlineCreateDate === date ? (
+        <InlineCreateForm
+          date={date}
+          title={draftTitle}
+          formRef={inlineCreateRef}
+          onTitleChange={onSetDraftTitle}
+          onCancel={onCancelInlineCreate}
+          onSubmit={onSubmitInlineCreate}
+        />
+      ) : null}
+      <div className="task-list">
+        {tasks.length ? (
+          tasks.map((task) => (
+            <TaskCard key={task.id} task={task} tagColor={getTagColor(task.tag)} onClick={onSelectTask} onToggle={onToggleTask} />
+          ))
+        ) : (
+          <p className="muted">No tasks.</p>
+        )}
+        <CompletedGroup tasks={completedTasks} getTagColor={getTagColor} onSelectTask={onSelectTask} onToggleTask={onToggleTask} />
+      </div>
+    </article>
+  );
+}
+
+export const DayColumn = memo(DayColumnComponent);

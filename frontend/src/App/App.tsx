@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { CalendarView } from "../components/CalendarView/CalendarView";
 import { Header } from "../components/Header/Header";
@@ -6,10 +6,11 @@ import { MonthNavigator } from "../components/MonthNavigator/MonthNavigator";
 import { Next7DaysView } from "../components/Next7DaysView/Next7DaysView";
 import { SettingsModal } from "../components/SettingsModal/SettingsModal";
 import { TaskModal } from "../components/TaskModal/TaskModal";
-import type { AllTasksResponse, Settings, Task, TaskInput, WeekResponse } from "../types";
+import type { Settings, Task, TaskInput, WeekResponse } from "../types";
 import "./App.css";
 
 const initialMonthDate = new Date();
+
 function toLocalDateString(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -17,11 +18,20 @@ function toLocalDateString(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+function buildNext7Dates(today = new Date()): string[] {
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() + index);
+    return toLocalDateString(date);
+  });
+}
+
 export default function App() {
   const [activeView, setActiveView] = useState<"week" | "calendar">("week");
-  const [weekData, setWeekData] = useState<WeekResponse | null>(null);
+  const [weekPendingByDate, setWeekPendingByDate] = useState<Record<string, Task[]>>({});
+  const [weekCompletedByDate, setWeekCompletedByDate] = useState<Record<string, Task[]>>({});
+  const [overdueTasks, setOverdueTasks] = useState<Task[]>([]);
   const [monthTasks, setMonthTasks] = useState<Task[]>([]);
-  const [allTasks, setAllTasks] = useState<AllTasksResponse>({ pending: [], completed: [] });
   const [settings, setSettings] = useState<Settings>({ vaultPath: "", colorMode: "light", tags: [] });
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [selectedTaskAnchorRect, setSelectedTaskAnchorRect] = useState<DOMRect | null>(null);
@@ -31,72 +41,148 @@ export default function App() {
   const [currentMonth, setCurrentMonth] = useState(initialMonthDate.getMonth() + 1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const didLoadInitialData = useRef(false);
 
-  async function refreshAll(year = currentYear, month = currentMonth) {
-    setLoading(true);
-    setError("");
-    try {
-      const [week, monthResponse, tasks, nextSettings] = await Promise.all([
-        api.getWeekTasks(),
-        api.getMonthTasks(year, month),
-        api.getAllTasks(),
-        api.getSettings()
-      ]);
-      setWeekData(week);
-      setMonthTasks(monthResponse.tasks);
-      setAllTasks(tasks);
-      setSettings(nextSettings);
-    } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "Request failed");
-    } finally {
-      setLoading(false);
+  const weekDates = useMemo(() => buildNext7Dates(), []);
+
+  const weekData: WeekResponse = useMemo(
+    () => ({
+      overdue: overdueTasks,
+      days: weekDates.map((date) => ({
+        date,
+        tasks: weekPendingByDate[date] ?? []
+      }))
+    }),
+    [overdueTasks, weekDates, weekPendingByDate]
+  );
+
+  const refreshOverdue = useCallback(async () => {
+    const response = await api.getOverdueTasks();
+    setOverdueTasks(response.tasks);
+  }, []);
+
+  const refreshWeekDates = useCallback(async (dates: string[]) => {
+    if (!dates.length) {
+      return;
+    }
+
+    const uniqueDates = Array.from(new Set(dates));
+    const responses = await Promise.all(uniqueDates.map((date) => api.getTasksForDate(date)));
+
+    setWeekPendingByDate((current) => {
+      const next = { ...current };
+      for (const response of responses) {
+        next[response.date] = response.pending;
+      }
+      return next;
+    });
+
+    setWeekCompletedByDate((current) => {
+      const next = { ...current };
+      for (const response of responses) {
+        next[response.date] = response.completed;
+      }
+      return next;
+    });
+  }, []);
+
+  const refreshVisibleWeek = useCallback(async () => {
+    await Promise.all([refreshOverdue(), refreshWeekDates(weekDates)]);
+  }, [refreshOverdue, refreshWeekDates, weekDates]);
+
+  const refreshMonth = useCallback(async () => {
+    const monthResponse = await api.getMonthTasks(currentYear, currentMonth);
+    setMonthTasks(monthResponse.tasks);
+  }, [currentMonth, currentYear]);
+
+  const refreshSettings = useCallback(async () => {
+    const nextSettings = await api.getSettings();
+    setSettings(nextSettings);
+  }, []);
+
+  function isDateInVisibleWeek(date: string): boolean {
+    return weekDates.includes(date);
+  }
+
+  function isDateInCurrentMonth(date: string): boolean {
+    const monthPrefix = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
+    return date.startsWith(monthPrefix);
+  }
+
+  async function refreshAfterTaskMutation(previousDate: string, nextDate?: string) {
+    const affectedDates = Array.from(new Set([previousDate, nextDate].filter((date): date is string => Boolean(date))));
+    const visibleWeekDates = affectedDates.filter(isDateInVisibleWeek);
+    const touchesCurrentMonth = affectedDates.some(isDateInCurrentMonth);
+
+    if (visibleWeekDates.length) {
+      await refreshWeekDates(visibleWeekDates);
+    }
+
+    await refreshOverdue();
+
+    if (touchesCurrentMonth) {
+      await refreshMonth();
     }
   }
 
   useEffect(() => {
-    void refreshAll();
-  }, []);
+    void (async () => {
+      setLoading(true);
+      setError("");
+      try {
+        await Promise.all([refreshVisibleWeek(), refreshMonth(), refreshSettings()]);
+        didLoadInitialData.current = true;
+      } catch (caughtError) {
+        setError(caughtError instanceof Error ? caughtError.message : "Request failed");
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [refreshMonth, refreshSettings, refreshVisibleWeek]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.colorMode;
   }, [settings.colorMode]);
 
   useEffect(() => {
+    if (!didLoadInitialData.current) {
+      return;
+    }
+
     void (async () => {
       try {
-        const monthResponse = await api.getMonthTasks(currentYear, currentMonth);
-        setMonthTasks(monthResponse.tasks);
+        await refreshMonth();
       } catch (caughtError) {
         setError(caughtError instanceof Error ? caughtError.message : "Request failed");
       }
     })();
-  }, [currentYear, currentMonth]);
+  }, [refreshMonth]);
 
   async function handleCreateTask(payload: TaskInput) {
     await api.createTask(payload);
     setInlineCreateDate(null);
-    await refreshAll();
+    await refreshAfterTaskMutation(payload.date);
   }
 
   async function handleDeleteTask(task: Task) {
     await api.deleteTask(task.id);
     setSelectedTask(null);
     setSelectedTaskAnchorRect(null);
-    await refreshAll();
+    await refreshAfterTaskMutation(task.date);
   }
 
   async function handleCompleteTask(task: Task) {
     await api.completeTask(task.id);
     setSelectedTask(null);
     setSelectedTaskAnchorRect(null);
-    await refreshAll();
+    await refreshAfterTaskMutation(task.date);
   }
 
   async function handleReopenTask(task: Task) {
     await api.reopenTask(task.id);
     setSelectedTask(null);
     setSelectedTaskAnchorRect(null);
-    await refreshAll();
+    await refreshAfterTaskMutation(task.date);
   }
 
   async function handleToggleTask(task: Task) {
@@ -111,7 +197,7 @@ export default function App() {
   async function handleSaveSettings(nextSettings: Settings) {
     await api.updateSettings(nextSettings);
     setShowSettings(false);
-    await refreshAll();
+    await refreshSettings();
   }
 
   function openTaskModal(task: Task, anchorRect: DOMRect) {
@@ -130,7 +216,7 @@ export default function App() {
   }
 
   function openInlineCreateForToday() {
-    const today = weekData?.days[0]?.date ?? toLocalDateString(new Date());
+    const today = weekDates[0] ?? toLocalDateString(new Date());
     setInlineCreateDate(today);
   }
 
@@ -186,7 +272,6 @@ export default function App() {
       if (closeAfterSave) {
         setSelectedTask(null);
         setSelectedTaskAnchorRect(null);
-        await refreshAll();
       } else {
         setSelectedTask((current) =>
           current
@@ -202,6 +287,7 @@ export default function App() {
             : current
         );
       }
+      await refreshAfterTaskMutation(task.date, nextDate);
       return;
     }
 
@@ -228,23 +314,23 @@ export default function App() {
     if (closeAfterSave) {
       setSelectedTask(null);
       setSelectedTaskAnchorRect(null);
-      await refreshAll();
-      return;
+    } else {
+      setSelectedTask((current) =>
+        current
+          ? {
+              ...current,
+              title: nextTitle,
+              description: descriptionValue,
+              date: nextDate,
+              time: nextTime,
+              tag: nextTag,
+              status: updates.completed ? "completed" : "pending"
+            }
+          : current
+      );
     }
 
-    setSelectedTask((current) =>
-      current
-        ? {
-            ...current,
-            title: nextTitle,
-            description: descriptionValue,
-            date: nextDate,
-            time: nextTime,
-            tag: nextTag,
-            status: updates.completed ? "completed" : "pending"
-          }
-        : current
-    );
+    await refreshAfterTaskMutation(task.date, nextDate);
   }
 
   return (
@@ -264,7 +350,7 @@ export default function App() {
           {!loading && activeView === "week" ? (
             <Next7DaysView
               data={weekData}
-              completedTasks={allTasks.completed}
+              completedTasksByDate={weekCompletedByDate}
               getTagColor={getTagColor}
               onSelectTask={openTaskModal}
               onToggleTask={(task) => void handleToggleTask(task)}

@@ -68,6 +68,22 @@ export async function getWeekTasks(today = new Date()): Promise<{
   };
 }
 
+export async function getOverdueTasks(today = new Date()): Promise<Task[]> {
+  const pending = (await readPendingTasks()).sort(comparePending).map(normalizeTask);
+  const todayDate = toLocalDateString(today);
+  return pending.filter((task) => task.date < todayDate);
+}
+
+export async function getTasksForDate(date: string): Promise<{ date: string; pending: Task[]; completed: Task[] }> {
+  const [pending, completed] = await Promise.all([readPendingTasks(), readCompletedTasks()]);
+
+  return {
+    date,
+    pending: pending.filter((task) => task.date === date).sort(comparePending).map(normalizeTask),
+    completed: completed.filter((task) => task.date === date).sort(compareCompleted).map(normalizeTask)
+  };
+}
+
 export async function getMonthTasks(year: number, month: number): Promise<{ year: number; month: number; tasks: Task[] }> {
   const prefix = `${year}-${String(month).padStart(2, "0")}`;
   const tasks = (await readPendingTasks())

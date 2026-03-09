@@ -71,6 +71,17 @@ describe("task service", () => {
 
     thenUpdatedTaskHasExpectedTitle(whenTaskIsUpdated.title, "Updated title");
   });
+
+  it("completes recurring task and creates next occurrence from scheduled date", async () => {
+    vi.mocked(readPendingTasks).mockResolvedValue(givenRecurringPendingTasks());
+    vi.mocked(readCompletedTasks).mockResolvedValue([]);
+
+    const whenTaskIsCompleted = await whenCompletingTask("task_recurring");
+
+    thenTaskIsCompleted(whenTaskIsCompleted.status);
+    thenPendingWriteContainsNextRecurringDate(writePendingTasks, "2026-04-09");
+    thenPendingWriteContainsRecurringTaskWithNewId(writePendingTasks, "task_recurring");
+  });
 });
 
 function givenTaskInput() {
@@ -106,6 +117,19 @@ function givenCompletedTasks(): Task[] {
       title: "Already done",
       status: "completed",
       completedAt: "2026-03-09T10:00:00.000Z"
+    }
+  ];
+}
+
+function givenRecurringPendingTasks(): Task[] {
+  return [
+    {
+      id: "task_recurring",
+      date: "2026-03-09",
+      title: "Pay rent",
+      status: "pending",
+      recurrence: "monthly(1)",
+      order: 1
     }
   ];
 }
@@ -157,4 +181,25 @@ function thenCompletedTasksWereWritten(writeSpy: typeof writeCompletedTasks): vo
 
 function thenUpdatedTaskHasExpectedTitle(actualTitle: string, expectedTitle: string): void {
   expect(actualTitle).toBe(expectedTitle);
+}
+
+function thenPendingWriteContainsNextRecurringDate(writeSpy: typeof writePendingTasks, expectedDate: string): void {
+  const pendingTasks = getLastWrittenPendingTasks(writeSpy);
+  expect(pendingTasks.some((task) => task.date === expectedDate && task.status === "pending")).toBe(true);
+}
+
+function thenPendingWriteContainsRecurringTaskWithNewId(writeSpy: typeof writePendingTasks, previousId: string): void {
+  const pendingTasks = getLastWrittenPendingTasks(writeSpy);
+  const recurringTask = pendingTasks.find((task) => task.recurrence === "monthly(1)");
+  expect(recurringTask).toBeDefined();
+  expect(recurringTask?.id).not.toBe(previousId);
+}
+
+function getLastWrittenPendingTasks(writeSpy: typeof writePendingTasks): Task[] {
+  const lastCall = vi.mocked(writeSpy).mock.calls.at(-1);
+  if (!lastCall) {
+    throw new Error("writePendingTasks was not called");
+  }
+
+  return lastCall[0] as Task[];
 }

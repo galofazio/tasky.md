@@ -5,6 +5,7 @@ import { Header } from "../components/Header/Header";
 import { Next7DaysView } from "../components/Next7DaysView/Next7DaysView";
 import { SettingsModal } from "../components/SettingsModal/SettingsModal";
 import { TaskModal } from "../components/TaskModal/TaskModal";
+import { calculateNextOccurrenceDate } from "../recurrence";
 import type { Settings, Task, TaskInput, TaskStatus, WeekResponse } from "../types";
 import "./App.css";
 
@@ -197,10 +198,11 @@ export default function App() {
   }
 
   async function handleCompleteTask(task: Task) {
+    const nextRecurringDate = calculateNextOccurrenceDate(task.date, task.recurrence);
     await api.completeTask(task.id);
     setSelectedTask(null);
     setSelectedTaskAnchorRect(null);
-    await refreshAfterTaskMutation(task.date);
+    await refreshAfterTaskMutation(task.date, nextRecurringDate);
   }
 
   async function handleReopenTask(task: Task) {
@@ -310,7 +312,15 @@ export default function App() {
 
   async function handleSaveFromTaskModal(
     task: Task,
-    updates: { title: string; description: string; status: TaskStatus; date: string; time?: string; tag?: string },
+    updates: {
+      title: string;
+      description: string;
+      status: TaskStatus;
+      date: string;
+      time?: string;
+      tag?: string;
+      recurrence?: string;
+    },
     options?: { closeAfterSave?: boolean }
   ) {
     const closeAfterSave = options?.closeAfterSave ?? true;
@@ -319,13 +329,16 @@ export default function App() {
     const nextDate = updates.date;
     const nextTime = updates.time;
     const nextTag = updates.tag;
+    const nextRecurrence = updates.recurrence?.trim() || undefined;
+    let nextRecurringDateAfterCompletion: string | undefined;
     const descriptionValue = nextDescription || undefined;
     const fieldsChanged =
       task.title !== nextTitle ||
       (task.description ?? "") !== nextDescription ||
       task.date !== nextDate ||
       (task.time ?? "") !== (nextTime ?? "") ||
-      (task.tag ?? "") !== (nextTag ?? "");
+      (task.tag ?? "") !== (nextTag ?? "") ||
+      (task.recurrence ?? "") !== (nextRecurrence ?? "");
     const statusChanged = task.status !== updates.status;
     const desiredPendingStatus: TaskStatus = updates.status === "inprogress" ? "inprogress" : "pending";
 
@@ -348,7 +361,7 @@ export default function App() {
           order: task.order,
           time: nextTime,
           description: descriptionValue,
-          recurrence: task.recurrence,
+          recurrence: nextRecurrence,
           location: task.location,
           tag: nextTag,
           notePath: task.notePath
@@ -356,6 +369,7 @@ export default function App() {
       }
 
       if (updates.status === "completed") {
+        nextRecurringDateAfterCompletion = calculateNextOccurrenceDate(nextDate, nextRecurrence);
         await api.completeTask(task.id);
       }
     } else if (updates.status === "completed") {
@@ -367,12 +381,13 @@ export default function App() {
           order: task.order,
           time: nextTime,
           description: descriptionValue,
-          recurrence: task.recurrence,
+          recurrence: nextRecurrence,
           location: task.location,
           tag: nextTag,
           notePath: task.notePath
         });
       }
+      nextRecurringDateAfterCompletion = calculateNextOccurrenceDate(nextDate, nextRecurrence);
       await api.completeTask(task.id);
     } else if (fieldsChanged || statusChanged) {
       await api.updateTask(task.id, {
@@ -382,7 +397,7 @@ export default function App() {
         order: task.order,
         time: nextTime,
         description: descriptionValue,
-        recurrence: task.recurrence,
+        recurrence: nextRecurrence,
         location: task.location,
         tag: nextTag,
         notePath: task.notePath
@@ -402,13 +417,14 @@ export default function App() {
               date: nextDate,
               time: nextTime,
               tag: nextTag,
+              recurrence: nextRecurrence,
               status: updates.status
             }
           : current
       );
     }
 
-    await refreshAfterTaskMutation(task.date, nextDate);
+    await refreshAfterTaskMutation(task.date, nextRecurringDateAfterCompletion ?? nextDate);
   }
 
   return (

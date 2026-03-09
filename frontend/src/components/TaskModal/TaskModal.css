@@ -71,7 +71,7 @@
   background: transparent;
   color: var(--main-text-1);
   padding: 0;
-  font-size: 1rem;
+  font-size: 0.8rem;
   line-height: 1;
 }
 
@@ -90,6 +90,51 @@
   box-shadow: var(--shadow-1);
   padding: 6px;
   z-index: 2;
+}
+
+.task-recurrence-editor {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+}
+
+.task-recurrence-interval-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--main-text-1);
+  font-size: 0.85rem;
+}
+
+.task-recurrence-interval-input {
+  width: 78px;
+  flex: 0 0 auto;
+}
+
+.task-recurrence-unit-select {
+  min-width: 86px;
+  flex: 0 0 auto;
+}
+
+.task-recurrence-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.task-weekday-chip {
+  border: 1px solid var(--input-border);
+  background: var(--background-3);
+  color: var(--main-text-1);
+  border-radius: 999px;
+  padding: 2px 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.task-weekday-chip.is-selected {
+  background: var(--background-2);
+  border-color: var(--active-border);
 }
 
 .task-top-editor-input {
@@ -131,4 +176,36 @@
   font-size: 1rem;
   line-height: 1.25;
   font-weight: 400;
+}
+
+.task-bottom-meta {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.task-tag-pill {
+  border: 1px solid var(--input-border);
+  background: var(--background-3);
+  color: var(--main-text-1);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.task-tag-pill.has-value {
+  border-color: var(--active-border);
+  background: var(--background-2);
+}
+
+.task-bottom-tag-select {
+  flex: 1;
+  border: 1px solid var(--input-border);
+  background: var(--background-3);
+  color: var(--modal-top-text);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 0.85rem;
 }

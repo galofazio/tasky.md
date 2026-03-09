@@ -1,5 +1,6 @@
 import type { Task, TaskInput } from "../types/index.js";
 import { toLocalDateString } from "../utils/dateUtil.js";
+import { calculateNextOccurrenceDate, parseRecurrenceString } from "../utils/recurrenceUtil.js";
 import { taskInputSchema } from "../utils/validatorsUtil.js";
 import { readCompletedTasks, readPendingTasks, writeCompletedTasks, writePendingTasks } from "./file.service.js";
 
@@ -111,6 +112,27 @@ function buildCompletedTask(task: Task): Task {
     status: "completed",
     completedAt: new Date().toISOString()
   };
+}
+
+function buildNextRecurringTask(task: Task): Task | null {
+  if (!parseRecurrenceString(task.recurrence)) {
+    return null;
+  }
+
+  const nextDate = calculateNextOccurrenceDate(task.date, task.recurrence);
+  if (!nextDate) {
+    return null;
+  }
+
+  const nextTask: Task = {
+    ...task,
+    id: createTaskId(),
+    date: nextDate,
+    status: "pending"
+  };
+  delete nextTask.completedAt;
+
+  return nextTask;
 }
 
 function buildReopenedTask(task: Task): Task {
@@ -275,9 +297,13 @@ export async function completeTask(id: string): Promise<Task> {
 
   const [taskToComplete] = pending.splice(pendingTaskIndex, 1);
   const completedTask = buildCompletedTask(taskToComplete);
+  const nextRecurringTask = buildNextRecurringTask(taskToComplete);
 
   completed.push(completedTask);
   rebalancePendingOrdersForDate(pending, taskToComplete.date);
+  if (nextRecurringTask) {
+    insertPendingTaskAtOrder(pending, nextRecurringTask, nextRecurringTask.date, 1);
+  }
 
   await Promise.all([
     writePendingTasks(pending.sort(comparePendingByDateAndOrder)),

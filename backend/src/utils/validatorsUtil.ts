@@ -1,4 +1,9 @@
 import { z } from "zod";
+import { parseRecurrenceString } from "./recurrenceUtil.js";
+
+function isValidRecurrence(value: string): boolean {
+  return parseRecurrenceString(value) !== null;
+}
 
 export const taskInputSchema = z.object({
   date: z.string().min(1),
@@ -7,7 +12,7 @@ export const taskInputSchema = z.object({
   order: z.number().int().min(1).optional(),
   time: z.string().min(1).optional(),
   description: z.string().min(1).optional(),
-  recurrence: z.string().min(1).optional(),
+  recurrence: z.string().min(1).refine(isValidRecurrence, "Invalid recurrence format").optional(),
   location: z.string().min(1).optional(),
   tag: z.string().min(1).optional(),
   notePath: z.string().min(1).optional()

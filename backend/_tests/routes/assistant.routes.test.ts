@@ -14,14 +14,14 @@ describe("assistant routes", () => {
   });
 
   it("returns assistant reply on POST /chat", async () => {
-    vi.mocked(runAgent).mockResolvedValue("Assistant reply");
+    vi.mocked(runAgent).mockResolvedValue({ reply: "Assistant reply", resolvedDates: [] });
     const givenHandler = givenRouteHandler("/chat", "post");
     const givenContext = givenExpressContext({ body: { message: "Summarize my week" } });
 
     await whenCallingRouteHandler(givenHandler, givenContext);
 
     thenRunAgentWasCalledWith("Summarize my week");
-    thenResponseJsonWasCalledWith(givenContext.response.json, { reply: "Assistant reply" });
+    thenResponseJsonWasCalledWith(givenContext.response.json, { reply: "Assistant reply", resolvedDates: [] });
   });
 });
 

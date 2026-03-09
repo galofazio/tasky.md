@@ -35,22 +35,38 @@ By default it reads `../vault/settings.md`. You can override that by setting `TA
 ```bash
 PORT=3001
 VAULT_ROOT=/absolute/path/to/your/vault
-LM_STUDIO_MODEL=qwen3-coder-30b
+LM_STUDIO_BASE_URL=http://localhost:1234/v1
+LM_STUDIO_MODEL=ministral-3-14b-instruct-2512
 LM_STUDIO_API_KEY=lm-studio
+ASSISTANT_TIMEZONE=America/Argentina/Buenos_Aires
+ASSISTANT_MAX_STEPS=8
+ASSISTANT_TEMPERATURE=0.1
+ASSISTANT_MAX_TOKENS=700
 ```
 
 Notes:
 - `VAULT_ROOT` is the vault scope used by assistant filesystem tools.
-- If `LM_STUDIO_MODEL` is not set, backend defaults to `qwen3-coder-30b`.
+- `LM_STUDIO_MODEL` is configurable at runtime; default is `ministral-3-14b-instruct-2512` for faster local execution.
+- If your LM Studio model id differs, set `LM_STUDIO_MODEL` to the exact loaded id without code changes.
+- If the configured model id is unavailable, backend now auto-selects a compatible local model from LM Studio's `/models` list.
+- `ASSISTANT_TIMEZONE` controls temporal phrase resolution. Default is `America/Argentina/Buenos_Aires`.
 - If `LM_STUDIO_API_KEY` is not set, backend defaults to `lm-studio`.
 
 Assistant endpoint:
 - `POST /api/assistant/chat` with `{ "message": "..." }`
-- Response: `{ "reply": "..." }`
+- Response: `{ "reply": "...", "resolvedDates": [...] }`
+- `resolvedDates` includes explicit date mappings used by the assistant (for example `wednesday -> 2026-03-11`).
+
+Temporal behavior:
+- Relative phrases are resolved before retrieval (`today`, `tomorrow`, `Wednesday`, `next week`, `this weekend`).
+- The assistant then searches vault files using resolved ISO date terms (for example `date=2026-03-11`) and answers from file evidence.
+- Schedule answers should include resolved absolute date(s). If ambiguous, the assistant should say so explicitly.
 
 Example prompts:
+- `What do I have on Wednesday?`
+- `What tasks do I have tomorrow?`
+- `Find my tasks file and add a task for Friday at 18:00 called Jiu-jitsu.`
 - `Summarize what I have due this week from my vault files.`
-- `Find where my recurring finance tasks are defined and update the rent amount wording to "Rent transfer".`
 
 ### Frontend
 

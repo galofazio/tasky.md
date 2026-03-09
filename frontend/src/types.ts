@@ -69,4 +69,11 @@ export type AllTasksResponse = {
 
 export type AssistantChatResponse = {
   reply: string;
+  resolvedDates: Array<{
+    phrase: string;
+    label: string;
+    startDate: string;
+    endDate?: string;
+    ambiguous: boolean;
+  }>;
 };

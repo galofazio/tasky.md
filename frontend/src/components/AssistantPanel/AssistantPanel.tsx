@@ -1,11 +1,13 @@
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api";
+import type { AssistantChatResponse } from "../../types";
 import "./AssistantPanel.css";
 
 type ChatMessage = {
   role: "user" | "assistant";
   content: string;
+  resolvedDates?: AssistantChatResponse["resolvedDates"];
 };
 
 const INITIAL_MESSAGES: ChatMessage[] = [
@@ -49,7 +51,10 @@ export function AssistantPanel() {
 
     try {
       const response = await api.chatWithAssistant(message);
-      setMessages((current) => [...current, { role: "assistant", content: response.reply }]);
+      setMessages((current) => [
+        ...current,
+        { role: "assistant", content: response.reply, resolvedDates: response.resolvedDates }
+      ]);
     } catch (caughtError) {
       setError(getErrorMessage(caughtError));
     } finally {
@@ -66,6 +71,17 @@ export function AssistantPanel() {
       <div className="assistant-messages" ref={messagesContainerRef}>
         {messages.map((message, index) => (
           <article key={`${message.role}-${index}`} className={`assistant-message assistant-message-${message.role}`}>
+            {message.role === "assistant" && message.resolvedDates?.length ? (
+              <p className="assistant-resolution-note">
+                {message.resolvedDates
+                  .map((resolvedDate) =>
+                    resolvedDate.endDate
+                      ? `${resolvedDate.label} -> ${resolvedDate.startDate} to ${resolvedDate.endDate}`
+                      : `${resolvedDate.label} -> ${resolvedDate.startDate}`
+                  )
+                  .join(" | ")}
+              </p>
+            ) : null}
             <p>{message.content}</p>
           </article>
         ))}

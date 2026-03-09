@@ -1,0 +1,43 @@
+import { mkdtemp, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { queryDeterministicScheduleEvidence } from "../../src/assistant/scheduleLookup.js";
+import { buildRuntimeTemporalContext } from "../../src/assistant/runtimeContext.js";
+
+describe("deterministic schedule lookup", () => {
+  afterEach(() => {
+    delete process.env.VAULT_ROOT;
+    delete process.env.ASSISTANT_TIMEZONE;
+  });
+
+  it("returns tasks for resolved Wednesday (2026-03-11)", async () => {
+    const temporaryVaultPath = await mkdtemp(path.join(os.tmpdir(), "tasky-schedule-"));
+    process.env.VAULT_ROOT = temporaryVaultPath;
+    process.env.ASSISTANT_TIMEZONE = "America/Argentina/Buenos_Aires";
+
+    await writeFile(
+      path.join(temporaryVaultPath, "tasks.md"),
+      [
+        "- [ ] date=2026-03-09 | status=pending | order=1 | title=Pay rentttt | time=10:00 | description=Transfer via bank app | recurrence=monthly | location=Home | tag=Finance | notePath=Areas/Finance/Rent.md | id=task_001",
+        "- [ ] date=2026-03-10 | status=pending | order=1 | title=Plan next sprint andthen plan the next one and the next | time=09:00 | description=gdhndfg | tag=Work | id=task_002",
+        "- [ ] date=2026-03-11 | status=pending | order=4 | title=Go to the market | time=00:00 | location=Supermarket | tag=Errands | id=task_1772832017411_ol4kk1",
+        ""
+      ].join("\n"),
+      "utf8"
+    );
+
+    const context = buildRuntimeTemporalContext("what do I have on Wednesday?", new Date("2026-03-09T12:00:00.000Z"));
+    const evidence = await queryDeterministicScheduleEvidence("what do I have on Wednesday?", context);
+
+    expect(evidence).not.toBeNull();
+    expect(evidence?.resolvedDates).toEqual(expect.arrayContaining([expect.objectContaining({ startDate: "2026-03-11" })]));
+    expect(evidence?.matchedTasks).toHaveLength(1);
+    expect(evidence?.matchedTasks[0]).toMatchObject({
+      date: "2026-03-11",
+      title: "Go to the market",
+      sourcePath: "tasks.md",
+      sourceLine: 3
+    });
+  });
+});

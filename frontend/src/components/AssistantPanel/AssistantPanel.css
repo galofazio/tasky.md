@@ -34,6 +34,12 @@
   white-space: pre-wrap;
 }
 
+.assistant-resolution-note {
+  margin-bottom: 6px !important;
+  font-size: 0.78rem;
+  color: var(--main-text-2);
+}
+
 .assistant-message-user {
   align-self: flex-end;
   background: var(--accent-1);

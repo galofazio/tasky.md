@@ -23,7 +23,7 @@ assistantRouter.post(
   "/chat",
   createAsyncRouteHandler(async (request, response) => {
     const { message } = assistantChatSchema.parse(request.body);
-    const reply = await runAgent(message);
-    response.json({ reply });
+    const result = await runAgent(message);
+    response.json(result);
   })
 );

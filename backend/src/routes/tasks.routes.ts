@@ -1,3 +1,4 @@
+import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { Router } from "express";
 import {
   completeTask,
@@ -15,96 +16,116 @@ import {
 export const tasksRouter = Router();
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
-tasksRouter.get("/", async (_request, response, next) => {
-  try {
+function createAsyncRouteHandler(handler: RequestHandler): RequestHandler {
+  return async (request: Request, response: Response, next: NextFunction) => {
+    try {
+      await handler(request, response, next);
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+function parseDateQueryOrThrow(request: Request): string {
+  const date = String(request.query.date ?? "");
+  if (!datePattern.test(date)) {
+    throw new Error("Invalid date");
+  }
+  return date;
+}
+
+function parseMonthQueryOrThrow(request: Request): { year: number; month: number } {
+  const year = Number(request.query.year);
+  const month = Number(request.query.month);
+  const isValidMonth = Number.isInteger(year) && Number.isInteger(month) && month >= 1 && month <= 12;
+
+  if (!isValidMonth) {
+    throw new Error("Invalid year or month");
+  }
+
+  return { year, month };
+}
+
+function parseTaskIdParamOrThrow(request: Request): string {
+  const rawId = request.params.id;
+  const id = Array.isArray(rawId) ? rawId[0] : rawId;
+
+  if (!id) {
+    throw new Error("Invalid task id");
+  }
+
+  return id;
+}
+
+tasksRouter.get(
+  "/",
+  createAsyncRouteHandler(async (_request, response) => {
     response.json(await getAllTasks());
-  } catch (error) {
-    next(error);
-  }
-});
+  })
+);
 
-tasksRouter.get("/week", async (_request, response, next) => {
-  try {
+tasksRouter.get(
+  "/week",
+  createAsyncRouteHandler(async (_request, response) => {
     response.json(await getWeekTasks());
-  } catch (error) {
-    next(error);
-  }
-});
+  })
+);
 
-tasksRouter.get("/overdue", async (_request, response, next) => {
-  try {
+tasksRouter.get(
+  "/overdue",
+  createAsyncRouteHandler(async (_request, response) => {
     response.json({ tasks: await getOverdueTasks() });
-  } catch (error) {
-    next(error);
-  }
-});
+  })
+);
 
-tasksRouter.get("/day", async (request, response, next) => {
-  try {
-    const date = String(request.query.date ?? "");
-    if (!datePattern.test(date)) {
-      response.status(400).json({ error: "Invalid date" });
-      return;
-    }
-
+tasksRouter.get(
+  "/day",
+  createAsyncRouteHandler(async (request, response) => {
+    const date = parseDateQueryOrThrow(request);
     response.json(await getTasksForDate(date));
-  } catch (error) {
-    next(error);
-  }
-});
+  })
+);
 
-tasksRouter.get("/month", async (request, response, next) => {
-  try {
-    const year = Number(request.query.year);
-    const month = Number(request.query.month);
-    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
-      response.status(400).json({ error: "Invalid year or month" });
-      return;
-    }
-
+tasksRouter.get(
+  "/month",
+  createAsyncRouteHandler(async (request, response) => {
+    const { year, month } = parseMonthQueryOrThrow(request);
     response.json(await getMonthTasks(year, month));
-  } catch (error) {
-    next(error);
-  }
-});
+  })
+);
 
-tasksRouter.post("/", async (request, response, next) => {
-  try {
+tasksRouter.post(
+  "/",
+  createAsyncRouteHandler(async (request, response) => {
     response.status(201).json(await createTask(request.body));
-  } catch (error) {
-    next(error);
-  }
-});
+  })
+);
 
-tasksRouter.put("/:id", async (request, response, next) => {
-  try {
-    response.json(await updateTask(request.params.id, request.body));
-  } catch (error) {
-    next(error);
-  }
-});
+tasksRouter.put(
+  "/:id",
+  createAsyncRouteHandler(async (request, response) => {
+    response.json(await updateTask(parseTaskIdParamOrThrow(request), request.body));
+  })
+);
 
-tasksRouter.delete("/:id", async (request, response, next) => {
-  try {
-    await deleteTask(request.params.id);
+tasksRouter.delete(
+  "/:id",
+  createAsyncRouteHandler(async (request, response) => {
+    await deleteTask(parseTaskIdParamOrThrow(request));
     response.status(204).send();
-  } catch (error) {
-    next(error);
-  }
-});
+  })
+);
 
-tasksRouter.post("/:id/complete", async (request, response, next) => {
-  try {
-    response.json(await completeTask(request.params.id));
-  } catch (error) {
-    next(error);
-  }
-});
+tasksRouter.post(
+  "/:id/complete",
+  createAsyncRouteHandler(async (request, response) => {
+    response.json(await completeTask(parseTaskIdParamOrThrow(request)));
+  })
+);
 
-tasksRouter.post("/:id/reopen", async (request, response, next) => {
-  try {
-    response.json(await reopenTask(request.params.id));
-  } catch (error) {
-    next(error);
-  }
-});
+tasksRouter.post(
+  "/:id/reopen",
+  createAsyncRouteHandler(async (request, response) => {
+    response.json(await reopenTask(parseTaskIdParamOrThrow(request)));
+  })
+);

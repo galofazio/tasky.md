@@ -3,15 +3,15 @@ import { toLocalDateString } from "../utils/dateUtil.js";
 import { taskInputSchema } from "../utils/validatorsUtil.js";
 import { readCompletedTasks, readPendingTasks, writeCompletedTasks, writePendingTasks } from "./file.service.js";
 
-function comparePending(a: Task, b: Task): number {
+function comparePendingBySchedule(a: Task, b: Task): number {
   return a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title);
 }
 
-function compareCompleted(a: Task, b: Task): number {
+function compareCompletedByTime(a: Task, b: Task): number {
   return (b.completedAt ?? "").localeCompare(a.completedAt ?? "") || a.title.localeCompare(b.title);
 }
 
-function generateId(): string {
+function createTaskId(): string {
   return `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
@@ -33,11 +33,88 @@ function normalizeTask(task: Task): Task {
   return normalized;
 }
 
-export async function getAllTasks(): Promise<{ pending: Task[]; completed: Task[] }> {
-  const [pending, completed] = await Promise.all([readPendingTasks(), readCompletedTasks()]);
+function normalizeAndSortPendingTasks(tasks: Task[]): Task[] {
+  return tasks.sort(comparePendingBySchedule).map(normalizeTask);
+}
+
+function normalizeAndSortCompletedTasks(tasks: Task[]): Task[] {
+  return tasks.sort(compareCompletedByTime).map(normalizeTask);
+}
+
+function buildNextSevenDates(today: Date): string[] {
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() + index);
+    return toLocalDateString(date);
+  });
+}
+
+function getPendingTasksForDate(tasks: Task[], date: string): Task[] {
+  return tasks.filter((task) => task.date === date);
+}
+
+function getCompletedTasksForDate(tasks: Task[], date: string): Task[] {
+  return tasks.filter((task) => task.date === date);
+}
+
+function createPendingTaskFromInput(input: TaskInput): Task {
   return {
-    pending: pending.sort(comparePending).map(normalizeTask),
-    completed: completed.sort(compareCompleted).map(normalizeTask)
+    ...input,
+    id: createTaskId(),
+    status: "pending"
+  };
+}
+
+function ensurePendingTaskIndex(index: number): void {
+  if (index === -1) {
+    throw new Error("Pending task not found");
+  }
+}
+
+function ensureCompletedTaskIndex(index: number): void {
+  if (index === -1) {
+    throw new Error("Completed task not found");
+  }
+}
+
+function buildUpdatedPendingTask(currentTask: Task, id: string, input: TaskInput): Task {
+  const updatedTask: Task = {
+    ...currentTask,
+    ...input,
+    id,
+    status: "pending"
+  };
+  delete updatedTask.completedAt;
+  return updatedTask;
+}
+
+function buildCompletedTask(task: Task): Task {
+  return {
+    ...task,
+    status: "completed",
+    completedAt: new Date().toISOString()
+  };
+}
+
+function buildReopenedTask(task: Task): Task {
+  const reopenedTask: Task = {
+    ...task,
+    status: "pending"
+  };
+  delete reopenedTask.completedAt;
+  return reopenedTask;
+}
+
+async function getPendingAndCompletedTasks(): Promise<{ pending: Task[]; completed: Task[] }> {
+  const [pending, completed] = await Promise.all([readPendingTasks(), readCompletedTasks()]);
+  return { pending, completed };
+}
+
+export async function getAllTasks(): Promise<{ pending: Task[]; completed: Task[] }> {
+  const { pending, completed } = await getPendingAndCompletedTasks();
+  return {
+    pending: normalizeAndSortPendingTasks(pending),
+    completed: normalizeAndSortCompletedTasks(completed)
   };
 }
 
@@ -45,135 +122,118 @@ export async function getWeekTasks(today = new Date()): Promise<{
   overdue: Task[];
   days: Array<{ date: string; tasks: Task[] }>;
 }> {
-  const pending = (await readPendingTasks()).sort(comparePending).map(normalizeTask);
+  const normalizedPendingTasks = normalizeAndSortPendingTasks(await readPendingTasks());
   const todayDate = toLocalDateString(today);
-  const days = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(today);
-    date.setDate(today.getDate() + index);
-    return toLocalDateString(date);
-  });
+  const weekDates = buildNextSevenDates(today);
 
   return {
-    overdue: pending.filter((task) => task.date < todayDate),
-    days: days.map((date) => ({
+    overdue: normalizedPendingTasks.filter((task) => task.date < todayDate),
+    days: weekDates.map((date) => ({
       date,
-      tasks: pending.filter((task) => task.date === date)
+      tasks: getPendingTasksForDate(normalizedPendingTasks, date)
     }))
   };
 }
 
 export async function getOverdueTasks(today = new Date()): Promise<Task[]> {
-  const pending = (await readPendingTasks()).sort(comparePending).map(normalizeTask);
+  const normalizedPendingTasks = normalizeAndSortPendingTasks(await readPendingTasks());
   const todayDate = toLocalDateString(today);
-  return pending.filter((task) => task.date < todayDate);
+  return normalizedPendingTasks.filter((task) => task.date < todayDate);
 }
 
 export async function getTasksForDate(date: string): Promise<{ date: string; pending: Task[]; completed: Task[] }> {
-  const [pending, completed] = await Promise.all([readPendingTasks(), readCompletedTasks()]);
+  const { pending, completed } = await getPendingAndCompletedTasks();
+  const normalizedPendingTasks = normalizeAndSortPendingTasks(pending);
+  const normalizedCompletedTasks = normalizeAndSortCompletedTasks(completed);
 
   return {
     date,
-    pending: pending.filter((task) => task.date === date).sort(comparePending).map(normalizeTask),
-    completed: completed.filter((task) => task.date === date).sort(compareCompleted).map(normalizeTask)
+    pending: getPendingTasksForDate(normalizedPendingTasks, date),
+    completed: getCompletedTasksForDate(normalizedCompletedTasks, date)
   };
 }
 
 export async function getMonthTasks(year: number, month: number): Promise<{ year: number; month: number; tasks: Task[] }> {
-  const prefix = `${year}-${String(month).padStart(2, "0")}`;
-  const tasks = (await readPendingTasks())
-    .filter((task) => task.date.startsWith(prefix))
-    .sort(comparePending)
-    .map(normalizeTask);
+  const monthPrefix = `${year}-${String(month).padStart(2, "0")}`;
+  const normalizedPendingTasks = normalizeAndSortPendingTasks(await readPendingTasks());
 
-  return { year, month, tasks };
+  return {
+    year,
+    month,
+    tasks: normalizedPendingTasks.filter((task) => task.date.startsWith(monthPrefix))
+  };
 }
 
 export async function createTask(input: TaskInput): Promise<Task> {
-  const payload = taskInputSchema.parse(input);
-  const tasks = await readPendingTasks();
-  const task: Task = {
-    ...payload,
-    id: generateId(),
-    status: "pending"
-  };
-  tasks.push(task);
-  tasks.sort(comparePending);
-  await writePendingTasks(tasks);
+  const validInput = taskInputSchema.parse(input);
+  const pendingTasks = await readPendingTasks();
+  const task = createPendingTaskFromInput(validInput);
+
+  pendingTasks.push(task);
+  await writePendingTasks(pendingTasks.sort(comparePendingBySchedule));
+
   return normalizeTask(task);
 }
 
 export async function updateTask(id: string, input: TaskInput): Promise<Task> {
-  const payload = taskInputSchema.parse(input);
-  const tasks = await readPendingTasks();
-  const index = tasks.findIndex((task) => task.id === id);
-  if (index === -1) {
-    throw new Error("Pending task not found");
-  }
+  const validInput = taskInputSchema.parse(input);
+  const pendingTasks = await readPendingTasks();
+  const taskIndex = pendingTasks.findIndex((task) => task.id === id);
 
-  const updated: Task = {
-    ...tasks[index],
-    ...payload,
-    id,
-    status: "pending"
-  };
-  delete updated.completedAt;
+  ensurePendingTaskIndex(taskIndex);
 
-  tasks[index] = updated;
-  tasks.sort(comparePending);
-  await writePendingTasks(tasks);
-  return normalizeTask(updated);
+  const updatedTask = buildUpdatedPendingTask(pendingTasks[taskIndex], id, validInput);
+  pendingTasks[taskIndex] = updatedTask;
+
+  await writePendingTasks(pendingTasks.sort(comparePendingBySchedule));
+
+  return normalizeTask(updatedTask);
 }
 
 export async function deleteTask(id: string): Promise<void> {
-  const tasks = await readPendingTasks();
-  const nextTasks = tasks.filter((task) => task.id !== id);
-  if (nextTasks.length === tasks.length) {
+  const pendingTasks = await readPendingTasks();
+  const nextPendingTasks = pendingTasks.filter((task) => task.id !== id);
+
+  if (nextPendingTasks.length === pendingTasks.length) {
     throw new Error("Pending task not found");
   }
-  await writePendingTasks(nextTasks.sort(comparePending));
+
+  await writePendingTasks(nextPendingTasks.sort(comparePendingBySchedule));
 }
 
 export async function completeTask(id: string): Promise<Task> {
-  const [pending, completed] = await Promise.all([readPendingTasks(), readCompletedTasks()]);
-  const index = pending.findIndex((task) => task.id === id);
-  if (index === -1) {
-    throw new Error("Pending task not found");
-  }
+  const { pending, completed } = await getPendingAndCompletedTasks();
+  const pendingTaskIndex = pending.findIndex((task) => task.id === id);
 
-  const [task] = pending.splice(index, 1);
-  const completedTask: Task = {
-    ...task,
-    status: "completed",
-    completedAt: new Date().toISOString()
-  };
+  ensurePendingTaskIndex(pendingTaskIndex);
+
+  const [taskToComplete] = pending.splice(pendingTaskIndex, 1);
+  const completedTask = buildCompletedTask(taskToComplete);
 
   completed.push(completedTask);
+
   await Promise.all([
-    writePendingTasks(pending.sort(comparePending)),
-    writeCompletedTasks(completed.sort(compareCompleted))
+    writePendingTasks(pending.sort(comparePendingBySchedule)),
+    writeCompletedTasks(completed.sort(compareCompletedByTime))
   ]);
 
   return normalizeTask(completedTask);
 }
 
 export async function reopenTask(id: string): Promise<Task> {
-  const [pending, completed] = await Promise.all([readPendingTasks(), readCompletedTasks()]);
-  const index = completed.findIndex((task) => task.id === id);
-  if (index === -1) {
-    throw new Error("Completed task not found");
-  }
+  const { pending, completed } = await getPendingAndCompletedTasks();
+  const completedTaskIndex = completed.findIndex((task) => task.id === id);
 
-  const [task] = completed.splice(index, 1);
-  const reopenedTask: Task = {
-    ...task,
-    status: "pending"
-  };
-  delete reopenedTask.completedAt;
+  ensureCompletedTaskIndex(completedTaskIndex);
+
+  const [taskToReopen] = completed.splice(completedTaskIndex, 1);
+  const reopenedTask = buildReopenedTask(taskToReopen);
 
   pending.push(reopenedTask);
+
   await Promise.all([
-    writePendingTasks(pending.sort(comparePending)),
-    writeCompletedTasks(completed.sort(compareCompleted))
+    writePendingTasks(pending.sort(comparePendingBySchedule)),
+    writeCompletedTasks(completed.sort(compareCompletedByTime))
   ]);
 
   return normalizeTask(reopenedTask);

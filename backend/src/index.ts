@@ -6,6 +6,14 @@ import { ensureDefaultSettings, getSettingsFilePath } from "./services/settings.
 const app = express();
 const port = Number(process.env.PORT ?? 3001);
 
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Unexpected error";
+}
+
+function resolveErrorStatusCode(message: string): number {
+  return /not found/i.test(message) ? 404 : 400;
+}
+
 await ensureDefaultSettings();
 
 app.use(cors());
@@ -18,8 +26,8 @@ app.get("/health", (_request, response) => {
 app.use("/api", apiRouter);
 
 app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
-  const message = error instanceof Error ? error.message : "Unexpected error";
-  const status = /not found/i.test(message) ? 404 : 400;
+  const message = getErrorMessage(error);
+  const status = resolveErrorStatusCode(message);
   response.status(status).json({ error: message });
 });
 

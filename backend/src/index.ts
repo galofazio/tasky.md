@@ -1,7 +1,7 @@
 import cors from "cors";
 import express from "express";
-import { apiRouter } from "./routes.js";
-import { ensureDefaultSettings, getSettingsFilePath } from "./settingsService.js";
+import { apiRouter } from "./routes/index.js";
+import { ensureDefaultSettings, getSettingsFilePath } from "./services/settings.service.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);

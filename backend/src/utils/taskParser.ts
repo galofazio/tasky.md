@@ -1,4 +1,4 @@
-import type { Task, TaskStatus } from "./types.js";
+import type { Task, TaskStatus } from "../types/index.js";
 
 const OPTIONAL_KEYS = new Set([
   "time",

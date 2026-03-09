@@ -1,9 +1,9 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { parseTaskLine } from "./taskParser.js";
-import { serializeTask } from "./taskSerializer.js";
-import { getSettings } from "./settingsService.js";
-import type { Task } from "./types.js";
+import type { Task } from "../types/index.js";
+import { parseTaskLine } from "../utils/taskParser.js";
+import { serializeTask } from "../utils/taskSerializer.js";
+import { getSettings } from "./settings.service.js";
 
 async function ensureVaultFiles(vaultPath: string): Promise<void> {
   await mkdir(vaultPath, { recursive: true });

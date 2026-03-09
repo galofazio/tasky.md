@@ -10,13 +10,12 @@ import {
   getWeekTasks,
   reopenTask,
   updateTask
-} from "./taskService.js";
-import { getSettings, updateSettings } from "./settingsService.js";
+} from "../services/task.service.js";
 
-export const apiRouter = Router();
+export const tasksRouter = Router();
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
-apiRouter.get("/tasks", async (_request, response, next) => {
+tasksRouter.get("/", async (_request, response, next) => {
   try {
     response.json(await getAllTasks());
   } catch (error) {
@@ -24,7 +23,7 @@ apiRouter.get("/tasks", async (_request, response, next) => {
   }
 });
 
-apiRouter.get("/tasks/week", async (_request, response, next) => {
+tasksRouter.get("/week", async (_request, response, next) => {
   try {
     response.json(await getWeekTasks());
   } catch (error) {
@@ -32,7 +31,7 @@ apiRouter.get("/tasks/week", async (_request, response, next) => {
   }
 });
 
-apiRouter.get("/tasks/overdue", async (_request, response, next) => {
+tasksRouter.get("/overdue", async (_request, response, next) => {
   try {
     response.json({ tasks: await getOverdueTasks() });
   } catch (error) {
@@ -40,7 +39,7 @@ apiRouter.get("/tasks/overdue", async (_request, response, next) => {
   }
 });
 
-apiRouter.get("/tasks/day", async (request, response, next) => {
+tasksRouter.get("/day", async (request, response, next) => {
   try {
     const date = String(request.query.date ?? "");
     if (!datePattern.test(date)) {
@@ -54,7 +53,7 @@ apiRouter.get("/tasks/day", async (request, response, next) => {
   }
 });
 
-apiRouter.get("/tasks/month", async (request, response, next) => {
+tasksRouter.get("/month", async (request, response, next) => {
   try {
     const year = Number(request.query.year);
     const month = Number(request.query.month);
@@ -69,7 +68,7 @@ apiRouter.get("/tasks/month", async (request, response, next) => {
   }
 });
 
-apiRouter.post("/tasks", async (request, response, next) => {
+tasksRouter.post("/", async (request, response, next) => {
   try {
     response.status(201).json(await createTask(request.body));
   } catch (error) {
@@ -77,7 +76,7 @@ apiRouter.post("/tasks", async (request, response, next) => {
   }
 });
 
-apiRouter.put("/tasks/:id", async (request, response, next) => {
+tasksRouter.put("/:id", async (request, response, next) => {
   try {
     response.json(await updateTask(request.params.id, request.body));
   } catch (error) {
@@ -85,7 +84,7 @@ apiRouter.put("/tasks/:id", async (request, response, next) => {
   }
 });
 
-apiRouter.delete("/tasks/:id", async (request, response, next) => {
+tasksRouter.delete("/:id", async (request, response, next) => {
   try {
     await deleteTask(request.params.id);
     response.status(204).send();
@@ -94,7 +93,7 @@ apiRouter.delete("/tasks/:id", async (request, response, next) => {
   }
 });
 
-apiRouter.post("/tasks/:id/complete", async (request, response, next) => {
+tasksRouter.post("/:id/complete", async (request, response, next) => {
   try {
     response.json(await completeTask(request.params.id));
   } catch (error) {
@@ -102,25 +101,9 @@ apiRouter.post("/tasks/:id/complete", async (request, response, next) => {
   }
 });
 
-apiRouter.post("/tasks/:id/reopen", async (request, response, next) => {
+tasksRouter.post("/:id/reopen", async (request, response, next) => {
   try {
     response.json(await reopenTask(request.params.id));
-  } catch (error) {
-    next(error);
-  }
-});
-
-apiRouter.get("/settings", async (_request, response, next) => {
-  try {
-    response.json(await getSettings());
-  } catch (error) {
-    next(error);
-  }
-});
-
-apiRouter.put("/settings", async (request, response, next) => {
-  try {
-    response.json(await updateSettings(request.body));
   } catch (error) {
     next(error);
   }

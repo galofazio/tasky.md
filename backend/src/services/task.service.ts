@@ -1,13 +1,7 @@
-import { readCompletedTasks, readPendingTasks, writeCompletedTasks, writePendingTasks } from "./fileService.js";
-import type { Task, TaskInput } from "./types.js";
-import { taskInputSchema } from "./validators.js";
-
-function toLocalDateString(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
+import type { Task, TaskInput } from "../types/index.js";
+import { toLocalDateString } from "../utils/dateUtil.js";
+import { taskInputSchema } from "../utils/validatorsUtil.js";
+import { readCompletedTasks, readPendingTasks, writeCompletedTasks, writePendingTasks } from "./file.service.js";
 
 function comparePending(a: Task, b: Task): number {
   return a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title);

@@ -1,10 +1,9 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { Settings, TagSetting } from "./types.js";
-import { parseTaskLine } from "./taskParser.js";
-import { serializeTask } from "./taskSerializer.js";
-import type { Task } from "./types.js";
-import { settingsSchema } from "./validators.js";
+import type { Settings, TagSetting, Task } from "../types/index.js";
+import { parseTaskLine } from "../utils/taskParser.js";
+import { serializeTask } from "../utils/taskSerializer.js";
+import { settingsSchema } from "../utils/validatorsUtil.js";
 
 const DEFAULT_VAULT_PATH = path.resolve(process.cwd(), "..", "vault");
 const SETTINGS_FILE_PATH = process.env.TASKY_SETTINGS_FILE

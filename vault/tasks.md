@@ -1,4 +1,4 @@
-- [ ] date=2026-03-09 | title=Plan next sprint andthen plan the next one and the next | time=09:00 | description=gdhndfg | tag=Work | id=task_002
-- [ ] date=2026-03-10 | title=Buy groceries | location=Neighborhood market | tag=Errands | id=task_003
-- [ ] date=2026-03-11 | title=Pay rentttt | time=10:00 | description=Transfer via bank app | recurrence=monthly | location=Home | tag=Finance | notePath=Areas/Finance/Rent.md | id=task_001
-- [ ] date=2026-03-12 | title=Planiiinnn | id=task_1772832017410_ol4kk0
+- [ ] date=2026-03-11 | order=1 | title=Planiiinnn | tag=Work | id=task_1772832017410_ol4kk0
+- [ ] date=2026-03-11 | order=2 | title=Plan next sprint andthen plan the next one and the next | time=09:00 | description=gdhndfg | tag=Work | id=task_002
+- [ ] date=2026-03-11 | order=3 | title=Buy groceries | location=Neighborhood market | tag=Errands | id=task_003
+- [ ] date=2026-03-11 | order=4 | title=Pay rentttt | time=10:00 | description=Transfer via bank app | recurrence=monthly | location=Home | tag=Finance | notePath=Areas/Finance/Rent.md | id=task_001

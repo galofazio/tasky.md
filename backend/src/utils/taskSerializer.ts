@@ -1,6 +1,6 @@
 import type { Task } from "../types/index.js";
 
-const orderedKeys: Array<keyof Task> = [
+const orderedStringKeys: Array<keyof Task> = [
   "date",
   "title",
   "time",
@@ -12,14 +12,29 @@ const orderedKeys: Array<keyof Task> = [
   "id"
 ];
 
+function getSerializedOrder(task: Task): string | null {
+  if (!Number.isInteger(task.order) || (task.order ?? 0) < 1) {
+    return null;
+  }
+
+  return `order=${task.order}`;
+}
+
 export function serializeTask(task: Task): string {
   const prefix = task.status === "completed" ? "- [x] " : "- [ ] ";
   const parts: string[] = [];
 
-  for (const key of orderedKeys) {
+  for (const key of orderedStringKeys) {
     const value = task[key];
     if (typeof value === "string" && value.trim()) {
       parts.push(`${key}=${value}`);
+    }
+
+    if (key === "date") {
+      const serializedOrder = getSerializedOrder(task);
+      if (serializedOrder) {
+        parts.push(serializedOrder);
+      }
     }
   }
 

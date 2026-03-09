@@ -12,7 +12,7 @@ type CalendarDayCellProps = {
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   onDragTaskStart: (task: Task) => void;
   onDragTaskEnd: () => void;
-  onDropTaskForDate: (date: string) => void;
+  onDropTaskForDate: (date: string, order?: number) => void;
   onCreateForDate: (date: string) => void;
   onCancelInlineCreate: () => void;
   onDraftTitleChange: (title: string) => void;
@@ -54,7 +54,7 @@ function CalendarDayCellComponent({
   function handleDrop(event: DragEvent<HTMLElement>) {
     event.preventDefault();
     setIsDragOver(false);
-    onDropTaskForDate(date);
+    onDropTaskForDate(date, tasks.length + 1);
   }
 
   return (
@@ -99,6 +99,9 @@ function CalendarDayCellComponent({
             onClick={onSelectTask}
             onDragStart={onDragTaskStart}
             onDragEnd={onDragTaskEnd}
+            onDropOnTask={(targetTask, position) =>
+              onDropTaskForDate(targetTask.date, (targetTask.order ?? 1) + (position === "after" ? 1 : 0))
+            }
           />
         ))}
       </div>

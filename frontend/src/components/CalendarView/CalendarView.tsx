@@ -10,7 +10,7 @@ type CalendarViewProps = {
   tasksByDate: Record<string, Task[]>;
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
-  onMoveTaskToDate: (task: Task, date: string) => void;
+  onMoveTaskToDate: (task: Task, date: string, order?: number) => void;
   inlineCreateDate: string | null;
   onCreateForDate: (date: string) => void;
   onCancelInlineCreate: () => void;
@@ -71,13 +71,13 @@ export function CalendarView({
     draggedTaskRef.current = null;
   }, []);
 
-  const handleDropTaskForDate = useCallback((date: string) => {
+  const handleDropTaskForDate = useCallback((date: string, order?: number) => {
     const draggedTask = draggedTaskRef.current;
     if (!draggedTask) {
       return;
     }
 
-    onMoveTaskToDate(draggedTask, date);
+    onMoveTaskToDate(draggedTask, date, order);
     draggedTaskRef.current = null;
   }, [onMoveTaskToDate]);
 

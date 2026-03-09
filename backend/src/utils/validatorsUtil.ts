@@ -3,6 +3,7 @@ import { z } from "zod";
 export const taskInputSchema = z.object({
   date: z.string().min(1),
   title: z.string().min(1),
+  order: z.number().int().min(1).optional(),
   time: z.string().min(1).optional(),
   description: z.string().min(1).optional(),
   recurrence: z.string().min(1).optional(),

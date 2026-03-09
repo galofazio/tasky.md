@@ -4,6 +4,7 @@ export type Task = {
   id: string;
   date: string;
   title: string;
+  order?: number;
   time?: string;
   description?: string;
   recurrence?: string;
@@ -17,6 +18,7 @@ export type Task = {
 export type TaskInput = {
   date: string;
   title: string;
+  order?: number;
   time?: string;
   description?: string;
   recurrence?: string;

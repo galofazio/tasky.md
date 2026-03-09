@@ -3,8 +3,16 @@ import { toLocalDateString } from "../utils/dateUtil.js";
 import { taskInputSchema } from "../utils/validatorsUtil.js";
 import { readCompletedTasks, readPendingTasks, writeCompletedTasks, writePendingTasks } from "./file.service.js";
 
-function comparePendingBySchedule(a: Task, b: Task): number {
-  return a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title);
+function getPendingOrder(task: Task): number {
+  if (Number.isInteger(task.order) && (task.order ?? 0) > 0) {
+    return task.order as number;
+  }
+
+  return Number.MAX_SAFE_INTEGER;
+}
+
+function comparePendingByDateAndOrder(a: Task, b: Task): number {
+  return a.date.localeCompare(b.date) || getPendingOrder(a) - getPendingOrder(b) || a.title.localeCompare(b.title);
 }
 
 function compareCompletedByTime(a: Task, b: Task): number {
@@ -23,6 +31,10 @@ function normalizeTask(task: Task): Task {
     status: task.status
   };
 
+  if (Number.isInteger(task.order) && (task.order ?? 0) > 0) {
+    normalized.order = task.order;
+  }
+
   for (const key of ["time", "description", "recurrence", "location", "tag", "notePath", "completedAt"] as const) {
     const value = task[key];
     if (value) {
@@ -34,7 +46,7 @@ function normalizeTask(task: Task): Task {
 }
 
 function normalizeAndSortPendingTasks(tasks: Task[]): Task[] {
-  return tasks.sort(comparePendingBySchedule).map(normalizeTask);
+  return tasks.sort(comparePendingByDateAndOrder).map(normalizeTask);
 }
 
 function normalizeAndSortCompletedTasks(tasks: Task[]): Task[] {
@@ -105,6 +117,44 @@ function buildReopenedTask(task: Task): Task {
   return reopenedTask;
 }
 
+function clampPendingOrder(desiredOrder: number, tasksOnDateCount: number): number {
+  const maxOrder = tasksOnDateCount + 1;
+  return Math.max(1, Math.min(desiredOrder, maxOrder));
+}
+
+function rebalancePendingOrdersForDate(tasks: Task[], date: string): void {
+  const tasksOnDate = tasks
+    .filter((task) => task.date === date)
+    .sort((a, b) => getPendingOrder(a) - getPendingOrder(b) || a.title.localeCompare(b.title));
+
+  tasksOnDate.forEach((task, index) => {
+    task.order = index + 1;
+  });
+}
+
+function shiftPendingOrdersFrom(tasks: Task[], date: string, fromOrder: number): void {
+  tasks
+    .filter((task) => task.date === date && getPendingOrder(task) >= fromOrder)
+    .forEach((task) => {
+      task.order = getPendingOrder(task) + 1;
+    });
+}
+
+function insertPendingTaskAtOrder(tasks: Task[], task: Task, date: string, desiredOrder: number): void {
+  rebalancePendingOrdersForDate(tasks, date);
+
+  const tasksOnDateCount = tasks.filter((candidate) => candidate.date === date).length;
+  const nextOrder = clampPendingOrder(desiredOrder, tasksOnDateCount);
+
+  shiftPendingOrdersFrom(tasks, date, nextOrder);
+
+  task.date = date;
+  task.order = nextOrder;
+  tasks.push(task);
+
+  rebalancePendingOrdersForDate(tasks, date);
+}
+
 async function getPendingAndCompletedTasks(): Promise<{ pending: Task[]; completed: Task[] }> {
   const [pending, completed] = await Promise.all([readPendingTasks(), readCompletedTasks()]);
   return { pending, completed };
@@ -169,8 +219,8 @@ export async function createTask(input: TaskInput): Promise<Task> {
   const pendingTasks = await readPendingTasks();
   const task = createPendingTaskFromInput(validInput);
 
-  pendingTasks.push(task);
-  await writePendingTasks(pendingTasks.sort(comparePendingBySchedule));
+  insertPendingTaskAtOrder(pendingTasks, task, task.date, 1);
+  await writePendingTasks(pendingTasks.sort(comparePendingByDateAndOrder));
 
   return normalizeTask(task);
 }
@@ -182,23 +232,34 @@ export async function updateTask(id: string, input: TaskInput): Promise<Task> {
 
   ensurePendingTaskIndex(taskIndex);
 
-  const updatedTask = buildUpdatedPendingTask(pendingTasks[taskIndex], id, validInput);
-  pendingTasks[taskIndex] = updatedTask;
+  const currentTask = pendingTasks[taskIndex];
+  pendingTasks.splice(taskIndex, 1);
 
-  await writePendingTasks(pendingTasks.sort(comparePendingBySchedule));
+  const updatedTask = buildUpdatedPendingTask(currentTask, id, validInput);
+  const nextOrder = validInput.order ?? currentTask.order ?? 1;
+
+  insertPendingTaskAtOrder(pendingTasks, updatedTask, updatedTask.date, nextOrder);
+
+  if (currentTask.date !== updatedTask.date) {
+    rebalancePendingOrdersForDate(pendingTasks, currentTask.date);
+  }
+
+  await writePendingTasks(pendingTasks.sort(comparePendingByDateAndOrder));
 
   return normalizeTask(updatedTask);
 }
 
 export async function deleteTask(id: string): Promise<void> {
   const pendingTasks = await readPendingTasks();
+  const taskToDelete = pendingTasks.find((task) => task.id === id);
   const nextPendingTasks = pendingTasks.filter((task) => task.id !== id);
 
-  if (nextPendingTasks.length === pendingTasks.length) {
+  if (!taskToDelete) {
     throw new Error("Pending task not found");
   }
 
-  await writePendingTasks(nextPendingTasks.sort(comparePendingBySchedule));
+  rebalancePendingOrdersForDate(nextPendingTasks, taskToDelete.date);
+  await writePendingTasks(nextPendingTasks.sort(comparePendingByDateAndOrder));
 }
 
 export async function completeTask(id: string): Promise<Task> {
@@ -211,9 +272,10 @@ export async function completeTask(id: string): Promise<Task> {
   const completedTask = buildCompletedTask(taskToComplete);
 
   completed.push(completedTask);
+  rebalancePendingOrdersForDate(pending, taskToComplete.date);
 
   await Promise.all([
-    writePendingTasks(pending.sort(comparePendingBySchedule)),
+    writePendingTasks(pending.sort(comparePendingByDateAndOrder)),
     writeCompletedTasks(completed.sort(compareCompletedByTime))
   ]);
 
@@ -229,10 +291,10 @@ export async function reopenTask(id: string): Promise<Task> {
   const [taskToReopen] = completed.splice(completedTaskIndex, 1);
   const reopenedTask = buildReopenedTask(taskToReopen);
 
-  pending.push(reopenedTask);
+  insertPendingTaskAtOrder(pending, reopenedTask, reopenedTask.date, 1);
 
   await Promise.all([
-    writePendingTasks(pending.sort(comparePendingBySchedule)),
+    writePendingTasks(pending.sort(comparePendingByDateAndOrder)),
     writeCompletedTasks(completed.sort(compareCompletedByTime))
   ]);
 

@@ -18,7 +18,7 @@ type DayColumnProps = {
   onToggleTask: (task: Task) => void;
   onDragTaskStart: (task: Task) => void;
   onDragTaskEnd: () => void;
-  onDropTaskForDate: (date: string) => void;
+  onDropTaskForDate: (date: string, order?: number) => void;
   onCreateForDate: (date: string) => void;
   onCancelInlineCreate: () => void;
   onSetDraftTitle: (title: string) => void;
@@ -53,7 +53,7 @@ function DayColumnComponent({
   function handleDrop(event: DragEvent<HTMLElement>) {
     event.preventDefault();
     setIsDragOver(false);
-    onDropTaskForDate(date);
+    onDropTaskForDate(date, tasks.length + 1);
   }
 
   return (
@@ -91,6 +91,9 @@ function DayColumnComponent({
               onToggle={onToggleTask}
               onDragStart={onDragTaskStart}
               onDragEnd={onDragTaskEnd}
+              onDropOnTask={(targetTask, position) =>
+                onDropTaskForDate(targetTask.date, (targetTask.order ?? 1) + (position === "after" ? 1 : 0))
+              }
             />
           ))
         ) : (

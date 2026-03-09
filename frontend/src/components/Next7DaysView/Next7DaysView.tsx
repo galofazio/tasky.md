@@ -10,7 +10,7 @@ type Next7DaysViewProps = {
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   onToggleTask: (task: Task) => void;
-  onMoveTaskToDate: (task: Task, date: string) => void;
+  onMoveTaskToDate: (task: Task, date: string, order?: number) => void;
   inlineCreateDate: string | null;
   onCreateForDate: (date: string) => void;
   onCancelInlineCreate: () => void;
@@ -30,8 +30,8 @@ export function Next7DaysView({
   onSubmitInlineCreate
 }: Next7DaysViewProps) {
   const [draftTitle, setDraftTitle] = useState("");
-  const [draggedTask, setDraggedTask] = useState<Task | null>(null);
   const inlineCreateRef = useRef<HTMLFormElement | null>(null);
+  const draggedTaskRef = useRef<Task | null>(null);
 
   useEffect(() => {
     setDraftTitle("");
@@ -59,6 +59,24 @@ export function Next7DaysView({
     };
   }, [inlineCreateDate, onCancelInlineCreate]);
 
+  function handleDragTaskStart(task: Task) {
+    draggedTaskRef.current = task;
+  }
+
+  function handleDragTaskEnd() {
+    draggedTaskRef.current = null;
+  }
+
+  function handleDropTask(date: string, order?: number) {
+    const draggedTask = draggedTaskRef.current;
+    if (!draggedTask) {
+      return;
+    }
+
+    onMoveTaskToDate(draggedTask, date, order);
+    draggedTaskRef.current = null;
+  }
+
   if (!data) {
     return <div className="panel empty-state">Loading weekly tasks...</div>;
   }
@@ -70,8 +88,8 @@ export function Next7DaysView({
         getTagColor={getTagColor}
         onSelectTask={onSelectTask}
         onToggleTask={onToggleTask}
-        onDragTaskStart={setDraggedTask}
-        onDragTaskEnd={() => setDraggedTask(null)}
+        onDragTaskStart={handleDragTaskStart}
+        onDragTaskEnd={handleDragTaskEnd}
       />
       {data.days.map((day, index) => (
         <DayColumn
@@ -86,15 +104,9 @@ export function Next7DaysView({
           getTagColor={getTagColor}
           onSelectTask={onSelectTask}
           onToggleTask={onToggleTask}
-          onDragTaskStart={setDraggedTask}
-          onDragTaskEnd={() => setDraggedTask(null)}
-          onDropTaskForDate={(date) => {
-            if (!draggedTask) {
-              return;
-            }
-            onMoveTaskToDate(draggedTask, date);
-            setDraggedTask(null);
-          }}
+          onDragTaskStart={handleDragTaskStart}
+          onDragTaskEnd={handleDragTaskEnd}
+          onDropTaskForDate={handleDropTask}
           onCreateForDate={onCreateForDate}
           onCancelInlineCreate={onCancelInlineCreate}
           onSetDraftTitle={setDraftTitle}

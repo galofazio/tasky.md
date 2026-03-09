@@ -104,8 +104,16 @@ function serializeSettings(settings: Settings): string {
   return `${lines.join("\n")}\n`;
 }
 
+function getPendingOrder(task: Task): number {
+  if (Number.isInteger(task.order) && (task.order ?? 0) > 0) {
+    return task.order as number;
+  }
+
+  return Number.MAX_SAFE_INTEGER;
+}
+
 function comparePendingBySchedule(a: Task, b: Task): number {
-  return a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title);
+  return a.date.localeCompare(b.date) || getPendingOrder(a) - getPendingOrder(b) || a.title.localeCompare(b.title);
 }
 
 function compareCompletedByTime(a: Task, b: Task): number {

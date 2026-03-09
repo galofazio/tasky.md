@@ -219,18 +219,22 @@ export default function App() {
     await handleCompleteTask(task);
   }
 
-  async function handleMoveTaskToDate(task: Task, targetDate: string) {
+  async function handleMoveTaskToDate(task: Task, targetDate: string, targetOrder?: number) {
     if (task.status !== "pending") {
       return;
     }
 
-    if (task.date === targetDate) {
+    const taskOrder = task.order ?? 1;
+    const desiredOrder = targetOrder ?? taskOrder;
+
+    if (task.date === targetDate && taskOrder === desiredOrder) {
       return;
     }
 
     await api.updateTask(task.id, {
       date: targetDate,
       title: task.title,
+      order: desiredOrder,
       time: task.time,
       description: task.description,
       recurrence: task.recurrence,
@@ -240,7 +244,7 @@ export default function App() {
     });
 
     if (selectedTask?.id === task.id) {
-      setSelectedTask((current) => (current ? { ...current, date: targetDate } : current));
+      setSelectedTask((current) => (current ? { ...current, date: targetDate, order: desiredOrder } : current));
     }
 
     await refreshAfterTaskMutation(task.date, targetDate);
@@ -407,7 +411,7 @@ export default function App() {
               getTagColor={getTagColor}
               onSelectTask={openTaskModal}
               onToggleTask={(task) => void handleToggleTask(task)}
-              onMoveTaskToDate={(task, date) => void handleMoveTaskToDate(task, date)}
+              onMoveTaskToDate={(task, date, order) => void handleMoveTaskToDate(task, date, order)}
               inlineCreateDate={inlineCreateDate}
               onCreateForDate={openInlineCreateForDate}
               onCancelInlineCreate={() => setInlineCreateDate(null)}
@@ -421,7 +425,7 @@ export default function App() {
               tasksByDate={monthPendingByDate}
               getTagColor={getTagColor}
               onSelectTask={openTaskModal}
-              onMoveTaskToDate={(task, date) => void handleMoveTaskToDate(task, date)}
+              onMoveTaskToDate={(task, date, order) => void handleMoveTaskToDate(task, date, order)}
               inlineCreateDate={inlineCreateDate}
               onCreateForDate={openInlineCreateForDate}
               onCancelInlineCreate={() => setInlineCreateDate(null)}

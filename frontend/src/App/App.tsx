@@ -26,12 +26,20 @@ function buildNext7Dates(today = new Date()): string[] {
   });
 }
 
+function buildMonthDates(year: number, month: number): string[] {
+  const daysInMonth = new Date(year, month, 0).getDate();
+  return Array.from({ length: daysInMonth }, (_, index) => {
+    const day = String(index + 1).padStart(2, "0");
+    return `${year}-${String(month).padStart(2, "0")}-${day}`;
+  });
+}
+
 export default function App() {
   const [activeView, setActiveView] = useState<"week" | "calendar">("week");
   const [weekPendingByDate, setWeekPendingByDate] = useState<Record<string, Task[]>>({});
   const [weekCompletedByDate, setWeekCompletedByDate] = useState<Record<string, Task[]>>({});
   const [overdueTasks, setOverdueTasks] = useState<Task[]>([]);
-  const [monthTasks, setMonthTasks] = useState<Task[]>([]);
+  const [monthPendingByDate, setMonthPendingByDate] = useState<Record<string, Task[]>>({});
   const [settings, setSettings] = useState<Settings>({ vaultPath: "", colorMode: "light", tags: [] });
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [selectedTaskAnchorRect, setSelectedTaskAnchorRect] = useState<DOMRect | null>(null);
@@ -44,6 +52,7 @@ export default function App() {
   const didLoadInitialData = useRef(false);
 
   const weekDates = useMemo(() => buildNext7Dates(), []);
+  const monthDates = useMemo(() => buildMonthDates(currentYear, currentMonth), [currentMonth, currentYear]);
 
   const weekData: WeekResponse = useMemo(
     () => ({
@@ -90,10 +99,26 @@ export default function App() {
     await Promise.all([refreshOverdue(), refreshWeekDates(weekDates)]);
   }, [refreshOverdue, refreshWeekDates, weekDates]);
 
+  const refreshMonthDates = useCallback(async (dates: string[]) => {
+    if (!dates.length) {
+      return;
+    }
+
+    const uniqueDates = Array.from(new Set(dates));
+    const responses = await Promise.all(uniqueDates.map((date) => api.getTasksForDate(date)));
+
+    setMonthPendingByDate((current) => {
+      const next = { ...current };
+      for (const response of responses) {
+        next[response.date] = response.pending;
+      }
+      return next;
+    });
+  }, []);
+
   const refreshMonth = useCallback(async () => {
-    const monthResponse = await api.getMonthTasks(currentYear, currentMonth);
-    setMonthTasks(monthResponse.tasks);
-  }, [currentMonth, currentYear]);
+    await refreshMonthDates(monthDates);
+  }, [monthDates, refreshMonthDates]);
 
   const refreshSettings = useCallback(async () => {
     const nextSettings = await api.getSettings();
@@ -121,7 +146,8 @@ export default function App() {
     await refreshOverdue();
 
     if (touchesCurrentMonth) {
-      await refreshMonth();
+      const visibleMonthDates = affectedDates.filter(isDateInCurrentMonth);
+      await refreshMonthDates(visibleMonthDates);
     }
   }
 
@@ -371,7 +397,7 @@ export default function App() {
               <CalendarView
                 year={currentYear}
                 month={currentMonth}
-                tasks={monthTasks}
+                tasksByDate={monthPendingByDate}
                 getTagColor={getTagColor}
                 onSelectTask={openTaskModal}
                 inlineCreateDate={inlineCreateDate}

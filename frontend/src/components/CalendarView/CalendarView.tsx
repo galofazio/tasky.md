@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Task } from "../../types";
-import { buildCalendarDays, groupTasksByDate } from "../../utils";
-import { TaskCompactItem } from "../TaskCompactItem/TaskCompactItem";
+import { buildCalendarDays } from "../../utils";
+import { CalendarDayCell } from "./CalendarDayCell/CalendarDayCell";
 import "./CalendarView.css";
 
 type CalendarViewProps = {
   year: number;
   month: number;
-  tasks: Task[];
+  tasksByDate: Record<string, Task[]>;
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   inlineCreateDate: string | null;
@@ -17,11 +17,12 @@ type CalendarViewProps = {
 };
 
 const weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const emptyTasks: Task[] = [];
 
 export function CalendarView({
   year,
   month,
-  tasks,
+  tasksByDate,
   getTagColor,
   onSelectTask,
   inlineCreateDate,
@@ -32,7 +33,6 @@ export function CalendarView({
   const [draftTitle, setDraftTitle] = useState("");
   const inlineCreateRef = useRef<HTMLFormElement | null>(null);
   const days = buildCalendarDays(year, month);
-  const groupedTasks = groupTasksByDate(tasks);
 
   useEffect(() => {
     setDraftTitle("");
@@ -60,12 +60,6 @@ export function CalendarView({
     };
   }, [inlineCreateDate, onCancelInlineCreate]);
 
-  function handleDraftInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Escape") {
-      onCancelInlineCreate();
-    }
-  }
-
   return (
     <section className="panel calendar-panel">
       <div className="calendar-weekdays">
@@ -75,42 +69,20 @@ export function CalendarView({
       </div>
       <div className="calendar-grid">
         {days.map((day) => (
-          <article key={day.key} className={`calendar-cell ${day.date ? "" : "empty"}`}>
-            {day.date ? (
-              <>
-                <header className="calendar-cell-header">
-                  <span>{Number(day.date.slice(-2))}</span>
-                  <button className="calendar-add-button" onClick={() => onCreateForDate(day.date!)} aria-label={`Add task for ${day.date}`}>
-                    +
-                  </button>
-                </header>
-                <div className="calendar-task-list">
-                  {inlineCreateDate === day.date ? (
-                    <form
-                      ref={inlineCreateRef}
-                      className="task-compact-item calendar-inline-create-card"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        onSubmitInlineCreate(day.date, draftTitle);
-                      }}
-                    >
-                      <input
-                        className="calendar-inline-create-input"
-                        value={draftTitle}
-                        onChange={(event) => setDraftTitle(event.target.value)}
-                        onKeyDown={handleDraftInputKeyDown}
-                        placeholder="Task title..."
-                        autoFocus
-                      />
-                    </form>
-                  ) : null}
-                  {(groupedTasks[day.date] ?? []).map((task) => (
-                    <TaskCompactItem key={task.id} task={task} tagColor={getTagColor(task.tag)} onClick={onSelectTask} />
-                  ))}
-                </div>
-              </>
-            ) : null}
-          </article>
+          <CalendarDayCell
+            key={day.key}
+            date={day.date}
+            tasks={day.date ? (tasksByDate[day.date] ?? emptyTasks) : emptyTasks}
+            isInlineCreateOpen={inlineCreateDate === day.date}
+            inlineCreateRef={inlineCreateRef}
+            draftTitle={inlineCreateDate === day.date ? draftTitle : undefined}
+            getTagColor={getTagColor}
+            onSelectTask={onSelectTask}
+            onCreateForDate={onCreateForDate}
+            onCancelInlineCreate={onCancelInlineCreate}
+            onDraftTitleChange={setDraftTitle}
+            onSubmitInlineCreate={onSubmitInlineCreate}
+          />
         ))}
       </div>
     </section>

@@ -1,0 +1,85 @@
+import { memo, type KeyboardEvent, type RefObject } from "react";
+import type { Task } from "../../../types";
+import { TaskCompactItem } from "../../TaskCompactItem/TaskCompactItem";
+
+type CalendarDayCellProps = {
+  date: string | null;
+  tasks: Task[];
+  isInlineCreateOpen: boolean;
+  inlineCreateRef: RefObject<HTMLFormElement | null>;
+  draftTitle?: string;
+  getTagColor: (tag?: string) => string | undefined;
+  onSelectTask: (task: Task, anchorRect: DOMRect) => void;
+  onCreateForDate: (date: string) => void;
+  onCancelInlineCreate: () => void;
+  onDraftTitleChange: (title: string) => void;
+  onSubmitInlineCreate: (date: string, title: string) => void;
+};
+
+function CalendarDayCellComponent({
+  date,
+  tasks,
+  isInlineCreateOpen,
+  inlineCreateRef,
+  draftTitle,
+  getTagColor,
+  onSelectTask,
+  onCreateForDate,
+  onCancelInlineCreate,
+  onDraftTitleChange,
+  onSubmitInlineCreate
+}: CalendarDayCellProps) {
+  if (!date) {
+    return <article className="calendar-cell empty" />;
+  }
+
+  function handleDraftInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Escape") {
+      onCancelInlineCreate();
+    }
+  }
+
+  return (
+    <article className="calendar-cell">
+      <header className="calendar-cell-header">
+        <span>{Number(date.slice(-2))}</span>
+        <button className="calendar-add-button" onClick={() => onCreateForDate(date)} aria-label={`Add task for ${date}`}>
+          +
+        </button>
+      </header>
+      <div className="calendar-task-list">
+        {isInlineCreateOpen ? (
+          <form
+            ref={inlineCreateRef}
+            className="task-compact-item calendar-inline-create-card"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onSubmitInlineCreate(date, draftTitle ?? "");
+            }}
+          >
+            <input
+              className="calendar-inline-create-input"
+              value={draftTitle ?? ""}
+              onChange={(event) => onDraftTitleChange(event.target.value)}
+              onKeyDown={handleDraftInputKeyDown}
+              placeholder="Task title..."
+              autoFocus
+            />
+          </form>
+        ) : null}
+        {tasks.map((task) => (
+          <TaskCompactItem key={task.id} task={task} tagColor={getTagColor(task.tag)} onClick={onSelectTask} />
+        ))}
+      </div>
+    </article>
+  );
+}
+
+export const CalendarDayCell = memo(CalendarDayCellComponent, (previousProps, nextProps) => {
+  return (
+    previousProps.date === nextProps.date &&
+    previousProps.tasks === nextProps.tasks &&
+    previousProps.isInlineCreateOpen === nextProps.isInlineCreateOpen &&
+    previousProps.draftTitle === nextProps.draftTitle
+  );
+});

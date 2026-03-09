@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { Task } from "../../../types";
-import { TaskCard } from "../../TaskCard/TaskCard";
+import { TaskCard } from "../TaskCard/TaskCard";
 
 type CompletedGroupProps = {
   tasks: Task[];

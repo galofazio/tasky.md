@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { CalendarView } from "../components/CalendarView/CalendarView";
+import { MonthNavigator } from "../components/CalendarView/MonthNavigator/MonthNavigator";
 import { Header } from "../components/Header/Header";
-import { MonthNavigator } from "../components/MonthNavigator/MonthNavigator";
 import { Next7DaysView } from "../components/Next7DaysView/Next7DaysView";
 import { SettingsModal } from "../components/SettingsModal/SettingsModal";
 import { TaskModal } from "../components/TaskModal/TaskModal";

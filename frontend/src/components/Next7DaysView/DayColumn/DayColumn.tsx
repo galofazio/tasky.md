@@ -1,7 +1,7 @@
 import { memo, type RefObject } from "react";
 import type { Task } from "../../../types";
 import { formatDateLabel } from "../../../utils";
-import { TaskCard } from "../../TaskCard/TaskCard";
+import { TaskCard } from "../TaskCard/TaskCard";
 import { CompletedGroup } from "../CompletedGroup/CompletedGroup";
 import { InlineCreateForm } from "../InlineCreateForm/InlineCreateForm";
 

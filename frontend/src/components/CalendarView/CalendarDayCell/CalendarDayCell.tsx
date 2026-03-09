@@ -1,6 +1,6 @@
 import { memo, type KeyboardEvent, type RefObject } from "react";
 import type { Task } from "../../../types";
-import { TaskCompactItem } from "../../TaskCompactItem/TaskCompactItem";
+import { CalendarTaskCard } from "./CalendarTaskCard/CalendarTaskCard";
 
 type CalendarDayCellProps = {
   date: string | null;
@@ -68,7 +68,7 @@ function CalendarDayCellComponent({
           </form>
         ) : null}
         {tasks.map((task) => (
-          <TaskCompactItem key={task.id} task={task} tagColor={getTagColor(task.tag)} onClick={onSelectTask} />
+          <CalendarTaskCard key={task.id} task={task} tagColor={getTagColor(task.tag)} onClick={onSelectTask} />
         ))}
       </div>
     </article>

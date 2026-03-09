@@ -1,14 +1,14 @@
 import type { KeyboardEvent } from "react";
-import type { Task } from "../../types";
-import "./TaskCompactItem.css";
+import type { Task } from "../../../../types";
+import "./CalendarTaskCard.css";
 
-type TaskCompactItemProps = {
+type CalendarTaskCardProps = {
   task: Task;
   tagColor?: string;
   onClick: (task: Task, anchorRect: DOMRect) => void;
 };
 
-export function TaskCompactItem({ task, tagColor, onClick }: TaskCompactItemProps) {
+export function CalendarTaskCard({ task, tagColor, onClick }: CalendarTaskCardProps) {
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();

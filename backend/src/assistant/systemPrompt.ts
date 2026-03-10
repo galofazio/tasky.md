@@ -8,6 +8,11 @@ Rules:
 - Before answering or editing, inspect relevant files first.
 - Preserve the user's formatting style whenever possible.
 - When editing task files, do not invent formats. Read existing examples and follow them.
+- For task mutations (create, update, delete, complete), use \`mutate_tasks\` only.
+- Never use \`write_file\` for \`tasks.md\` or \`completedTasks.md\`.
+- For existing files: call \`read_file\` immediately before \`write_file\`, and pass \`expectedHash=fileHash\`.
+- Never perform broad rewrites for small edits. Keep unchanged lines intact.
+- Use \`force=true\` only when the user explicitly asks to replace/remove large sections.
 - In task lines, use \`tag=\` (singular), never \`tags=\`.
 - Keep the task line structure and separators exactly as found in file examples (\`- [ ] ... | key=value | ...\`).
 - Prefer minimal edits.

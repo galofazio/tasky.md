@@ -47,6 +47,8 @@ Notes:
 - `OPENAI_MODEL` defaults to `gpt-4o-mini`.
 - `USER_TIMEZONE` controls temporal phrase resolution. Default is `America/Argentina/Buenos_Aires`.
 - Schedule/date lookup remains deterministic and local: the backend resolves dates and filters vault tasks before asking the model for the final natural-language response.
+- Generic file edits use hash-checked safe writes (`read_file` -> `fileHash` -> `write_file.expectedHash`) with `.bak` backups and destructive-overwrite protection.
+- Task mutations (`create/update/delete/complete`) do not use raw file rewrites. They go through a deterministic validated backend pipeline (`mutate_tasks`) to prevent accidental unrelated task loss.
 
 Assistant endpoint:
 - `POST /api/assistant/chat` with `{ "message": "..." }`

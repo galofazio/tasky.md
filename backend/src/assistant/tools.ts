@@ -1,10 +1,14 @@
+import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import OpenAI from "openai";
+import { executeTaskMutation } from "./taskMutation.js";
 
 const DEFAULT_VAULT_ROOT = path.resolve(process.cwd(), "..", "vault");
 const IGNORED_DIRECTORY_NAMES = new Set([".git", "node_modules"]);
 const MAX_SEARCH_MATCHES = 200;
+const MIN_EXISTING_NON_EMPTY_LINES_FOR_SAFETY = 3;
+const MAX_NON_EMPTY_LINE_REMOVAL_RATIO = 0.5;
 
 type ListDirArgs = {
   relativePath?: string;
@@ -21,6 +25,8 @@ type ReadFileArgs = {
 type WriteFileArgs = {
   relativePath: string;
   content: string;
+  expectedHash?: string;
+  force?: boolean;
 };
 
 type SearchInFilesArgs = {
@@ -33,6 +39,7 @@ type AssistantToolArgs = {
   read_file: ReadFileArgs;
   write_file: WriteFileArgs;
   search_in_files: SearchInFilesArgs;
+  mutate_tasks: Record<string, never>;
 };
 
 type AssistantToolName = keyof AssistantToolArgs;
@@ -75,6 +82,22 @@ function toRelativeVaultPath(absolutePath: string): string {
   const vaultRoot = getVaultRoot();
   const relative = path.relative(vaultRoot, absolutePath);
   return relative.split(path.sep).join("/");
+}
+
+function isTaskFilePath(relativePath: string): boolean {
+  const normalized = relativePath.replace(/\\/g, "/").toLowerCase();
+  return normalized.endsWith("/tasks.md") || normalized.endsWith("/completedtasks.md") || normalized === "tasks.md" || normalized === "completedtasks.md";
+}
+
+function computeContentHash(content: string): string {
+  return createHash("sha256").update(content, "utf8").digest("hex");
+}
+
+function countNonEmptyLines(content: string): number {
+  return content
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0).length;
 }
 
 function escapeRegex(value: string): string {
@@ -178,16 +201,17 @@ async function globFiles(args: GlobFilesArgs): Promise<{ pattern: string; files:
   return { pattern, files };
 }
 
-async function readVaultFile(args: ReadFileArgs): Promise<{ path: string; content: string }> {
+async function readVaultFile(args: ReadFileArgs): Promise<{ path: string; content: string; fileHash: string }> {
   const filePath = resolveVaultPath(args.relativePath);
   const content = await readFile(filePath, "utf8");
   return {
     path: toRelativeVaultPath(filePath),
-    content
+    content,
+    fileHash: computeContentHash(content)
   };
 }
 
-async function writeVaultFile(args: WriteFileArgs): Promise<{ path: string; backupPath: string | null; bytesWritten: number }> {
+async function writeVaultFile(args: WriteFileArgs): Promise<{ path: string; backupPath: string | null; bytesWritten: number; fileHash: string }> {
   const relativePath = args.relativePath?.trim();
   if (!relativePath) {
     throw new Error("Path is required");
@@ -198,12 +222,48 @@ async function writeVaultFile(args: WriteFileArgs): Promise<{ path: string; back
   }
 
   const filePath = resolveVaultPath(relativePath);
+  const targetPath = toRelativeVaultPath(filePath);
+  if (isTaskFilePath(targetPath)) {
+    console.warn("[assistant.tools] blocked_write_file_for_task_path", { path: targetPath });
+    throw new Error("Direct write_file edits are blocked for task files. Use mutate_tasks for deterministic validated task changes.");
+  }
   const parentDirectory = path.dirname(filePath);
   await mkdir(parentDirectory, { recursive: true });
 
+  let currentContent: string | null = null;
   let backupPath: string | null = null;
   try {
-    const currentContent = await readFile(filePath, "utf8");
+    currentContent = await readFile(filePath, "utf8");
+    const currentHash = computeContentHash(currentContent);
+    if (!args.expectedHash) {
+      throw new Error(
+        "Safe write rejected: missing 'expectedHash' for existing file. Call read_file first and pass its fileHash into write_file."
+      );
+    }
+    if (args.expectedHash !== currentHash) {
+      throw new Error("Safe write rejected: file changed since last read. Re-read the file and retry with the new fileHash.");
+    }
+
+    if (!args.force) {
+      const existingNonEmptyLineCount = countNonEmptyLines(currentContent);
+      const nextNonEmptyLineCount = countNonEmptyLines(args.content);
+      const removedNonEmptyLineCount = existingNonEmptyLineCount - nextNonEmptyLineCount;
+      const removedRatio = existingNonEmptyLineCount
+        ? removedNonEmptyLineCount / existingNonEmptyLineCount
+        : 0;
+
+      const looksLikeLargeDeletion =
+        existingNonEmptyLineCount >= MIN_EXISTING_NON_EMPTY_LINES_FOR_SAFETY &&
+        removedNonEmptyLineCount > 0 &&
+        removedRatio > MAX_NON_EMPTY_LINE_REMOVAL_RATIO;
+
+      if (looksLikeLargeDeletion) {
+        throw new Error(
+          "Safe write rejected: this edit removes too much existing content. Use minimal edits, or pass force=true only if the user explicitly requested a large replacement."
+        );
+      }
+    }
+
     backupPath = `${filePath}.bak`;
     await writeFile(backupPath, currentContent, "utf8");
   } catch (error) {
@@ -215,11 +275,13 @@ async function writeVaultFile(args: WriteFileArgs): Promise<{ path: string; back
 
   await writeFile(filePath, args.content, "utf8");
   const fileStats = await stat(filePath);
+  const fileHash = computeContentHash(args.content);
 
   return {
     path: toRelativeVaultPath(filePath),
     backupPath: backupPath ? toRelativeVaultPath(backupPath) : null,
-    bytesWritten: fileStats.size
+    bytesWritten: fileStats.size,
+    fileHash
   };
 }
 
@@ -298,6 +360,16 @@ function getStringValue(argumentsObject: Record<string, unknown>, key: string): 
   return value;
 }
 
+function getOptionalStringValue(argumentsObject: Record<string, unknown>, key: string): string | undefined {
+  const value = argumentsObject[key];
+  return typeof value === "string" ? value : undefined;
+}
+
+function getOptionalBooleanValue(argumentsObject: Record<string, unknown>, key: string): boolean | undefined {
+  const value = argumentsObject[key];
+  return typeof value === "boolean" ? value : undefined;
+}
+
 function parseToolInput<Name extends AssistantToolName>(name: Name, rawArguments: string | undefined): AssistantToolArgs[Name] {
   const argumentsObject = parseToolArguments(rawArguments);
 
@@ -313,10 +385,14 @@ function parseToolInput<Name extends AssistantToolName>(name: Name, rawArguments
     case "write_file":
       return {
         relativePath: getStringValue(argumentsObject, "relativePath"),
-        content: getStringValue(argumentsObject, "content")
+        content: getStringValue(argumentsObject, "content"),
+        expectedHash: getOptionalStringValue(argumentsObject, "expectedHash"),
+        force: getOptionalBooleanValue(argumentsObject, "force")
       } as AssistantToolArgs[Name];
     case "search_in_files":
       return { query: getStringValue(argumentsObject, "query") } as AssistantToolArgs[Name];
+    case "mutate_tasks":
+      return {} as AssistantToolArgs[Name];
     default:
       throw new Error(`Unsupported tool: ${name satisfies never}`);
   }
@@ -362,7 +438,7 @@ export const assistantToolDefinitions: OpenAI.Chat.Completions.ChatCompletionToo
     type: "function",
     function: {
       name: "read_file",
-      description: "Read a UTF-8 file from the vault.",
+      description: "Read a UTF-8 file from the vault. Returns fileHash for safe writes.",
       parameters: {
         type: "object",
         properties: {
@@ -380,7 +456,8 @@ export const assistantToolDefinitions: OpenAI.Chat.Completions.ChatCompletionToo
     type: "function",
     function: {
       name: "write_file",
-      description: "Write UTF-8 text to a vault file. Creates a .bak backup before overwriting existing files.",
+      description:
+        "Write UTF-8 text to a vault file. For existing files, expectedHash from read_file is required. Creates a .bak backup before overwriting. Large deletions are blocked unless force=true.",
       parameters: {
         type: "object",
         properties: {
@@ -391,9 +468,85 @@ export const assistantToolDefinitions: OpenAI.Chat.Completions.ChatCompletionToo
           content: {
             type: "string",
             description: "Full file content to write."
+          },
+          expectedHash: {
+            type: "string",
+            description: "For existing files, pass the fileHash returned by read_file."
+          },
+          force: {
+            type: "boolean",
+            description: "Only true when the user explicitly requests a large replacement."
           }
         },
         required: ["relativePath", "content"],
+        additionalProperties: false
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "mutate_tasks",
+      description:
+        "Deterministically mutate tasks.md/completedTasks.md with validation. Use this for create/update/delete/complete task requests instead of write_file.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: {
+            type: "string",
+            enum: ["create_task", "update_task", "delete_task", "complete_task"]
+          },
+          relativePath: {
+            type: "string",
+            description: "Optional path relative to VAULT_ROOT. Defaults to tasks.md."
+          },
+          task: {
+            type: "object",
+            description: "Required for create_task.",
+            properties: {
+              date: { type: "string" },
+              title: { type: "string" },
+              time: { type: "string" },
+              description: { type: "string" },
+              recurrence: { type: "string" },
+              location: { type: "string" },
+              tag: { type: "string" },
+              notePath: { type: "string" },
+              status: { type: "string", enum: ["pending", "inprogress", "completed"] },
+              order: { type: "number" }
+            },
+            additionalProperties: false
+          },
+          selector: {
+            type: "object",
+            description: "Required for update_task/delete_task/complete_task.",
+            properties: {
+              id: { type: "string" },
+              date: { type: "string" },
+              title: { type: "string" },
+              status: { type: "string", enum: ["pending", "inprogress", "completed"] }
+            },
+            additionalProperties: false
+          },
+          patch: {
+            type: "object",
+            description: "Required for update_task.",
+            properties: {
+              date: { type: "string" },
+              title: { type: "string" },
+              time: { type: "string" },
+              description: { type: "string" },
+              recurrence: { type: "string" },
+              location: { type: "string" },
+              tag: { type: "string" },
+              notePath: { type: "string" },
+              status: { type: "string", enum: ["pending", "inprogress", "completed"] },
+              order: { type: "number" }
+            },
+            additionalProperties: false
+          }
+        },
+        required: ["action"],
         additionalProperties: false
       }
     }
@@ -432,6 +585,8 @@ export async function executeAssistantToolCall(name: string, rawArguments: strin
       return writeVaultFile(parseToolInput("write_file", rawArguments));
     case "search_in_files":
       return searchInVaultFiles(parseToolInput("search_in_files", rawArguments));
+    case "mutate_tasks":
+      return executeTaskMutation(rawArguments);
     default:
       throw new Error(`Unsupported tool: ${name}`);
   }

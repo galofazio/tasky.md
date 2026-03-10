@@ -3,3 +3,4 @@
 - [ ] date=2026-03-09 | status=pending | order=3 | title=Planiiinnn | time=23:00 | recurrence=weekly(1,TU,WE,TH) | tag=Work | id=task_1772832017410_ol4kk0
 - [ ] date=2026-03-10 | status=pending | order=1 | title=Plan next sprint andthen plan the next one and the next | time=09:00 | description=gdhndfg | tag=Work | id=task_002
 - [ ] date=2026-03-11 | status=pending | order=4 | title=Go to the market | time=00:00 | location=Supermarket | tag=Errands | id=task_1772832017411_ol4kk1
+- [ ] date=2026-03-12 | status=pending | order=1 | title=Read all the news in the world | id=task_1773184745611_dpts8c

@@ -79,6 +79,100 @@ describe("assistant task mutation pipeline", () => {
     expect(tasks.find((task) => task?.id === "task_b")).toMatchObject({ title: "Task B updated", time: "09:00" });
   });
 
+  it("supports create_task and update_task across all editable task fields", async () => {
+    const vaultRoot = await mkdtemp(path.join(os.tmpdir(), "tasky-mutate-"));
+    process.env.VAULT_ROOT = vaultRoot;
+    const tasksPath = path.join(vaultRoot, "tasks.md");
+    await writeFile(tasksPath, "", "utf8");
+
+    await runMutation({
+      action: "create_task",
+      task: {
+        id: "task_custom",
+        date: "2026-03-12",
+        title: "All fields task",
+        status: "inprogress",
+        order: 2,
+        time: "08:30",
+        description: "Initial description",
+        recurrence: "weekly",
+        location: "Desk",
+        tag: "Work",
+        notePath: "Areas/Work/Note.md"
+      }
+    });
+
+    await runMutation({
+      action: "update_task",
+      selector: { id: "task_custom" },
+      patch: {
+        title: "All fields task updated",
+        status: "completed",
+        order: 3,
+        time: "09:00",
+        description: "Updated description",
+        recurrence: "monthly",
+        location: "Office",
+        tag: "Important",
+        notePath: "Areas/Work/Updated.md",
+        completedAt: "2026-03-12T09:00:00.000Z"
+      }
+    });
+
+    const updatedTask = parseTasks(await readTaskLines(tasksPath)).find((task) => task?.id === "task_custom");
+    expect(updatedTask).toMatchObject({
+      id: "task_custom",
+      date: "2026-03-12",
+      title: "All fields task updated",
+      status: "completed",
+      order: 3,
+      time: "09:00",
+      description: "Updated description",
+      recurrence: "monthly",
+      location: "Office",
+      tag: "Important",
+      notePath: "Areas/Work/Updated.md",
+      completedAt: "2026-03-12T09:00:00.000Z"
+    });
+  });
+
+  it("supports field deletion via null/empty values in update patch", async () => {
+    const vaultRoot = await mkdtemp(path.join(os.tmpdir(), "tasky-mutate-"));
+    process.env.VAULT_ROOT = vaultRoot;
+    const tasksPath = path.join(vaultRoot, "tasks.md");
+    await writeFile(
+      tasksPath,
+      "- [ ] date=2026-03-11 | status=pending | order=1 | title=Task B | time=09:00 | description=desc | recurrence=weekly | location=Home | tag=Work | notePath=Areas/Work/Note.md | id=task_b\n",
+      "utf8"
+    );
+
+    await runMutation({
+      action: "update_task",
+      selector: { id: "task_b" },
+      patch: {
+        time: null,
+        description: "",
+        recurrence: null,
+        location: "",
+        tag: null,
+        notePath: ""
+      }
+    });
+
+    const updatedTask = parseTasks(await readTaskLines(tasksPath)).find((task) => task?.id === "task_b");
+    expect(updatedTask).toMatchObject({
+      id: "task_b",
+      title: "Task B",
+      date: "2026-03-11"
+    });
+    expect(updatedTask?.time).toBeUndefined();
+    expect(updatedTask?.description).toBeUndefined();
+    expect(updatedTask?.recurrence).toBeUndefined();
+    expect(updatedTask?.location).toBeUndefined();
+    expect(updatedTask?.tag).toBeUndefined();
+    expect(updatedTask?.notePath).toBeUndefined();
+  });
+
   it("delete_task removes only intended task", async () => {
     const vaultRoot = await mkdtemp(path.join(os.tmpdir(), "tasky-mutate-"));
     process.env.VAULT_ROOT = vaultRoot;

@@ -121,6 +121,14 @@ export default function App() {
     await refreshMonthDates(monthDates);
   }, [monthDates, refreshMonthDates]);
 
+  const refreshAfterAssistantTaskMutation = useCallback(async () => {
+    try {
+      await Promise.all([refreshVisibleWeek(), refreshMonth()]);
+    } catch (caughtError) {
+      setError(caughtError instanceof Error ? caughtError.message : "Request failed");
+    }
+  }, [refreshMonth, refreshVisibleWeek]);
+
   const refreshSettings = useCallback(async () => {
     const nextSettings = await api.getSettings();
     setSettings(nextSettings);
@@ -473,7 +481,7 @@ export default function App() {
               onSubmitInlineCreate={(date, title) => void handleCreateInlineTask(date, title)}
             />
           ) : null}
-          {activeView === "assistant" ? <AssistantPanel /> : null}
+          {activeView === "assistant" ? <AssistantPanel onTasksMutated={refreshAfterAssistantTaskMutation} /> : null}
         </section>
       </main>
 

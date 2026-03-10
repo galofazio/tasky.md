@@ -70,6 +70,7 @@ export type AllTasksResponse = {
 export type AssistantChatResponse = {
   reply: string;
   durationMs?: number;
+  didMutateTasks?: boolean;
   resolvedDates: Array<{
     phrase: string;
     label: string;

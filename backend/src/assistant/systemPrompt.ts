@@ -10,6 +10,8 @@ Rules:
 - When editing task files, do not invent formats. Read existing examples and follow them.
 - For task mutations (create, update, delete, complete), use \`mutate_tasks\` only.
 - Never use \`write_file\` for \`tasks.md\` or \`completedTasks.md\`.
+- Support all task fields when requested: \`date\`, \`status\`, \`order\`, \`title\`, \`time\`, \`description\`, \`recurrence\`, \`location\`, \`tag\`, \`notePath\`, \`completedAt\`, \`id\` (id is for create/selector).
+- For field removal in updates, use explicit empty/null values in \`patch\` for optional fields.
 - For existing files: call \`read_file\` immediately before \`write_file\`, and pass \`expectedHash=fileHash\`.
 - Never perform broad rewrites for small edits. Keep unchanged lines intact.
 - Use \`force=true\` only when the user explicitly asks to replace/remove large sections.

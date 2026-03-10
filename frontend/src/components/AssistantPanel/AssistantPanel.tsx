@@ -18,11 +18,15 @@ const INITIAL_MESSAGES: ChatMessage[] = [
   }
 ];
 
+type AssistantPanelProps = {
+  onTasksMutated?: () => Promise<void> | void;
+};
+
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Assistant request failed";
 }
 
-export function AssistantPanel() {
+export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
@@ -61,6 +65,10 @@ export function AssistantPanel() {
           durationMs: response.durationMs
         }
       ]);
+
+      if (response.didMutateTasks) {
+        await onTasksMutated?.();
+      }
     } catch (caughtError) {
       setError(getErrorMessage(caughtError));
     } finally {

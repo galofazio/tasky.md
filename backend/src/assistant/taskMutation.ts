@@ -10,6 +10,7 @@ const DEFAULT_VAULT_ROOT = path.resolve(process.cwd(), "..", "vault");
 const TASK_FILE_NAMES = new Set(["tasks.md", "completedtasks.md"]);
 
 const taskStatusSchema = z.enum(["pending", "inprogress", "completed"]);
+const optionalStringFieldSchema = z.string().trim().nullable().optional();
 
 const taskMutationSchema = z.discriminatedUnion("action", [
   z.object({
@@ -18,12 +19,14 @@ const taskMutationSchema = z.discriminatedUnion("action", [
     task: z.object({
       date: z.string().trim().min(1),
       title: z.string().trim().min(1),
-      time: z.string().trim().optional(),
-      description: z.string().trim().optional(),
-      recurrence: z.string().trim().optional(),
-      location: z.string().trim().optional(),
-      tag: z.string().trim().optional(),
-      notePath: z.string().trim().optional(),
+      id: optionalStringFieldSchema,
+      time: optionalStringFieldSchema,
+      description: optionalStringFieldSchema,
+      recurrence: optionalStringFieldSchema,
+      location: optionalStringFieldSchema,
+      tag: optionalStringFieldSchema,
+      notePath: optionalStringFieldSchema,
+      completedAt: optionalStringFieldSchema,
       status: taskStatusSchema.optional(),
       order: z.number().int().positive().optional()
     })
@@ -36,21 +39,29 @@ const taskMutationSchema = z.discriminatedUnion("action", [
         id: z.string().trim().optional(),
         date: z.string().trim().optional(),
         title: z.string().trim().optional(),
-        status: taskStatusSchema.optional()
-      })
-      .refine((value) => Boolean(value.id || value.date || value.title), {
-        message: "selector requires id, date, or title"
-      }),
-    patch: z
-      .object({
-        date: z.string().trim().optional(),
-        title: z.string().trim().optional(),
         time: z.string().trim().optional(),
         description: z.string().trim().optional(),
         recurrence: z.string().trim().optional(),
         location: z.string().trim().optional(),
         tag: z.string().trim().optional(),
         notePath: z.string().trim().optional(),
+        completedAt: z.string().trim().optional(),
+        status: taskStatusSchema.optional()
+      })
+      .refine((value) => Object.values(value).some((field) => Boolean(field)), {
+        message: "selector requires at least one field"
+      }),
+    patch: z
+      .object({
+        date: z.string().trim().optional(),
+        title: z.string().trim().optional(),
+        time: optionalStringFieldSchema,
+        description: optionalStringFieldSchema,
+        recurrence: optionalStringFieldSchema,
+        location: optionalStringFieldSchema,
+        tag: optionalStringFieldSchema,
+        notePath: optionalStringFieldSchema,
+        completedAt: optionalStringFieldSchema,
         status: taskStatusSchema.optional(),
         order: z.number().int().positive().optional()
       })
@@ -64,10 +75,17 @@ const taskMutationSchema = z.discriminatedUnion("action", [
         id: z.string().trim().optional(),
         date: z.string().trim().optional(),
         title: z.string().trim().optional(),
+        time: z.string().trim().optional(),
+        description: z.string().trim().optional(),
+        recurrence: z.string().trim().optional(),
+        location: z.string().trim().optional(),
+        tag: z.string().trim().optional(),
+        notePath: z.string().trim().optional(),
+        completedAt: z.string().trim().optional(),
         status: taskStatusSchema.optional()
       })
-      .refine((value) => Boolean(value.id || value.date || value.title), {
-        message: "selector requires id, date, or title"
+      .refine((value) => Object.values(value).some((field) => Boolean(field)), {
+        message: "selector requires at least one field"
       })
   }),
   z.object({
@@ -78,10 +96,17 @@ const taskMutationSchema = z.discriminatedUnion("action", [
         id: z.string().trim().optional(),
         date: z.string().trim().optional(),
         title: z.string().trim().optional(),
+        time: z.string().trim().optional(),
+        description: z.string().trim().optional(),
+        recurrence: z.string().trim().optional(),
+        location: z.string().trim().optional(),
+        tag: z.string().trim().optional(),
+        notePath: z.string().trim().optional(),
+        completedAt: z.string().trim().optional(),
         status: taskStatusSchema.optional()
       })
-      .refine((value) => Boolean(value.id || value.date || value.title), {
-        message: "selector requires id, date, or title"
+      .refine((value) => Object.values(value).some((field) => Boolean(field)), {
+        message: "selector requires at least one field"
       })
   })
 ]);
@@ -92,6 +117,13 @@ type Selector = {
   id?: string;
   date?: string;
   title?: string;
+  time?: string;
+  description?: string;
+  recurrence?: string;
+  location?: string;
+  tag?: string;
+  notePath?: string;
+  completedAt?: string;
   status?: TaskStatus;
 };
 
@@ -200,6 +232,27 @@ function matchesSelector(task: Task, selector: Selector): boolean {
   if (selector.title && task.title.toLowerCase() !== selector.title.toLowerCase()) {
     return false;
   }
+  if (selector.time && (task.time ?? "") !== selector.time) {
+    return false;
+  }
+  if (selector.description && (task.description ?? "").toLowerCase() !== selector.description.toLowerCase()) {
+    return false;
+  }
+  if (selector.recurrence && (task.recurrence ?? "").toLowerCase() !== selector.recurrence.toLowerCase()) {
+    return false;
+  }
+  if (selector.location && (task.location ?? "").toLowerCase() !== selector.location.toLowerCase()) {
+    return false;
+  }
+  if (selector.tag && (task.tag ?? "").toLowerCase() !== selector.tag.toLowerCase()) {
+    return false;
+  }
+  if (selector.notePath && (task.notePath ?? "") !== selector.notePath) {
+    return false;
+  }
+  if (selector.completedAt && (task.completedAt ?? "") !== selector.completedAt) {
+    return false;
+  }
 
   if (selector.status && task.status !== selector.status) {
     return false;
@@ -235,58 +288,65 @@ function trimOptionalValue(value: string | undefined): string | undefined {
 
 function withOptionalFields(baseTask: Task, source: Record<string, unknown>): Task {
   const nextTask = { ...baseTask };
-  const optionalStringKeys = ["time", "description", "recurrence", "location", "tag", "notePath"] as const;
+  const optionalStringKeys = ["time", "description", "recurrence", "location", "tag", "notePath", "completedAt"] as const;
 
   for (const key of optionalStringKeys) {
     const value = source[key];
-    if (typeof value === "string") {
-      const trimmed = trimOptionalValue(value);
-      if (trimmed) {
-        switch (key) {
-          case "time":
-            nextTask.time = trimmed;
-            break;
-          case "description":
-            nextTask.description = trimmed;
-            break;
-          case "recurrence":
-            nextTask.recurrence = trimmed;
-            break;
-          case "location":
-            nextTask.location = trimmed;
-            break;
-          case "tag":
-            nextTask.tag = trimmed;
-            break;
-          case "notePath":
-            nextTask.notePath = trimmed;
-            break;
-          default:
-            break;
-        }
-      } else {
-        switch (key) {
-          case "time":
-            delete nextTask.time;
-            break;
-          case "description":
-            delete nextTask.description;
-            break;
-          case "recurrence":
-            delete nextTask.recurrence;
-            break;
-          case "location":
-            delete nextTask.location;
-            break;
-          case "tag":
-            delete nextTask.tag;
-            break;
-          case "notePath":
-            delete nextTask.notePath;
-            break;
-          default:
-            break;
-        }
+    if (typeof value !== "string" && value !== null) {
+      continue;
+    }
+    const trimmed = typeof value === "string" ? trimOptionalValue(value) : undefined;
+    if (trimmed) {
+      switch (key) {
+        case "time":
+          nextTask.time = trimmed;
+          break;
+        case "description":
+          nextTask.description = trimmed;
+          break;
+        case "recurrence":
+          nextTask.recurrence = trimmed;
+          break;
+        case "location":
+          nextTask.location = trimmed;
+          break;
+        case "tag":
+          nextTask.tag = trimmed;
+          break;
+        case "notePath":
+          nextTask.notePath = trimmed;
+          break;
+        case "completedAt":
+          nextTask.completedAt = trimmed;
+          break;
+        default:
+          break;
+      }
+    } else {
+      switch (key) {
+        case "time":
+          delete nextTask.time;
+          break;
+        case "description":
+          delete nextTask.description;
+          break;
+        case "recurrence":
+          delete nextTask.recurrence;
+          break;
+        case "location":
+          delete nextTask.location;
+          break;
+        case "tag":
+          delete nextTask.tag;
+          break;
+        case "notePath":
+          delete nextTask.notePath;
+          break;
+        case "completedAt":
+          delete nextTask.completedAt;
+          break;
+        default:
+          break;
       }
     }
   }
@@ -295,7 +355,7 @@ function withOptionalFields(baseTask: Task, source: Record<string, unknown>): Ta
 }
 
 function buildCreateTask(request: Extract<TaskMutationRequest, { action: "create_task" }>, parsedTasks: ParsedTaskLine[]): Task {
-  const id = `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const id = trimOptionalValue(request.task.id ?? undefined) ?? `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const status = request.task.status ?? "pending";
   const order = request.task.order ?? getMaxOrderForDate(parsedTasks, request.task.date) + 1;
 
@@ -307,7 +367,11 @@ function buildCreateTask(request: Extract<TaskMutationRequest, { action: "create
     order
   };
 
-  return withOptionalFields(task, request.task);
+  const createdTask = withOptionalFields(task, request.task);
+  if (createdTask.status === "completed" && !createdTask.completedAt) {
+    createdTask.completedAt = nowIso();
+  }
+  return createdTask;
 }
 
 function applyPatch(existingTask: Task, patch: Extract<TaskMutationRequest, { action: "update_task" }>["patch"]): Task {
@@ -326,7 +390,14 @@ function applyPatch(existingTask: Task, patch: Extract<TaskMutationRequest, { ac
     nextTask.order = patch.order;
   }
 
-  return withOptionalFields(nextTask, patch);
+  const patchedTask = withOptionalFields(nextTask, patch);
+  if (patchedTask.status === "completed" && !patchedTask.completedAt) {
+    patchedTask.completedAt = nowIso();
+  }
+  if (patchedTask.status !== "completed") {
+    delete patchedTask.completedAt;
+  }
+  return patchedTask;
 }
 
 function serializeLines(lines: string[]): string {

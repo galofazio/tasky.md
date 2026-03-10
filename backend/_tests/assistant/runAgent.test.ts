@@ -92,7 +92,8 @@ describe("runAgent", () => {
     );
     expect(result).toEqual({
       reply: "You have 1 task on 2026-03-11.",
-      resolvedDates: mocks.runtimeContext.resolvedDates
+      resolvedDates: mocks.runtimeContext.resolvedDates,
+      didMutateTasks: false
     });
   });
 

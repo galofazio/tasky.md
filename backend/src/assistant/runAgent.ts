@@ -67,6 +67,7 @@ async function generateRepairReply(
 export type RunAgentResult = {
   reply: string;
   resolvedDates: ResolvedDateReference[];
+  didMutateTasks: boolean;
 };
 
 export async function runAgent(message: string): Promise<RunAgentResult> {
@@ -77,6 +78,7 @@ export async function runAgent(message: string): Promise<RunAgentResult> {
   const runtimeContext = buildRuntimeTemporalContext(message);
   const runtimeInstruction = buildRuntimeContextInstruction(runtimeContext);
   const scheduleEvidence = await queryDeterministicScheduleEvidence(message, runtimeContext);
+  let didMutateTasks = false;
 
   if (scheduleEvidence) {
     const scheduleConversation: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
@@ -98,29 +100,32 @@ export async function runAgent(message: string): Promise<RunAgentResult> {
     if (isLeakedToolReply(rawReply, reply)) {
       const repairedReply = await generateRepairReply(openAiClient, modelName, scheduleConversation);
       if (repairedReply) {
-        return { reply: repairedReply, resolvedDates: runtimeContext.resolvedDates };
+        return { reply: repairedReply, resolvedDates: runtimeContext.resolvedDates, didMutateTasks };
       }
       return {
         reply: buildFallbackScheduleAnswer(scheduleEvidence),
-        resolvedDates: runtimeContext.resolvedDates
+        resolvedDates: runtimeContext.resolvedDates,
+        didMutateTasks
       };
     }
 
     if (!reply) {
       return {
         reply: buildFallbackScheduleAnswer(scheduleEvidence),
-        resolvedDates: runtimeContext.resolvedDates
+        resolvedDates: runtimeContext.resolvedDates,
+        didMutateTasks
       };
     }
 
     if (scheduleEvidence.matchedTasks.length && /\b(no tasks|no matching tasks|nothing scheduled|nothing found)\b/i.test(reply)) {
       return {
         reply: buildFallbackScheduleAnswer(scheduleEvidence),
-        resolvedDates: runtimeContext.resolvedDates
+        resolvedDates: runtimeContext.resolvedDates,
+        didMutateTasks
       };
     }
 
-    return { reply, resolvedDates: runtimeContext.resolvedDates };
+    return { reply, resolvedDates: runtimeContext.resolvedDates, didMutateTasks };
   }
 
   const conversation: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
@@ -156,11 +161,11 @@ export async function runAgent(message: string): Promise<RunAgentResult> {
       if (isLeakedToolReply(rawReply, reply)) {
         const repairedReply = await generateRepairReply(openAiClient, modelName, conversation);
         if (repairedReply) {
-          return { reply: repairedReply, resolvedDates: runtimeContext.resolvedDates };
+          return { reply: repairedReply, resolvedDates: runtimeContext.resolvedDates, didMutateTasks };
         }
       }
       if (reply) {
-        return { reply, resolvedDates: runtimeContext.resolvedDates };
+        return { reply, resolvedDates: runtimeContext.resolvedDates, didMutateTasks };
       }
       break;
     }
@@ -172,6 +177,9 @@ export async function runAgent(message: string): Promise<RunAgentResult> {
 
       try {
         const result = await executeAssistantToolCall(toolCall.function.name, toolCall.function.arguments);
+        if (toolCall.function.name === "mutate_tasks") {
+          didMutateTasks = true;
+        }
         conversation.push({
           role: "tool",
           tool_call_id: toolCall.id,
@@ -205,7 +213,7 @@ export async function runAgent(message: string): Promise<RunAgentResult> {
     });
     const fallbackReply = extractAssistantReply(fallbackCompletion.choices[0]?.message?.content ?? "");
     if (fallbackReply) {
-      return { reply: fallbackReply, resolvedDates: runtimeContext.resolvedDates };
+      return { reply: fallbackReply, resolvedDates: runtimeContext.resolvedDates, didMutateTasks };
     }
   } catch {
     // Fall through to static fallback.
@@ -213,6 +221,7 @@ export async function runAgent(message: string): Promise<RunAgentResult> {
 
   return {
     reply: "I couldn't complete all steps. Please retry with a shorter request or split it into two messages.",
-    resolvedDates: runtimeContext.resolvedDates
+    resolvedDates: runtimeContext.resolvedDates,
+    didMutateTasks
   };
 }

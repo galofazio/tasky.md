@@ -1,12 +1,10 @@
 import OpenAI from "openai";
 import {
-  getFallbackModelPrefixes,
   getAssistantMaxSteps,
   getAssistantMaxTokens,
   getAssistantTemperature,
-  getLmStudioApiKey,
-  getLmStudioBaseUrl,
-  getLmStudioModelName
+  getOpenAiApiKey,
+  getOpenAiModelName
 } from "./modelConfig.js";
 import { buildRuntimeContextInstruction, buildRuntimeTemporalContext, type ResolvedDateReference } from "./runtimeContext.js";
 import {
@@ -21,63 +19,93 @@ function extractAssistantReply(content: string | null): string {
   return (content ?? "").trim();
 }
 
+function sanitizeAssistantReply(reply: string): string {
+  return reply
+    .replace(/\[TOOL_CALLS\][\s\S]*?(?=\n[A-Z][^\n]*:|\n\n|$)/g, "")
+    .replace(/\[ARGS\]\{[\s\S]*?\}(?=\n|$)/g, "")
+    .replace(/^\s*\[TOOL_CALLS\].*$/gim, "")
+    .replace(/^\s*\[ARGS\].*$/gim, "")
+    .trim();
+}
+
+function isLeakedToolReply(rawReply: string, sanitizedReply: string): boolean {
+  if (/\[TOOL_CALLS\]|\[ARGS\]/i.test(rawReply)) {
+    return true;
+  }
+
+  return !sanitizedReply;
+}
+
+async function generateRepairReply(
+  client: OpenAI,
+  modelName: string,
+  conversation: OpenAI.Chat.Completions.ChatCompletionMessageParam[]
+): Promise<string | null> {
+  try {
+    const completion = await client.chat.completions.create({
+      model: modelName,
+      temperature: getAssistantTemperature(),
+      max_tokens: getAssistantMaxTokens(),
+      tool_choice: "none",
+      messages: [
+        ...conversation,
+        {
+          role: "system",
+          content:
+            "Rewrite the final answer for the user. Do not include any tool syntax, JSON, or internal traces. Be brief and direct."
+        }
+      ]
+    });
+    const repairedRaw = extractAssistantReply(completion.choices[0]?.message?.content ?? "");
+    const repairedSanitized = sanitizeAssistantReply(repairedRaw);
+    return repairedSanitized || null;
+  } catch {
+    return null;
+  }
+}
+
 export type RunAgentResult = {
   reply: string;
   resolvedDates: ResolvedDateReference[];
 };
 
-async function resolveModelName(client: OpenAI): Promise<string> {
-  const configuredModel = getLmStudioModelName();
-
-  try {
-    const listedModels = await client.models.list();
-    const availableModelIds = listedModels.data.map((model) => model.id).filter((id): id is string => typeof id === "string");
-
-    if (availableModelIds.includes(configuredModel)) {
-      return configuredModel;
-    }
-
-    for (const prefix of getFallbackModelPrefixes()) {
-      const matchingModel = availableModelIds.find((id) => id.toLowerCase().startsWith(prefix.toLowerCase()));
-      if (matchingModel) {
-        return matchingModel;
-      }
-    }
-
-    if (availableModelIds.length) {
-      return availableModelIds[0];
-    }
-  } catch {
-    // If LM Studio model listing fails, fall back to configured model id.
-  }
-
-  return configuredModel;
-}
-
 export async function runAgent(message: string): Promise<RunAgentResult> {
-  const lmStudioClient = new OpenAI({
-    baseURL: getLmStudioBaseUrl(),
-    apiKey: getLmStudioApiKey()
+  const openAiClient = new OpenAI({
+    apiKey: getOpenAiApiKey()
   });
-  const resolvedModelName = await resolveModelName(lmStudioClient);
+  const modelName = getOpenAiModelName();
   const runtimeContext = buildRuntimeTemporalContext(message);
   const runtimeInstruction = buildRuntimeContextInstruction(runtimeContext);
   const scheduleEvidence = await queryDeterministicScheduleEvidence(message, runtimeContext);
 
   if (scheduleEvidence) {
-    const completion = await lmStudioClient.chat.completions.create({
-      model: resolvedModelName,
+    const scheduleConversation: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
+      { role: "system", content: assistantSystemPrompt },
+      { role: "system", content: runtimeInstruction },
+      { role: "system", content: buildScheduleEvidenceInstruction(scheduleEvidence) },
+      { role: "user", content: message }
+    ];
+
+    const completion = await openAiClient.chat.completions.create({
+      model: modelName,
       temperature: getAssistantTemperature(),
       max_tokens: getAssistantMaxTokens(),
-      messages: [
-        { role: "system", content: assistantSystemPrompt },
-        { role: "system", content: runtimeInstruction },
-        { role: "system", content: buildScheduleEvidenceInstruction(scheduleEvidence) },
-        { role: "user", content: message }
-      ]
+      messages: scheduleConversation
     });
 
-    const reply = extractAssistantReply(completion.choices[0]?.message?.content ?? "");
+    const rawReply = extractAssistantReply(completion.choices[0]?.message?.content ?? "");
+    const reply = sanitizeAssistantReply(rawReply);
+    if (isLeakedToolReply(rawReply, reply)) {
+      const repairedReply = await generateRepairReply(openAiClient, modelName, scheduleConversation);
+      if (repairedReply) {
+        return { reply: repairedReply, resolvedDates: runtimeContext.resolvedDates };
+      }
+      return {
+        reply: buildFallbackScheduleAnswer(scheduleEvidence),
+        resolvedDates: runtimeContext.resolvedDates
+      };
+    }
+
     if (!reply) {
       return {
         reply: buildFallbackScheduleAnswer(scheduleEvidence),
@@ -102,8 +130,8 @@ export async function runAgent(message: string): Promise<RunAgentResult> {
   ];
 
   for (let step = 0; step < getAssistantMaxSteps(); step += 1) {
-    const completion = await lmStudioClient.chat.completions.create({
-      model: resolvedModelName,
+    const completion = await openAiClient.chat.completions.create({
+      model: modelName,
       temperature: getAssistantTemperature(),
       max_tokens: getAssistantMaxTokens(),
       tool_choice: "auto",
@@ -113,7 +141,7 @@ export async function runAgent(message: string): Promise<RunAgentResult> {
 
     const assistantMessage = completion.choices[0]?.message;
     if (!assistantMessage) {
-      throw new Error("LM Studio returned an empty response");
+      throw new Error("OpenAI returned an empty response");
     }
 
     conversation.push({
@@ -123,7 +151,14 @@ export async function runAgent(message: string): Promise<RunAgentResult> {
     });
 
     if (!assistantMessage.tool_calls?.length) {
-      const reply = extractAssistantReply(assistantMessage.content);
+      const rawReply = extractAssistantReply(assistantMessage.content);
+      const reply = sanitizeAssistantReply(rawReply);
+      if (isLeakedToolReply(rawReply, reply)) {
+        const repairedReply = await generateRepairReply(openAiClient, modelName, conversation);
+        if (repairedReply) {
+          return { reply: repairedReply, resolvedDates: runtimeContext.resolvedDates };
+        }
+      }
       if (reply) {
         return { reply, resolvedDates: runtimeContext.resolvedDates };
       }
@@ -153,8 +188,31 @@ export async function runAgent(message: string): Promise<RunAgentResult> {
     }
   }
 
+  try {
+    const fallbackCompletion = await openAiClient.chat.completions.create({
+      model: modelName,
+      temperature: getAssistantTemperature(),
+      max_tokens: getAssistantMaxTokens(),
+      tool_choice: "none",
+      messages: [
+        ...conversation,
+        {
+          role: "system",
+          content:
+            "The tool loop ended before completion. Give the best concise final answer from available evidence only. If something is missing, state exactly what is missing in one sentence."
+        }
+      ]
+    });
+    const fallbackReply = extractAssistantReply(fallbackCompletion.choices[0]?.message?.content ?? "");
+    if (fallbackReply) {
+      return { reply: fallbackReply, resolvedDates: runtimeContext.resolvedDates };
+    }
+  } catch {
+    // Fall through to static fallback.
+  }
+
   return {
-    reply: "I couldn't finish the request within the step limit. Please try a more specific instruction.",
+    reply: "I couldn't complete all steps. Please retry with a shorter request or split it into two messages.",
     resolvedDates: runtimeContext.resolvedDates
   };
 }

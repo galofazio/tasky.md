@@ -3,11 +3,11 @@ import { buildRuntimeTemporalContext } from "../../src/assistant/runtimeContext.
 
 describe("runtime temporal context", () => {
   afterEach(() => {
-    delete process.env.ASSISTANT_TIMEZONE;
+    delete process.env.USER_TIMEZONE;
   });
 
   it("resolves weekday and relative day references", () => {
-    process.env.ASSISTANT_TIMEZONE = "America/Argentina/Buenos_Aires";
+    process.env.USER_TIMEZONE = "America/Argentina/Buenos_Aires";
     const now = new Date("2026-03-09T12:00:00.000Z");
     const context = buildRuntimeTemporalContext("What do I have on Wednesday and tomorrow?", now);
 
@@ -24,7 +24,7 @@ describe("runtime temporal context", () => {
   });
 
   it("resolves next week to monday-sunday range", () => {
-    process.env.ASSISTANT_TIMEZONE = "America/Argentina/Buenos_Aires";
+    process.env.USER_TIMEZONE = "America/Argentina/Buenos_Aires";
     const now = new Date("2026-03-09T12:00:00.000Z");
     const context = buildRuntimeTemporalContext("Summarize next week", now);
 

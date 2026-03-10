@@ -8,13 +8,13 @@ import { buildRuntimeTemporalContext } from "../../src/assistant/runtimeContext.
 describe("deterministic schedule lookup", () => {
   afterEach(() => {
     delete process.env.VAULT_ROOT;
-    delete process.env.ASSISTANT_TIMEZONE;
+    delete process.env.USER_TIMEZONE;
   });
 
   it("returns tasks for resolved Wednesday (2026-03-11)", async () => {
     const temporaryVaultPath = await mkdtemp(path.join(os.tmpdir(), "tasky-schedule-"));
     process.env.VAULT_ROOT = temporaryVaultPath;
-    process.env.ASSISTANT_TIMEZONE = "America/Argentina/Buenos_Aires";
+    process.env.USER_TIMEZONE = "America/Argentina/Buenos_Aires";
 
     await writeFile(
       path.join(temporaryVaultPath, "tasks.md"),

@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../src/assistant/runAgent.js", () => ({
   runAgent: vi.fn()
@@ -10,7 +10,16 @@ import { assistantRouter } from "../../src/routes/assistant.routes.js";
 
 describe("assistant routes", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-03-09T12:00:00.000Z"));
+  });
+
+  beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("returns assistant reply on POST /chat", async () => {
@@ -21,7 +30,11 @@ describe("assistant routes", () => {
     await whenCallingRouteHandler(givenHandler, givenContext);
 
     thenRunAgentWasCalledWith("Summarize my week");
-    thenResponseJsonWasCalledWith(givenContext.response.json, { reply: "Assistant reply", resolvedDates: [] });
+    thenResponseJsonWasCalledWith(givenContext.response.json, {
+      reply: "Assistant reply",
+      resolvedDates: [],
+      durationMs: 0
+    });
   });
 });
 

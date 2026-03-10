@@ -39,6 +39,14 @@ describe("taskParser", () => {
     expect(whenTaskLineIsParsed?.status).toBe("completed");
   });
 
+  it("maps tags field alias into tag", () => {
+    const givenTaskLine = "- [ ] date=2026-03-11 | title=Read docs | tags=Work, Learning | id=task_alias_1";
+
+    const whenTaskLineIsParsed = whenParsingTaskLine(givenTaskLine);
+
+    expect(whenTaskLineIsParsed?.tag).toBe("Work, Learning");
+  });
+
   it("returns null for an invalid line", () => {
     const givenTaskLine = givenInvalidTaskLine();
 

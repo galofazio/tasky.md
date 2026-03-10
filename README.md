@@ -26,40 +26,36 @@ The backend runs on `http://localhost:3001`.
 
 By default it reads `../vault/settings.md`. You can override that by setting `TASKY_SETTINGS_FILE`.
 
-### Local Assistant (LM Studio)
+### Assistant (OpenAI API)
 
-1. Start LM Studio's local server with an OpenAI-compatible endpoint.
-2. Load your model and ensure the base URL is `http://localhost:1234/v1`.
-3. Configure backend environment variables:
+Configure backend environment variables:
 
 ```bash
 PORT=3001
 VAULT_ROOT=/absolute/path/to/your/vault
-LM_STUDIO_BASE_URL=http://localhost:1234/v1
-LM_STUDIO_MODEL=ministral-3-14b-instruct-2512
-LM_STUDIO_API_KEY=lm-studio
-ASSISTANT_TIMEZONE=America/Argentina/Buenos_Aires
+OPENAI_API_KEY=your_openai_api_key
+OPENAI_MODEL=gpt-4o-mini
+USER_TIMEZONE=America/Argentina/Buenos_Aires
 ASSISTANT_MAX_STEPS=8
-ASSISTANT_TEMPERATURE=0.1
-ASSISTANT_MAX_TOKENS=700
+ASSISTANT_TEMPERATURE=0
+ASSISTANT_MAX_TOKENS=320
 ```
 
 Notes:
 - `VAULT_ROOT` is the vault scope used by assistant filesystem tools.
-- `LM_STUDIO_MODEL` is configurable at runtime; default is `ministral-3-14b-instruct-2512` for faster local execution.
-- If your LM Studio model id differs, set `LM_STUDIO_MODEL` to the exact loaded id without code changes.
-- If the configured model id is unavailable, backend now auto-selects a compatible local model from LM Studio's `/models` list.
-- `ASSISTANT_TIMEZONE` controls temporal phrase resolution. Default is `America/Argentina/Buenos_Aires`.
-- If `LM_STUDIO_API_KEY` is not set, backend defaults to `lm-studio`.
+- `OPENAI_API_KEY` is required and must stay in the backend only.
+- `OPENAI_MODEL` defaults to `gpt-4o-mini`.
+- `USER_TIMEZONE` controls temporal phrase resolution. Default is `America/Argentina/Buenos_Aires`.
+- Schedule/date lookup remains deterministic and local: the backend resolves dates and filters vault tasks before asking the model for the final natural-language response.
 
 Assistant endpoint:
 - `POST /api/assistant/chat` with `{ "message": "..." }`
-- Response: `{ "reply": "...", "resolvedDates": [...] }`
+- Response: `{ "reply": "...", "resolvedDates": [...], "durationMs": number }`
 - `resolvedDates` includes explicit date mappings used by the assistant (for example `wednesday -> 2026-03-11`).
 
 Temporal behavior:
 - Relative phrases are resolved before retrieval (`today`, `tomorrow`, `Wednesday`, `next week`, `this weekend`).
-- The assistant then searches vault files using resolved ISO date terms (for example `date=2026-03-11`) and answers from file evidence.
+- The backend then searches/parses vault files locally using resolved ISO date terms (for example `date=2026-03-11`) and sends only relevant evidence to the model.
 - Schedule answers should include resolved absolute date(s). If ambiguous, the assistant should say so explicitly.
 
 Example prompts:

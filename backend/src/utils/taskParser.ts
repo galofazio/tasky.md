@@ -37,7 +37,8 @@ function parseEntriesFromTaskBody(body: string): Map<string, string> {
       continue;
     }
 
-    const key = segment.slice(0, separatorIndex).trim();
+    const rawKey = segment.slice(0, separatorIndex).trim();
+    const key = rawKey === "tags" ? "tag" : rawKey;
     const value = segment.slice(separatorIndex + 1).trim();
     if (!value) {
       continue;

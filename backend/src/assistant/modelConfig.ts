@@ -1,9 +1,8 @@
-const DEFAULT_BASE_URL = "http://localhost:1234/v1";
-const DEFAULT_API_KEY = "lm-studio";
-const DEFAULT_MODEL = "ministral-3-14b-instruct-2512";
+const DEFAULT_MODEL = "gpt-4o-mini";
 const DEFAULT_MAX_STEPS = 8;
-const DEFAULT_TEMPERATURE = 0.1;
-const DEFAULT_MAX_TOKENS = 700;
+const DEFAULT_TEMPERATURE = 0;
+const DEFAULT_MAX_TOKENS = 320;
+const DEFAULT_USER_TIMEZONE = "America/Argentina/Buenos_Aires";
 
 function parseOptionalNumber(value: string | undefined): number | undefined {
   if (!value) {
@@ -14,20 +13,16 @@ function parseOptionalNumber(value: string | undefined): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-export function getLmStudioBaseUrl(): string {
-  return process.env.LM_STUDIO_BASE_URL?.trim() || DEFAULT_BASE_URL;
+export function getOpenAiApiKey(): string {
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error("OPENAI_API_KEY is required");
+  }
+  return apiKey;
 }
 
-export function getLmStudioApiKey(): string {
-  return process.env.LM_STUDIO_API_KEY?.trim() || DEFAULT_API_KEY;
-}
-
-export function getLmStudioModelName(): string {
-  return process.env.LM_STUDIO_MODEL?.trim() || DEFAULT_MODEL;
-}
-
-export function getFallbackModelPrefixes(): string[] {
-  return ["ministral-3-14b-instruct", "ministral", "qwen/qwen3-coder-30b", "qwen3-coder-30b"];
+export function getOpenAiModelName(): string {
+  return process.env.OPENAI_MODEL?.trim() || DEFAULT_MODEL;
 }
 
 export function getAssistantMaxSteps(): number {
@@ -55,5 +50,5 @@ export function getAssistantMaxTokens(): number {
 }
 
 export function getAssistantTimeZone(): string {
-  return process.env.ASSISTANT_TIMEZONE?.trim() || "America/Argentina/Buenos_Aires";
+  return process.env.USER_TIMEZONE?.trim() || DEFAULT_USER_TIMEZONE;
 }

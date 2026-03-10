@@ -8,6 +8,7 @@ type ChatMessage = {
   role: "user" | "assistant";
   content: string;
   resolvedDates?: AssistantChatResponse["resolvedDates"];
+  durationMs?: number;
 };
 
 const INITIAL_MESSAGES: ChatMessage[] = [
@@ -53,13 +54,26 @@ export function AssistantPanel() {
       const response = await api.chatWithAssistant(message);
       setMessages((current) => [
         ...current,
-        { role: "assistant", content: response.reply, resolvedDates: response.resolvedDates }
+        {
+          role: "assistant",
+          content: response.reply,
+          resolvedDates: response.resolvedDates,
+          durationMs: response.durationMs
+        }
       ]);
     } catch (caughtError) {
       setError(getErrorMessage(caughtError));
     } finally {
       setLoading(false);
     }
+  }
+
+  function formatDurationSeconds(durationMs?: number): string {
+    if (typeof durationMs !== "number") {
+      return "";
+    }
+
+    return ` (${(durationMs / 1000).toFixed(1)} s)`;
   }
 
   return (
@@ -76,8 +90,12 @@ export function AssistantPanel() {
                 {message.resolvedDates
                   .map((resolvedDate) =>
                     resolvedDate.endDate
-                      ? `${resolvedDate.label} -> ${resolvedDate.startDate} to ${resolvedDate.endDate}`
-                      : `${resolvedDate.label} -> ${resolvedDate.startDate}`
+                      ? `${resolvedDate.label} -> ${resolvedDate.startDate} to ${resolvedDate.endDate}${
+                          formatDurationSeconds(message.durationMs)
+                        }`
+                      : `${resolvedDate.label} -> ${resolvedDate.startDate}${
+                          formatDurationSeconds(message.durationMs)
+                        }`
                   )
                   .join(" | ")}
               </p>

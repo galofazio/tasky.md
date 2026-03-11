@@ -4,7 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../src/assistant/runAgent.js", () => ({
   runAgent: vi.fn()
 }));
+vi.mock("../../src/assistant/chatHistory.js", () => ({
+  loadChatHistory: vi.fn(),
+  loadExistingChatHistory: vi.fn(),
+  listChatSummaries: vi.fn(),
+  appendChatExchange: vi.fn()
+}));
 
+import { appendChatExchange, listChatSummaries, loadChatHistory, loadExistingChatHistory } from "../../src/assistant/chatHistory.js";
 import { runAgent } from "../../src/assistant/runAgent.js";
 import { assistantRouter } from "../../src/routes/assistant.routes.js";
 
@@ -23,29 +30,90 @@ describe("assistant routes", () => {
   });
 
   it("returns assistant reply on POST /chat", async () => {
+    vi.mocked(loadChatHistory).mockResolvedValue({
+      chatId: "chat_1",
+      title: "Summarize my week",
+      createdAt: "2026-03-09T12:00:00.000Z",
+      updatedAt: "2026-03-09T12:00:00.000Z",
+      entries: []
+    });
     vi.mocked(runAgent).mockResolvedValue({ reply: "Assistant reply", resolvedDates: [], didMutateTasks: false });
     const givenHandler = givenRouteHandler("/chat", "post");
     const givenContext = givenExpressContext({ body: { message: "Summarize my week" } });
 
     await whenCallingRouteHandler(givenHandler, givenContext);
 
-    thenRunAgentWasCalledWith("Summarize my week");
+    expect(loadChatHistory).toHaveBeenCalledWith(undefined, { seedMessage: "Summarize my week" });
+    thenRunAgentWasCalledWith({ message: "Summarize my week", chatHistory: [] });
+    expect(appendChatExchange).toHaveBeenCalledWith("chat_1", "Summarize my week", "Assistant reply");
     thenResponseJsonWasCalledWith(givenContext.response.json, {
+      chatId: "chat_1",
+      chatTitle: "Summarize my week",
       reply: "Assistant reply",
       resolvedDates: [],
       didMutateTasks: false,
       durationMs: 0
     });
   });
+
+  it("returns chat list on GET /chats", async () => {
+    vi.mocked(listChatSummaries).mockResolvedValue([
+      {
+        chatId: "chat_1",
+        title: "Weekly review",
+        createdAt: "2026-03-09T12:00:00.000Z",
+        updatedAt: "2026-03-09T12:00:00.000Z",
+        messageCount: 4
+      }
+    ]);
+    const givenHandler = givenRouteHandler("/chats", "get");
+    const givenContext = givenExpressContext();
+
+    await whenCallingRouteHandler(givenHandler, givenContext);
+
+    thenResponseJsonWasCalledWith(givenContext.response.json, {
+      chats: [
+        {
+          chatId: "chat_1",
+          title: "Weekly review",
+          createdAt: "2026-03-09T12:00:00.000Z",
+          updatedAt: "2026-03-09T12:00:00.000Z",
+          messageCount: 4
+        }
+      ]
+    });
+  });
+
+  it("returns one chat history on GET /chats/:chatId", async () => {
+    vi.mocked(loadExistingChatHistory).mockResolvedValue({
+      chatId: "chat_1",
+      title: "Weekly review",
+      createdAt: "2026-03-09T12:00:00.000Z",
+      updatedAt: "2026-03-09T12:00:00.000Z",
+      entries: [{ role: "user", content: "hello", timestamp: "2026-03-09T12:00:00.000Z" }]
+    });
+    const givenHandler = givenRouteHandler("/chats/:chatId", "get");
+    const givenContext = givenExpressContext({ params: { chatId: "chat_1" } });
+
+    await whenCallingRouteHandler(givenHandler, givenContext);
+
+    thenResponseJsonWasCalledWith(givenContext.response.json, {
+      chatId: "chat_1",
+      chatTitle: "Weekly review",
+      createdAt: "2026-03-09T12:00:00.000Z",
+      updatedAt: "2026-03-09T12:00:00.000Z",
+      messages: [{ role: "user", content: "hello", timestamp: "2026-03-09T12:00:00.000Z" }]
+    });
+  });
 });
 
-function givenRouteHandler(path: string, method: "post"): RequestHandler {
+function givenRouteHandler(path: string, method: "post" | "get"): RequestHandler {
   const layer = assistantRouter.stack.find((stackLayer) => stackLayer.route?.path === path && stackLayer.route?.methods?.[method]);
   return layer?.route?.stack?.[0]?.handle;
 }
 
-function givenExpressContext(overrides?: { body?: unknown }) {
-  const request = { body: overrides?.body } as unknown as Parameters<RequestHandler>[0];
+function givenExpressContext(overrides?: { body?: unknown; params?: unknown }) {
+  const request = { body: overrides?.body, params: overrides?.params } as unknown as Parameters<RequestHandler>[0];
   const response = {
     json: vi.fn()
   } as unknown as Parameters<RequestHandler>[1];
@@ -61,8 +129,8 @@ async function whenCallingRouteHandler(
   await handler(context.request, context.response, context.next);
 }
 
-function thenRunAgentWasCalledWith(message: string): void {
-  expect(runAgent).toHaveBeenCalledWith(message);
+function thenRunAgentWasCalledWith(input: unknown): void {
+  expect(runAgent).toHaveBeenCalledWith(input);
 }
 
 function thenResponseJsonWasCalledWith(jsonSpy: ReturnType<typeof vi.fn>, payload: unknown): void {

@@ -49,10 +49,14 @@ Notes:
 - Schedule/date lookup remains deterministic and local: the backend resolves dates and filters vault tasks before asking the model for the final natural-language response.
 - Generic file edits use hash-checked safe writes (`read_file` -> `fileHash` -> `write_file.expectedHash`) with `.bak` backups and destructive-overwrite protection.
 - Task mutations (`create/update/delete/complete`) do not use raw file rewrites. They go through a deterministic validated backend pipeline (`mutate_tasks`) to prevent accidental unrelated task loss.
+- Assistant chat history is persisted in `VAULT_ROOT/assistant/<chatId>.md` and reused as conversation context for that chat before wider vault retrieval.
+  - New chats use descriptive file names generated from the first user message (for example `20260311-plan-week-a1b2c3d4.md`).
 
 Assistant endpoint:
-- `POST /api/assistant/chat` with `{ "message": "..." }`
-- Response: `{ "reply": "...", "resolvedDates": [...], "durationMs": number }`
+- `POST /api/assistant/chat` with `{ "message": "...", "chatId": "optional_existing_chat_id" }`
+- Response: `{ "chatId": "...", "chatTitle": "...", "reply": "...", "resolvedDates": [...], "durationMs": number }`
+- `GET /api/assistant/chats` returns chat summaries for history sidebar.
+- `GET /api/assistant/chats/:chatId` returns full message history for a selected chat.
 - `resolvedDates` includes explicit date mappings used by the assistant (for example `wednesday -> 2026-03-11`).
 
 Temporal behavior:

@@ -1,4 +1,6 @@
 import type {
+  AssistantChatHistoryResponse,
+  AssistantChatSummary,
   AssistantChatResponse,
   AllTasksResponse,
   DayTasksResponse,
@@ -67,9 +69,11 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(settings)
     }),
-  chatWithAssistant: (message: string) =>
+  chatWithAssistant: (message: string, chatId?: string) =>
     request<AssistantChatResponse>("/assistant/chat", {
       method: "POST",
-      body: JSON.stringify({ message })
-    })
+      body: JSON.stringify({ message, chatId })
+    }),
+  getAssistantChats: () => request<{ chats: AssistantChatSummary[] }>("/assistant/chats"),
+  getAssistantChatHistory: (chatId: string) => request<AssistantChatHistoryResponse>(`/assistant/chats/${chatId}`)
 };

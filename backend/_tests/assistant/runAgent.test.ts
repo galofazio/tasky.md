@@ -82,7 +82,7 @@ describe("runAgent", () => {
   });
 
   it("uses OPENAI_API_KEY and default model gpt-4o-mini", async () => {
-    const result = await runAgent("What do I have on Wednesday?");
+    const result = await runAgent({ message: "What do I have on Wednesday?", chatHistory: [] });
 
     expect(mocks.openAiCtor).toHaveBeenCalledWith({ apiKey: "test-openai-key" });
     expect(mocks.chatCreate).toHaveBeenCalledWith(
@@ -100,7 +100,7 @@ describe("runAgent", () => {
   it("uses OPENAI_MODEL override when provided", async () => {
     process.env.OPENAI_MODEL = "gpt-4.1-mini";
 
-    await runAgent("What do I have on Wednesday?");
+    await runAgent({ message: "What do I have on Wednesday?", chatHistory: [] });
 
     expect(mocks.chatCreate).toHaveBeenCalledWith(
       expect.objectContaining({

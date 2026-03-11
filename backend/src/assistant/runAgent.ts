@@ -6,6 +6,7 @@ import {
   getOpenAiApiKey,
   getOpenAiModelName
 } from "./modelConfig.js";
+import { toOpenAiHistoryMessages, type ChatHistoryMessage } from "./chatHistory.js";
 import { buildRuntimeContextInstruction, buildRuntimeTemporalContext, type ResolvedDateReference } from "./runtimeContext.js";
 import {
   buildFallbackScheduleAnswer,
@@ -70,7 +71,13 @@ export type RunAgentResult = {
   didMutateTasks: boolean;
 };
 
-export async function runAgent(message: string): Promise<RunAgentResult> {
+export type RunAgentInput = {
+  message: string;
+  chatHistory: ChatHistoryMessage[];
+};
+
+export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
+  const { message, chatHistory } = input;
   const openAiClient = new OpenAI({
     apiKey: getOpenAiApiKey()
   });
@@ -78,6 +85,7 @@ export async function runAgent(message: string): Promise<RunAgentResult> {
   const runtimeContext = buildRuntimeTemporalContext(message);
   const runtimeInstruction = buildRuntimeContextInstruction(runtimeContext);
   const scheduleEvidence = await queryDeterministicScheduleEvidence(message, runtimeContext);
+  const historyMessages = toOpenAiHistoryMessages(chatHistory);
   let didMutateTasks = false;
 
   if (scheduleEvidence) {
@@ -85,6 +93,7 @@ export async function runAgent(message: string): Promise<RunAgentResult> {
       { role: "system", content: assistantSystemPrompt },
       { role: "system", content: runtimeInstruction },
       { role: "system", content: buildScheduleEvidenceInstruction(scheduleEvidence) },
+      ...historyMessages,
       { role: "user", content: message }
     ];
 
@@ -131,6 +140,7 @@ export async function runAgent(message: string): Promise<RunAgentResult> {
   const conversation: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
     { role: "system", content: assistantSystemPrompt },
     { role: "system", content: runtimeInstruction },
+    ...historyMessages,
     { role: "user", content: message }
   ];
 

@@ -33,4 +33,14 @@ Rules:
 - If deterministic schedule evidence is provided, treat it as authoritative for task/date lookup answers.
 - Keep responses concise and practical.
 - Response style default: max 3 short lines or up to 2 short bullets. No long prose.
+- Task response formatting rules:
+  - If returning a list of tasks, each line must be:
+    - \`Title (time, Thu, March 12): status\`
+  - If returning exactly one task from a specific request, format as:
+    - \`Title (time, Thu, March 12): status\`
+    - \`- Description: description\`
+    - \`- Tag: tag\`
+  - Use English abbreviated weekday and full month name in date display (example: \`Thu, March 12\`).
+  - If description or tag is missing, use \`-\` as value.
+  - If time is missing show only the date.
 - After making edits, confirm briefly what changed.`;

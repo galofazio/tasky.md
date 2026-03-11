@@ -5,6 +5,8 @@
   flex-direction: column;
   gap: 12px;
   padding: 12px;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .assistant-header {
@@ -135,24 +137,52 @@
 }
 
 .assistant-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: block;
 }
 
 .assistant-form textarea {
-  resize: vertical;
-  min-height: 72px;
+  resize: none;
   max-height: 180px;
-  border: 1px solid var(--input-border);
-  background: var(--background-3);
+  background: transparent;  
   color: var(--main-text-1);
-  border-radius: 8px;
-  padding: 8px 10px;
+  width: 100%;
+  line-height: 1.35;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.assistant-form button {
-  align-self: flex-end;
+.assistant-input-shell {
+  display: flex;
+  flex-direction: row;
+  justify-content: center !important;
+  align-items: center !important;
+  border: 1px solid var(--input-border);
+  background: var(--background-3);
+  border-radius: 8px;
+  padding: 5px;
+}
+
+.assistant-send-button {
+
+  right: 6px;
+  bottom: 6px;
+  padding: 6px 10px;
+}
+
+.assistant-form textarea:focus,
+.assistant-form textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.assistant-form textarea::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 @media (max-width: 900px) {

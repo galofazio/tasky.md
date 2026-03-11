@@ -481,7 +481,9 @@ export default function App() {
               onSubmitInlineCreate={(date, title) => void handleCreateInlineTask(date, title)}
             />
           ) : null}
-          {activeView === "assistant" ? <AssistantPanel onTasksMutated={refreshAfterAssistantTaskMutation} /> : null}
+          <section style={{ display: activeView === "assistant" ? "block" : "none", height: "100%", minHeight: 0, flex: 1 }}>
+            <AssistantPanel onTasksMutated={refreshAfterAssistantTaskMutation} />
+          </section>
         </section>
       </main>
 

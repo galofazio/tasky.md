@@ -17,7 +17,6 @@ const INITIAL_MESSAGES: ChatMessage[] = [
     content: "Ask me anything about your vault. I can inspect files, answer questions, and apply minimal edits."
   }
 ];
-const CHAT_ID_STORAGE_KEY = "tasky.assistant.chatId";
 
 type AssistantPanelProps = {
   onTasksMutated?: () => Promise<void> | void;
@@ -43,7 +42,7 @@ function formatChatTimestamp(iso: string): string {
 export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [draft, setDraft] = useState("");
-  const [chatId, setChatId] = useState<string | undefined>(() => sessionStorage.getItem(CHAT_ID_STORAGE_KEY) ?? undefined);
+  const [chatId, setChatId] = useState<string | undefined>(undefined);
   const [chatTitle, setChatTitle] = useState("New chat");
   const [chats, setChats] = useState<AssistantChatSummary[]>([]);
   const [loading, setLoading] = useState(false);
@@ -51,6 +50,7 @@ export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [error, setError] = useState("");
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     if (!messagesContainerRef.current) {
@@ -64,6 +64,16 @@ export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
     void loadChats();
   }, []);
 
+  useEffect(() => {
+    if (!composerRef.current) {
+      return;
+    }
+
+    composerRef.current.style.height = "auto";
+    const nextHeight = Math.min(composerRef.current.scrollHeight, 180);
+    composerRef.current.style.height = `${Math.max(nextHeight, 26)}px`;
+  }, [draft]);
+
   async function loadChats(preferredChatId?: string) {
     setLoadingChats(true);
     try {
@@ -71,14 +81,13 @@ export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
       setChats(response.chats);
 
       const storedChatId = preferredChatId ?? chatId;
-      const selectedChat = storedChatId
-        ? response.chats.find((chat) => chat.chatId === storedChatId)
-        : response.chats[0];
+      const selectedChat = storedChatId ? response.chats.find((chat) => chat.chatId === storedChatId) : undefined;
 
       if (selectedChat && selectedChat.chatId !== chatId) {
         await selectChat(selectedChat.chatId, selectedChat.title);
       } else if (!selectedChat && !chatId) {
         setChatTitle("New chat");
+        setMessages(INITIAL_MESSAGES);
       }
     } catch (caughtError) {
       setError(getErrorMessage(caughtError));
@@ -98,7 +107,6 @@ export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
       const response = await api.getAssistantChatHistory(nextChatId);
       setChatId(response.chatId);
       setChatTitle(response.chatTitle || knownTitle || "Chat");
-      sessionStorage.setItem(CHAT_ID_STORAGE_KEY, response.chatId);
       setMessages(
         response.messages.length
           ? response.messages.map((message) => ({ role: message.role, content: message.content }))
@@ -116,11 +124,9 @@ export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
     setChatTitle("New chat");
     setMessages(INITIAL_MESSAGES);
     setError("");
-    sessionStorage.removeItem(CHAT_ID_STORAGE_KEY);
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submitDraftMessage() {
     const message = draft.trim();
 
     if (!message || loading || loadingHistory) {
@@ -136,7 +142,6 @@ export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
       const response = await api.chatWithAssistant(message, chatId);
       if (response.chatId !== chatId) {
         setChatId(response.chatId);
-        sessionStorage.setItem(CHAT_ID_STORAGE_KEY, response.chatId);
       }
       setChatTitle(response.chatTitle || chatTitle);
       setMessages((current) => [
@@ -158,6 +163,11 @@ export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await submitDraftMessage();
   }
 
   function formatDurationSeconds(durationMs?: number): string {
@@ -225,16 +235,25 @@ export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
           {error ? <div className="assistant-error">{error}</div> : null}
 
           <form className="assistant-form" onSubmit={(event) => void handleSubmit(event)}>
-            <textarea
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder="Ask about your notes or request an edit..."
-              rows={3}
-              disabled={loading || loadingHistory}
-            />
-            <button className="primary-button" type="submit" disabled={loading || loadingHistory || !draft.trim()}>
-              Send
-            </button>
+            <div className="assistant-input-shell">
+              <textarea
+                ref={composerRef}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    void submitDraftMessage();
+                  }
+                }}
+                placeholder="Ask about your notes or request an edit..."
+                rows={1}
+                disabled={loading || loadingHistory}
+              />
+              <button className="primary-button assistant-send-button" type="submit" disabled={loading || loadingHistory || !draft.trim()}>
+                Send
+              </button>
+            </div>
           </form>
         </div>
       </div>

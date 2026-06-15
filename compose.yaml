@@ -1,0 +1,41 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      PORT: 3001
+      TASKY_SETTINGS_FILE: /app/config/settings.md
+      TASKY_VAULT_PATH: /app/vault
+      VAULT_ROOT: /app/vault
+      LM_STUDIO_BASE_URL: ${LM_STUDIO_BASE_URL:-http://host.docker.internal:1234/v1}
+      LM_STUDIO_MODEL: ${LM_STUDIO_MODEL:-qwen3-coder-30b}
+      LM_STUDIO_API_KEY: ${LM_STUDIO_API_KEY:-lm-studio}
+      USER_TIMEZONE: ${USER_TIMEZONE:-America/Argentina/Buenos_Aires}
+      ASSISTANT_MAX_STEPS: ${ASSISTANT_MAX_STEPS:-8}
+      ASSISTANT_TEMPERATURE: ${ASSISTANT_TEMPERATURE:-0}
+      ASSISTANT_MAX_TOKENS: ${ASSISTANT_MAX_TOKENS:-320}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./vault:/app/vault
+      - tasky_config:/app/config
+    ports:
+      - "3001:3001"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3001/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  frontend:
+    build:
+      context: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+
+volumes:
+  tasky_config:

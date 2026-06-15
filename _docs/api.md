@@ -1,0 +1,95 @@
+# API
+
+## Base URLs
+
+Local development:
+
+```text
+http://localhost:3001
+```
+
+Docker Compose exposes the same backend URL.
+
+## Swagger
+
+- Interactive UI: `http://localhost:3001/api-docs`
+- OpenAPI JSON: `http://localhost:3001/api-docs.json`
+
+The source specification is `backend/src/shared/docs/openapi.ts`. Update it whenever a public endpoint or payload changes.
+
+## Error Shape
+
+Errors use a consistent JSON object:
+
+```json
+{
+  "error": "Invalid date"
+}
+```
+
+Validation errors return `400`. Missing tasks or chats return `404`. Unexpected internal failures are currently mapped through the same centralized handler to preserve existing behavior.
+
+## Task Endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/tasks` | Pending and completed tasks |
+| GET | `/api/tasks/week` | Overdue tasks and next seven dates |
+| GET | `/api/tasks/overdue` | Overdue pending tasks |
+| GET | `/api/tasks/day?date=YYYY-MM-DD` | Tasks for one date |
+| GET | `/api/tasks/month?year=2026&month=6` | Pending tasks for one month |
+| POST | `/api/tasks` | Create a pending task |
+| PUT | `/api/tasks/:id` | Update a pending task |
+| DELETE | `/api/tasks/:id` | Permanently remove a pending task |
+| POST | `/api/tasks/:id/complete` | Move a task to completed storage |
+| POST | `/api/tasks/:id/reopen` | Move a completed task back to pending |
+
+Task input:
+
+```json
+{
+  "date": "2026-06-15",
+  "title": "Review documentation",
+  "status": "pending",
+  "time": "10:00",
+  "description": "Check API examples",
+  "recurrence": "weekly(1,MO)",
+  "location": "Home",
+  "tag": "Work",
+  "notePath": "Areas/Work/Tasky.md"
+}
+```
+
+Supported states are `pending`, `inprogress`, and `completed`. These names are retained for compatibility.
+
+## Settings Endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/settings` | Read vault, theme, and tags |
+| PUT | `/api/settings` | Update settings and propagate positional tag renames |
+
+When `TASKY_VAULT_PATH` is set, the runtime vault path overrides the path stored in settings. Docker uses this behavior.
+
+## Assistant Endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/assistant/chat` | Send a message and persist the exchange |
+| GET | `/api/assistant/chats` | List chat summaries |
+| GET | `/api/assistant/chats/:chatId` | Read one chat history |
+
+Example request:
+
+```json
+{
+  "message": "What do I have next Tuesday?",
+  "chatId": "optional-existing-chat-id"
+}
+```
+
+The response includes the resolved absolute dates, model reply, mutation flag, and duration.
+
+## Health
+
+`GET /health` returns backend readiness and the active settings file path.

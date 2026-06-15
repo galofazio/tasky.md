@@ -1,0 +1,12 @@
+import { z } from "zod";
+
+export const settingsSchema = z.object({
+  vaultPath: z.string().min(1),
+  colorMode: z.enum(["light", "dark"]),
+  tags: z.array(
+    z.object({
+      title: z.string().min(1),
+      hex: z.string().regex(/^#(?:[0-9a-fA-F]{3}){1,2}$/)
+    })
+  )
+});

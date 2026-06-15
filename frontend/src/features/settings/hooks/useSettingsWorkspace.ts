@@ -1,0 +1,55 @@
+import { useCallback, useEffect, useState } from "react";
+import { settingsApi } from "../api/settingsApi";
+import type { Settings } from "../types/settings.types";
+
+const initialSettings: Settings = {
+  vaultPath: "",
+  colorMode: "light",
+  tags: []
+};
+
+export function useSettingsWorkspace() {
+  const [settings, setSettings] = useState<Settings>(initialSettings);
+  const [showSettings, setShowSettings] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const refreshSettings = useCallback(async () => {
+    setSettings(await settingsApi.getSettings());
+  }, []);
+
+  useEffect(() => {
+    void refreshSettings()
+      .catch((caughtError: unknown) => {
+        setError(caughtError instanceof Error ? caughtError.message : "Request failed");
+      })
+      .finally(() => setLoading(false));
+  }, [refreshSettings]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.colorMode;
+  }, [settings.colorMode]);
+
+  async function handleSaveSettings(nextSettings: Settings): Promise<void> {
+    await settingsApi.updateSettings(nextSettings);
+    setShowSettings(false);
+    await refreshSettings();
+  }
+
+  function getTagColor(tagTitle?: string): string | undefined {
+    const normalizedTagTitle = tagTitle?.trim().toLowerCase();
+    return normalizedTagTitle
+      ? settings.tags.find((tag) => tag.title.trim().toLowerCase() === normalizedTagTitle)?.hex
+      : undefined;
+  }
+
+  return {
+    settings,
+    showSettings,
+    setShowSettings,
+    loading,
+    error,
+    handleSaveSettings,
+    getTagColor
+  };
+}

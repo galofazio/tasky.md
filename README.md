@@ -1,76 +1,62 @@
-# Tasky v1
+# Tasky
 
-Local-first task manager with a React frontend and a Node.js + TypeScript backend. Tasks are stored as plain Markdown lines inside an Obsidian-style vault.
+Tasky is a local-first task manager implemented as a TypeScript modular monolith. It stores tasks as readable Markdown in a user-controlled vault and combines a React interface, an Express REST API, and an optional local AI assistant powered by LM Studio.
 
-## Structure
+## Features
 
-- `frontend/`: React + TypeScript UI
-- `backend/`: Express + TypeScript API and all business logic
-- `vault/`: sample local vault with `tasks.md`, `completedTasks.md`, and `settings.md`
+- Create, edit, order, complete, reopen, and delete tasks.
+- Week, overdue, and calendar views.
+- Recurring tasks and configurable tags.
+- Plain-text Markdown persistence with `.bak` backups before overwrites.
+- Vault assistant with persisted chat history and generic filesystem tools.
+- OpenAPI specification and interactive Swagger UI.
 
-## Requirements
+## Stack
+
+- Frontend: React 19, TypeScript, Vite.
+- Backend: Node.js 20, Express, TypeScript, Zod.
+- Assistant: official `openai` package with LM Studio's OpenAI-compatible API.
+- Persistence: Markdown files in a local vault.
+- Testing: Vitest and Supertest.
+- Runtime: Docker Compose, Nginx, Node.js.
+
+## Quick Start With Docker
+
+Requirements:
+
+- Docker Desktop or Docker Engine with Compose.
+- LM Studio only if the assistant will be used.
+
+```bash
+docker compose up --build
+```
+
+Open:
+
+- Application: [http://localhost:5173](http://localhost:5173)
+- Swagger UI: [http://localhost:3001/api-docs](http://localhost:3001/api-docs)
+- Health check: [http://localhost:3001/health](http://localhost:3001/health)
+
+The local `vault/` directory is mounted into the backend container. See [Docker documentation](_docs/docker.md) for LM Studio and volume details.
+
+## Local Development
+
+Requirements:
 
 - Node.js 20+
+- npm
+- LM Studio listening on `http://localhost:1234/v1` for assistant requests
 
-## Setup
-
-### Backend
+Backend:
 
 ```bash
 cd backend
 npm install
+Copy-Item .env.example .env
 npm run dev
 ```
 
-The backend runs on `http://localhost:3001`.
-
-By default it reads `../vault/settings.md`. You can override that by setting `TASKY_SETTINGS_FILE`.
-
-### Assistant (OpenAI API)
-
-Configure backend environment variables:
-
-```bash
-PORT=3001
-VAULT_ROOT=/absolute/path/to/your/vault
-OPENAI_API_KEY=your_openai_api_key
-OPENAI_MODEL=gpt-4o-mini
-USER_TIMEZONE=America/Argentina/Buenos_Aires
-ASSISTANT_MAX_STEPS=8
-ASSISTANT_TEMPERATURE=0
-ASSISTANT_MAX_TOKENS=320
-```
-
-Notes:
-- `VAULT_ROOT` is the vault scope used by assistant filesystem tools.
-- `OPENAI_API_KEY` is required and must stay in the backend only.
-- `OPENAI_MODEL` defaults to `gpt-4o-mini`.
-- `USER_TIMEZONE` controls temporal phrase resolution. Default is `America/Argentina/Buenos_Aires`.
-- Schedule/date lookup remains deterministic and local: the backend resolves dates and filters vault tasks before asking the model for the final natural-language response.
-- Generic file edits use hash-checked safe writes (`read_file` -> `fileHash` -> `write_file.expectedHash`) with `.bak` backups and destructive-overwrite protection.
-- Task mutations (`create/update/delete/complete`) do not use raw file rewrites. They go through a deterministic validated backend pipeline (`mutate_tasks`) to prevent accidental unrelated task loss.
-- Assistant chat history is persisted in `VAULT_ROOT/assistant/<chatId>.md` and reused as conversation context for that chat before wider vault retrieval.
-  - New chats use descriptive file names generated from the first user message (for example `20260311-plan-week-a1b2c3d4.md`).
-
-Assistant endpoint:
-- `POST /api/assistant/chat` with `{ "message": "...", "chatId": "optional_existing_chat_id" }`
-- Response: `{ "chatId": "...", "chatTitle": "...", "reply": "...", "resolvedDates": [...], "durationMs": number }`
-- `GET /api/assistant/chats` returns chat summaries for history sidebar.
-- `GET /api/assistant/chats/:chatId` returns full message history for a selected chat.
-- `resolvedDates` includes explicit date mappings used by the assistant (for example `wednesday -> 2026-03-11`).
-
-Temporal behavior:
-- Relative phrases are resolved before retrieval (`today`, `tomorrow`, `Wednesday`, `next week`, `this weekend`).
-- The backend then searches/parses vault files locally using resolved ISO date terms (for example `date=2026-03-11`) and sends only relevant evidence to the model.
-- Schedule answers should include resolved absolute date(s). If ambiguous, the assistant should say so explicitly.
-
-Example prompts:
-- `What do I have on Wednesday?`
-- `What tasks do I have tomorrow?`
-- `Find my tasks file and add a task for Friday at 18:00 called Jiu-jitsu.`
-- `Summarize what I have due this week from my vault files.`
-
-### Frontend
+Frontend, in another terminal:
 
 ```bash
 cd frontend
@@ -78,32 +64,40 @@ npm install
 npm run dev
 ```
 
-The frontend runs on `http://localhost:5173` and calls the backend at `http://localhost:3001/api`.
+The frontend runs at `http://localhost:5173` and proxies API requests to `http://localhost:3001`.
 
-## Markdown format
+## Tests And Builds
 
-Pending tasks in `tasks.md`:
-
-```md
-- [ ] date=2026-03-06 | title=Pay rent | time=10:00 | description=Transfer via bank app | recurrence=monthly | location=Home | tag=finance | notePath=Areas/Finance/Rent.md | id=task_001
+```bash
+cd backend
+npm test
+npm run build
 ```
 
-Completed tasks in `completedTasks.md`:
-
-```md
-- [x] date=2026-03-06 | title=Pay rent | time=10:00 | description=Transfer via bank app | recurrence=monthly | location=Home | tag=finance | notePath=Areas/Finance/Rent.md | id=task_001 | completedAt=2026-03-06T10:32:00
+```bash
+cd frontend
+npm run build
 ```
 
-## API
+## Documentation
 
-- `GET /api/tasks`
-- `GET /api/tasks/week`
-- `GET /api/tasks/month?year=2026&month=3`
-- `POST /api/tasks`
-- `PUT /api/tasks/:id`
-- `DELETE /api/tasks/:id`
-- `POST /api/tasks/:id/complete`
-- `POST /api/tasks/:id/reopen`
-- `GET /api/settings`
-- `PUT /api/settings`
-- `POST /api/assistant/chat`
+- [Architecture](_docs/architecture.md)
+- [API and Swagger](_docs/api.md)
+- [Docker workflow](_docs/docker.md)
+- [Development guide](_docs/development.md)
+- [Vault data format](_docs/vault-format.md)
+- [Assistant design](_docs/assistant.md)
+
+## Repository Layout
+
+```text
+backend/       Express modular monolith: tasks, settings, assistant, shared
+frontend/      React features: tasks, settings, assistant, shared
+vault/         Example and default Markdown vault
+_docs/         Technical documentation
+compose.yaml   Full application runtime
+```
+
+Backend modules expose limited public APIs from `backend/src/modules/*/index.ts`. Frontend features are composed from `frontend/src/features/*`. See [Architecture](_docs/architecture.md) for dependency rules and extension guidance.
+
+Tasky intentionally treats the vault as the source of truth. Existing task formatting and business behavior must be preserved when extending the project.

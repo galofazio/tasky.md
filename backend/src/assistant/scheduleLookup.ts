@@ -204,3 +204,42 @@ export function buildFallbackScheduleAnswer(evidence: DeterministicScheduleEvide
 
   return [`For ${resolvedLabel}, I found:`, ...lines].join("\n");
 }
+
+function formatTaskDisplayDate(dateIso: string): string {
+  const date = new Date(`${dateIso}T00:00:00.000Z`);
+  return new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC"
+  }).format(date);
+}
+
+function formatTaskLine(task: ParsedTaskEvidence): string {
+  return `${task.title} (${formatTaskDisplayDate(task.date)}): ${task.status}`;
+}
+
+function formatResolvedDateLabel(reference: ResolvedDateReference): string {
+  if (reference.endDate) {
+    return `${reference.label} (${reference.startDate} to ${reference.endDate})`;
+  }
+  return `${reference.label} (${reference.startDate})`;
+}
+
+export function buildStandardizedScheduleAnswer(evidence: DeterministicScheduleEvidence): string {
+  if (!evidence.matchedTasks.length) {
+    const resolvedLabel = evidence.resolvedDates.map(formatResolvedDateLabel).join(", ");
+    return `No tasks found for ${resolvedLabel}.`;
+  }
+
+  if (evidence.matchedTasks.length === 1) {
+    const task = evidence.matchedTasks[0];
+    return [
+      formatTaskLine(task),
+      `- Description: ${task.description?.trim() || "-"}`,
+      `- Tag: ${task.tag?.trim() || "-"}`
+    ].join("\n");
+  }
+
+  return evidence.matchedTasks.map((task) => `- ${formatTaskLine(task)}`).join("\n");
+}

@@ -10,6 +10,7 @@ import { toOpenAiHistoryMessages, type ChatHistoryMessage } from "./chatHistory.
 import { buildRuntimeContextInstruction, buildRuntimeTemporalContext, type ResolvedDateReference } from "./runtimeContext.js";
 import {
   buildFallbackScheduleAnswer,
+  buildStandardizedScheduleAnswer,
   buildScheduleEvidenceInstruction,
   queryDeterministicScheduleEvidence
 } from "./scheduleLookup.js";
@@ -128,13 +129,21 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
 
     if (scheduleEvidence.matchedTasks.length && /\b(no tasks|no matching tasks|nothing scheduled|nothing found)\b/i.test(reply)) {
       return {
-        reply: buildFallbackScheduleAnswer(scheduleEvidence),
+        reply: buildStandardizedScheduleAnswer(scheduleEvidence),
         resolvedDates: runtimeContext.resolvedDates,
         didMutateTasks
       };
     }
 
-    return { reply, resolvedDates: runtimeContext.resolvedDates, didMutateTasks };
+    if (scheduleEvidence.matchedTasks.length) {
+      return {
+        reply: buildStandardizedScheduleAnswer(scheduleEvidence),
+        resolvedDates: runtimeContext.resolvedDates,
+        didMutateTasks
+      };
+    }
+
+    return { reply: buildStandardizedScheduleAnswer(scheduleEvidence), resolvedDates: runtimeContext.resolvedDates, didMutateTasks };
   }
 
   const conversation: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [

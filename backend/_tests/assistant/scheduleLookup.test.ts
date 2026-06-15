@@ -2,7 +2,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { queryDeterministicScheduleEvidence } from "../../src/assistant/scheduleLookup.js";
+import { buildStandardizedScheduleAnswer, queryDeterministicScheduleEvidence } from "../../src/assistant/scheduleLookup.js";
 import { buildRuntimeTemporalContext } from "../../src/assistant/runtimeContext.js";
 
 describe("deterministic schedule lookup", () => {
@@ -39,5 +39,53 @@ describe("deterministic schedule lookup", () => {
       sourcePath: "tasks.md",
       sourceLine: 3
     });
+  });
+});
+
+describe("standardized schedule formatting", () => {
+  it("formats single-task answers with description/tag lines", () => {
+    const reply = buildStandardizedScheduleAnswer({
+      resolvedDates: [{ phrase: "friday", label: "friday", startDate: "2026-03-13", ambiguous: false }],
+      searchedFiles: ["tasks.md"],
+      matchedTasks: [
+        {
+          id: "task_1",
+          date: "2026-03-13",
+          title: "Mark all done",
+          status: "pending",
+          sourcePath: "tasks.md",
+          sourceLine: 1
+        }
+      ]
+    });
+
+    expect(reply).toBe("Mark all done (Fri, March 13): pending\n- Description: -\n- Tag: -");
+  });
+
+  it("formats multi-task answers as list lines", () => {
+    const reply = buildStandardizedScheduleAnswer({
+      resolvedDates: [{ phrase: "friday", label: "friday", startDate: "2026-03-13", ambiguous: false }],
+      searchedFiles: ["tasks.md"],
+      matchedTasks: [
+        {
+          id: "task_1",
+          date: "2026-03-13",
+          title: "A",
+          status: "pending",
+          sourcePath: "tasks.md",
+          sourceLine: 1
+        },
+        {
+          id: "task_2",
+          date: "2026-03-14",
+          title: "B",
+          status: "completed",
+          sourcePath: "tasks.md",
+          sourceLine: 2
+        }
+      ]
+    });
+
+    expect(reply).toBe("- A (Fri, March 13): pending\n- B (Sat, March 14): completed");
   });
 });

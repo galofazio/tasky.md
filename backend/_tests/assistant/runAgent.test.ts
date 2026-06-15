@@ -55,7 +55,10 @@ vi.mock("../../src/assistant/runtimeContext.js", () => ({
 vi.mock("../../src/assistant/scheduleLookup.js", () => ({
   queryDeterministicScheduleEvidence: vi.fn(async () => mocks.scheduleEvidence),
   buildScheduleEvidenceInstruction: vi.fn(() => "Deterministic schedule evidence stub"),
-  buildFallbackScheduleAnswer: vi.fn(() => "Fallback schedule answer")
+  buildFallbackScheduleAnswer: vi.fn(() => "Fallback schedule answer"),
+  buildStandardizedScheduleAnswer: vi.fn(
+    () => "Go to the market (Wed, March 11): pending\n- Description: -\n- Tag: -"
+  )
 }));
 
 import { runAgent } from "../../src/assistant/runAgent.js";
@@ -91,7 +94,7 @@ describe("runAgent", () => {
       })
     );
     expect(result).toEqual({
-      reply: "You have 1 task on 2026-03-11.",
+      reply: "Go to the market (Wed, March 11): pending\n- Description: -\n- Tag: -",
       resolvedDates: mocks.runtimeContext.resolvedDates,
       didMutateTasks: false
     });

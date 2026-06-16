@@ -11,31 +11,22 @@ import {
   reopenTask,
   updateTask
 } from "./task.service.js";
-
-const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+import { dayQuerySchema, monthQuerySchema } from "./task.schema.js";
+import { BadRequestError } from "../../shared/http/httpError.js";
 
 function parseDateQuery(request: Request): string {
-  const date = String(request.query.date ?? "");
-  if (!datePattern.test(date)) {
-    throw new Error("Invalid date");
-  }
-  return date;
+  return dayQuerySchema.parse(request.query).date;
 }
 
 function parseMonthQuery(request: Request): { year: number; month: number } {
-  const year = Number(request.query.year);
-  const month = Number(request.query.month);
-  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
-    throw new Error("Invalid year or month");
-  }
-  return { year, month };
+  return monthQuerySchema.parse(request.query);
 }
 
 function parseTaskId(request: Request): string {
   const rawId = request.params.id;
   const id = Array.isArray(rawId) ? rawId[0] : rawId;
   if (!id) {
-    throw new Error("Invalid task id");
+    throw new BadRequestError("Invalid task id");
   }
   return id;
 }

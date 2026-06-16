@@ -5,4 +5,4 @@
 - [ ] date=2026-03-11 | status=pending | order=4 | title=Go to the market | time=00:00 | location=Supermarket | tag=Errands | id=task_1772832017411_ol4kk1
 - [ ] date=2026-03-12 | status=pending | order=1 | title=Read all the news in the world | tag=Work | id=task_1773184745611_dpts8c
 - [ ] date=2026-03-13 | status=pending | order=1 | title=Mark all done | id=task_1773186243817_wge8c1
-- [ ] date=2026-06-17 | status=pending | order=1 | title=Pay rent | time=02:00 | recurrence=daily(1) | id=task_1781554047965_47j45n
+- [ ] date=2026-06-16 | status=pending | order=1 | title=Pay rent | time=02:00 | recurrence=daily(1) | id=task_1781554047965_47j45n

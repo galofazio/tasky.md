@@ -17,7 +17,7 @@ function buildNext7Dates(today = new Date()): string[] {
   });
 }
 
-export function useTaskData(currentYear: number, currentMonth: number, monthDates: string[]) {
+export function useTaskData(currentYear: number, currentMonth: number) {
   const [weekPendingByDate, setWeekPendingByDate] = useState<Record<string, Task[]>>({});
   const [weekCompletedByDate, setWeekCompletedByDate] = useState<Record<string, Task[]>>({});
   const [overdueTasks, setOverdueTasks] = useState<Task[]>([]);
@@ -68,24 +68,15 @@ export function useTaskData(currentYear: number, currentMonth: number, monthDate
     await Promise.all([refreshOverdue(), refreshWeekDates(weekDates)]);
   }, [refreshOverdue, refreshWeekDates, weekDates]);
 
-  const refreshMonthDates = useCallback(async (dates: string[]) => {
-    if (!dates.length) {
-      return;
-    }
-
-    const responses = await Promise.all(Array.from(new Set(dates)).map((date) => tasksApi.getTasksForDate(date)));
-    setMonthPendingByDate((current) => {
-      const next = { ...current };
-      for (const response of responses) {
-        next[response.date] = response.pending;
-      }
-      return next;
-    });
-  }, []);
-
   const refreshMonth = useCallback(async () => {
-    await refreshMonthDates(monthDates);
-  }, [monthDates, refreshMonthDates]);
+    const response = await tasksApi.getMonthTasks(currentYear, currentMonth);
+    setMonthPendingByDate(
+      response.tasks.reduce<Record<string, Task[]>>((tasksByDate, task) => {
+        (tasksByDate[task.date] ??= []).push(task);
+        return tasksByDate;
+      }, {})
+    );
+  }, [currentMonth, currentYear]);
 
   const isDateInVisibleWeek = useCallback((date: string) => weekDates.includes(date), [weekDates]);
   const isDateInCurrentMonth = useCallback(
@@ -105,10 +96,10 @@ export function useTaskData(currentYear: number, currentMonth: number, monthDate
       await refreshOverdue();
 
       if (affectedDates.some(isDateInCurrentMonth)) {
-        await refreshMonthDates(affectedDates.filter(isDateInCurrentMonth));
+        await refreshMonth();
       }
     },
-    [isDateInCurrentMonth, isDateInVisibleWeek, refreshMonthDates, refreshOverdue, refreshWeekDates]
+    [isDateInCurrentMonth, isDateInVisibleWeek, refreshMonth, refreshOverdue, refreshWeekDates]
   );
 
   const refreshAfterAssistantTaskMutation = useCallback(async () => {

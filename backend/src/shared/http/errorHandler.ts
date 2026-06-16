@@ -1,23 +1,32 @@
 import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
+import { HttpError } from "./httpError.js";
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof ZodError) {
     return error.issues.map((issue) => issue.message).join(", ");
   }
 
-  return error instanceof Error ? error.message : "Unexpected error";
+  if (error instanceof HttpError) {
+    return error.message;
+  }
+
+  return "Internal server error";
 }
 
-function resolveErrorStatusCode(error: unknown, message: string): number {
+function resolveErrorStatusCode(error: unknown): number {
   if (error instanceof ZodError) {
     return 400;
   }
 
-  return /not found/i.test(message) ? 404 : 400;
+  if (error instanceof HttpError) {
+    return error.statusCode;
+  }
+
+  return 500;
 }
 
 export const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
   const message = getErrorMessage(error);
-  response.status(resolveErrorStatusCode(error, message)).json({ error: message });
+  response.status(resolveErrorStatusCode(error)).json({ error: message });
 };

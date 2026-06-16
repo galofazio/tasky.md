@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { settingsApi } from "../api/settingsApi";
 import type { Settings } from "../types/settings.types";
+import type { Notify } from "../../../shared/ui/Toast/toast.types";
+import { feedbackMessages } from "../../../shared/feedback/messages";
 
 const initialSettings: Settings = {
   vaultPath: "",
@@ -8,7 +10,7 @@ const initialSettings: Settings = {
   tags: []
 };
 
-export function useSettingsWorkspace() {
+export function useSettingsWorkspace(notify: Notify) {
   const [settings, setSettings] = useState<Settings>(initialSettings);
   const [showSettings, setShowSettings] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -31,9 +33,14 @@ export function useSettingsWorkspace() {
   }, [settings.colorMode]);
 
   async function handleSaveSettings(nextSettings: Settings): Promise<void> {
-    await settingsApi.updateSettings(nextSettings);
-    setShowSettings(false);
-    await refreshSettings();
+    try {
+      await settingsApi.updateSettings(nextSettings);
+      setShowSettings(false);
+      await refreshSettings();
+      notify("success", feedbackMessages.settingsSaved);
+    } catch {
+      notify("error", feedbackMessages.requestFailed);
+    }
   }
 
   function getTagColor(tagTitle?: string): string | undefined {

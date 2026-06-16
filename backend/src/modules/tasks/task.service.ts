@@ -1,9 +1,12 @@
 import type { TaskTagDefinition } from "./task-tag-definition.type.js";
 import type { TaskInput } from "./task-input.type.js";
 import type { Task } from "./task.type.js";
+import type { TaskAuditEventInput } from "./task-audit.type.js";
+import { NotFoundError } from "../../shared/http/httpError.js";
 import { toLocalDateString } from "./dateUtil.js";
 import { calculateNextOccurrenceDate, parseRecurrenceString } from "./recurrenceUtil.js";
 import { taskInputSchema } from "./task.schema.js";
+import { appendTaskAuditEvents } from "./taskAudit.repository.js";
 import {
   readCompletedTasks,
   readPendingTasks,
@@ -110,13 +113,13 @@ function createPendingTaskFromInput(input: TaskInput): Task {
 
 function ensurePendingTaskIndex(index: number): void {
   if (index === -1) {
-    throw new Error("Pending task not found");
+    throw new NotFoundError("Pending task not found");
   }
 }
 
 function ensureCompletedTaskIndex(index: number): void {
   if (index === -1) {
-    throw new Error("Completed task not found");
+    throw new NotFoundError("Completed task not found");
   }
 }
 
@@ -278,8 +281,17 @@ export async function createTask(input: TaskInput): Promise<Task> {
 
   insertPendingTaskAtOrder(pendingTasks, task, task.date, 1);
   await writePendingTasks(pendingTasks.sort(comparePendingByDateAndOrder));
+  const createdTask = normalizeTask(task);
+  await appendTaskAuditEvents([
+    {
+      action: "created",
+      taskId: createdTask.id,
+      before: null,
+      after: createdTask
+    }
+  ]);
 
-  return normalizeTask(task);
+  return createdTask;
 }
 
 export async function updateTask(id: string, input: TaskInput): Promise<Task> {
@@ -302,8 +314,18 @@ export async function updateTask(id: string, input: TaskInput): Promise<Task> {
   }
 
   await writePendingTasks(pendingTasks.sort(comparePendingByDateAndOrder));
+  const normalizedCurrentTask = normalizeTask(currentTask);
+  const normalizedUpdatedTask = normalizeTask(updatedTask);
+  await appendTaskAuditEvents([
+    {
+      action: "updated",
+      taskId: id,
+      before: normalizedCurrentTask,
+      after: normalizedUpdatedTask
+    }
+  ]);
 
-  return normalizeTask(updatedTask);
+  return normalizedUpdatedTask;
 }
 
 export async function deleteTask(id: string): Promise<void> {
@@ -312,11 +334,19 @@ export async function deleteTask(id: string): Promise<void> {
   const nextPendingTasks = pendingTasks.filter((task) => task.id !== id);
 
   if (!taskToDelete) {
-    throw new Error("Pending task not found");
+    throw new NotFoundError("Pending task not found");
   }
 
   rebalancePendingOrdersForDate(nextPendingTasks, taskToDelete.date);
   await writePendingTasks(nextPendingTasks.sort(comparePendingByDateAndOrder));
+  await appendTaskAuditEvents([
+    {
+      action: "deleted",
+      taskId: taskToDelete.id,
+      before: normalizeTask(taskToDelete),
+      after: null
+    }
+  ]);
 }
 
 export async function completeTask(id: string): Promise<Task> {
@@ -339,8 +369,28 @@ export async function completeTask(id: string): Promise<Task> {
     writePendingTasks(pending.sort(comparePendingByDateAndOrder)),
     writeCompletedTasks(completed.sort(compareCompletedByTime))
   ]);
+  const normalizedCompletedTask = normalizeTask(completedTask);
+  const auditEvents: TaskAuditEventInput[] = [
+    {
+      action: "completed",
+      taskId: completedTask.id,
+      before: normalizeTask(taskToComplete),
+      after: normalizedCompletedTask,
+      details: nextRecurringTask ? { nextRecurringTaskId: nextRecurringTask.id } : undefined
+    }
+  ];
+  if (nextRecurringTask) {
+    auditEvents.push({
+      action: "created",
+      taskId: nextRecurringTask.id,
+      before: null,
+      after: normalizeTask(nextRecurringTask),
+      details: { recurringFromTaskId: taskToComplete.id }
+    });
+  }
+  await appendTaskAuditEvents(auditEvents);
 
-  return normalizeTask(completedTask);
+  return normalizedCompletedTask;
 }
 
 export async function reopenTask(id: string): Promise<Task> {
@@ -358,8 +408,17 @@ export async function reopenTask(id: string): Promise<Task> {
     writePendingTasks(pending.sort(comparePendingByDateAndOrder)),
     writeCompletedTasks(completed.sort(compareCompletedByTime))
   ]);
+  const normalizedReopenedTask = normalizeTask(reopenedTask);
+  await appendTaskAuditEvents([
+    {
+      action: "reopened",
+      taskId: reopenedTask.id,
+      before: normalizeTask(taskToReopen),
+      after: normalizedReopenedTask
+    }
+  ]);
 
-  return normalizeTask(reopenedTask);
+  return normalizedReopenedTask;
 }
 
 export async function propagateTaskTagRenames(
@@ -377,14 +436,28 @@ export async function propagateTaskTagRenames(
     readCompletedTasks(vaultPath)
   ]);
 
+  const renamedPending = pending.map((task) => renameTaskTag(task, tagRenames));
+  const renamedCompleted = completed.map((task) => renameTaskTag(task, tagRenames));
+
   await Promise.all([
-    writePendingTasks(
-      pending.map((task) => renameTaskTag(task, tagRenames)).sort(comparePendingByDateAndOrder),
-      vaultPath
-    ),
-    writeCompletedTasks(
-      completed.map((task) => renameTaskTag(task, tagRenames)).sort(compareCompletedByTime),
-      vaultPath
-    )
+    writePendingTasks(renamedPending.sort(comparePendingByDateAndOrder), vaultPath),
+    writeCompletedTasks(renamedCompleted.sort(compareCompletedByTime), vaultPath)
   ]);
+
+  const auditEvents = [...pending, ...completed].flatMap((task) => {
+    const renamedTask = renameTaskTag(task, tagRenames);
+    if (renamedTask === task) {
+      return [];
+    }
+    return [
+      {
+        action: "updated" as const,
+        taskId: task.id,
+        before: normalizeTask(task),
+        after: normalizeTask(renamedTask),
+        details: { reason: "tag_renamed" }
+      }
+    ];
+  });
+  await appendTaskAuditEvents(auditEvents, vaultPath);
 }

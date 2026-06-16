@@ -3,12 +3,15 @@ import { AssistantPanel } from "../features/assistant";
 import { SettingsModal, useSettingsWorkspace } from "../features/settings";
 import { CalendarView, Next7DaysView, TaskModal, useTaskWorkspace } from "../features/tasks";
 import { Header } from "../shared/ui/Header/Header";
+import { ToastViewport } from "../shared/ui/Toast/ToastViewport";
+import { useToasts } from "../shared/ui/Toast/useToasts";
 import "./App.css";
 
 export default function App() {
   const [activeView, setActiveView] = useState<"week" | "calendar" | "assistant">("week");
-  const tasks = useTaskWorkspace();
-  const settings = useSettingsWorkspace();
+  const toast = useToasts();
+  const tasks = useTaskWorkspace(toast.notify);
+  const settings = useSettingsWorkspace(toast.notify);
   const error = tasks.error || settings.error;
   const loading = tasks.loading || settings.loading;
 
@@ -83,6 +86,7 @@ export default function App() {
           onCancel={tasks.closeTaskModal}
           onSave={(task, updates, options) => void tasks.handleSaveFromTaskModal(task, updates, options)}
           onDelete={(task) => void tasks.handleDeleteTask(task)}
+          onValidationError={(message) => toast.notify("error", message)}
         />
       ) : null}
 
@@ -91,8 +95,10 @@ export default function App() {
           settings={settings.settings}
           onClose={() => settings.setShowSettings(false)}
           onSubmit={settings.handleSaveSettings}
+          onValidationError={(message) => toast.notify("error", message)}
         />
       ) : null}
+      <ToastViewport toasts={toast.toasts} onDismiss={toast.dismissToast} />
     </div>
   );
 }

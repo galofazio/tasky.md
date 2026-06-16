@@ -2,6 +2,9 @@ import type { Dispatch, SetStateAction } from "react";
 import { tasksApi } from "../api/tasksApi";
 import type { Task, TaskInput, TaskStatus } from "../types/task.types";
 import { calculateNextOccurrenceDate } from "../utils/recurrence";
+import { validateTaskInput } from "../utils/taskValidation";
+import { feedbackMessages } from "../../../shared/feedback/messages";
+import type { Notify } from "../../../shared/ui/Toast/toast.types";
 
 type UseTaskActionsOptions = {
   selectedTask: Task | null;
@@ -9,6 +12,7 @@ type UseTaskActionsOptions = {
   setInlineCreateDate: Dispatch<SetStateAction<string | null>>;
   closeTaskModal: () => void;
   refreshAfterTaskMutation: (previousDate: string, nextDate?: string) => Promise<void>;
+  notify: Notify;
 };
 
 export function useTaskActions({
@@ -16,48 +20,75 @@ export function useTaskActions({
   setSelectedTask,
   setInlineCreateDate,
   closeTaskModal,
-  refreshAfterTaskMutation
+  refreshAfterTaskMutation,
+  notify
 }: UseTaskActionsOptions) {
+  async function runTaskAction(action: () => Promise<void>, successMessage: string): Promise<boolean> {
+    try {
+      await action();
+      notify("success", successMessage);
+      return true;
+    } catch {
+      notify("error", feedbackMessages.requestFailed);
+      return false;
+    }
+  }
+
   async function handleCreateTask(payload: TaskInput): Promise<void> {
-    await tasksApi.createTask(payload);
-    setInlineCreateDate(null);
-    await refreshAfterTaskMutation(payload.date);
+    const validationError = validateTaskInput(payload);
+    if (validationError) {
+      notify("error", validationError);
+      return;
+    }
+    await runTaskAction(async () => {
+      await tasksApi.createTask(payload);
+      setInlineCreateDate(null);
+      await refreshAfterTaskMutation(payload.date);
+    }, feedbackMessages.taskCreated);
   }
 
   async function handleDeleteTask(task: Task): Promise<void> {
-    await tasksApi.deleteTask(task.id);
-    closeTaskModal();
-    await refreshAfterTaskMutation(task.date);
+    await runTaskAction(async () => {
+      await tasksApi.deleteTask(task.id);
+      closeTaskModal();
+      await refreshAfterTaskMutation(task.date);
+    }, feedbackMessages.taskDeleted);
   }
 
   async function handleCompleteTask(task: Task): Promise<void> {
     const nextRecurringDate = calculateNextOccurrenceDate(task.date, task.recurrence);
-    await tasksApi.completeTask(task.id);
-    closeTaskModal();
-    await refreshAfterTaskMutation(task.date, nextRecurringDate);
+    await runTaskAction(async () => {
+      await tasksApi.completeTask(task.id);
+      closeTaskModal();
+      await refreshAfterTaskMutation(task.date, nextRecurringDate);
+    }, feedbackMessages.taskCompleted);
   }
 
   async function handleReopenTask(task: Task): Promise<void> {
-    await tasksApi.reopenTask(task.id);
-    closeTaskModal();
-    await refreshAfterTaskMutation(task.date);
+    await runTaskAction(async () => {
+      await tasksApi.reopenTask(task.id);
+      closeTaskModal();
+      await refreshAfterTaskMutation(task.date);
+    }, feedbackMessages.taskReopened);
   }
 
   async function handleToggleTask(task: Task): Promise<void> {
     if (task.status === "pending") {
-      await tasksApi.updateTask(task.id, {
-        date: task.date,
-        title: task.title,
-        status: "inprogress",
-        order: task.order,
-        time: task.time,
-        description: task.description,
-        recurrence: task.recurrence,
-        location: task.location,
-        tag: task.tag,
-        notePath: task.notePath
-      });
-      await refreshAfterTaskMutation(task.date, task.date);
+      await runTaskAction(async () => {
+        await tasksApi.updateTask(task.id, {
+          date: task.date,
+          title: task.title,
+          status: "inprogress",
+          order: task.order,
+          time: task.time,
+          description: task.description,
+          recurrence: task.recurrence,
+          location: task.location,
+          tag: task.tag,
+          notePath: task.notePath
+        });
+        await refreshAfterTaskMutation(task.date, task.date);
+      }, feedbackMessages.taskUpdated);
       return;
     }
 
@@ -79,30 +110,34 @@ export function useTaskActions({
       return;
     }
 
-    await tasksApi.updateTask(task.id, {
-      date: targetDate,
-      title: task.title,
-      order: desiredOrder,
-      time: task.time,
-      description: task.description,
-      recurrence: task.recurrence,
-      location: task.location,
-      tag: task.tag,
-      notePath: task.notePath
-    });
-
-    if (selectedTask?.id === task.id) {
-      setSelectedTask((current) => (current ? { ...current, date: targetDate, order: desiredOrder } : current));
+    const validationError = validateTaskInput({ date: targetDate, title: task.title });
+    if (validationError) {
+      notify("error", validationError);
+      return;
     }
+    await runTaskAction(async () => {
+      await tasksApi.updateTask(task.id, {
+        date: targetDate,
+        title: task.title,
+        order: desiredOrder,
+        time: task.time,
+        description: task.description,
+        recurrence: task.recurrence,
+        location: task.location,
+        tag: task.tag,
+        notePath: task.notePath
+      });
 
-    await refreshAfterTaskMutation(task.date, targetDate);
+      if (selectedTask?.id === task.id) {
+        setSelectedTask((current) => (current ? { ...current, date: targetDate, order: desiredOrder } : current));
+      }
+
+      await refreshAfterTaskMutation(task.date, targetDate);
+    }, feedbackMessages.taskMoved);
   }
 
   async function handleCreateInlineTask(date: string, title: string): Promise<void> {
-    const trimmedTitle = title.trim();
-    if (trimmedTitle) {
-      await handleCreateTask({ date, title: trimmedTitle });
-    }
+    await handleCreateTask({ date, title: title.trim() });
   }
 
   async function handleSaveFromTaskModal(
@@ -136,8 +171,19 @@ export function useTaskActions({
       (task.recurrence ?? "") !== (nextRecurrence ?? "");
     const statusChanged = task.status !== updates.status;
     const desiredPendingStatus: TaskStatus = updates.status === "inprogress" ? "inprogress" : "pending";
+    const validationError = validateTaskInput({
+      date: nextDate,
+      title: nextTitle,
+      time: nextTime,
+      recurrence: nextRecurrence
+    });
+    if (validationError) {
+      notify("error", validationError);
+      return;
+    }
 
-    if (task.status === "completed") {
+    await runTaskAction(async () => {
+      if (task.status === "completed") {
       if (updates.status === "completed" && !fieldsChanged) {
         if (closeAfterSave) {
           closeTaskModal();
@@ -164,7 +210,7 @@ export function useTaskActions({
         nextRecurringDateAfterCompletion = calculateNextOccurrenceDate(nextDate, nextRecurrence);
         await tasksApi.completeTask(task.id);
       }
-    } else if (updates.status === "completed") {
+      } else if (updates.status === "completed") {
       if (fieldsChanged) {
         await tasksApi.updateTask(task.id, {
           date: nextDate,
@@ -181,7 +227,7 @@ export function useTaskActions({
       }
       nextRecurringDateAfterCompletion = calculateNextOccurrenceDate(nextDate, nextRecurrence);
       await tasksApi.completeTask(task.id);
-    } else if (fieldsChanged || statusChanged) {
+      } else if (fieldsChanged || statusChanged) {
       await tasksApi.updateTask(task.id, {
         date: nextDate,
         title: nextTitle,
@@ -194,28 +240,29 @@ export function useTaskActions({
         tag: nextTag,
         notePath: task.notePath
       });
-    }
+      }
 
-    if (closeAfterSave) {
-      closeTaskModal();
-    } else {
-      setSelectedTask((current) =>
-        current
-          ? {
-              ...current,
-              title: nextTitle,
-              description: descriptionValue,
-              date: nextDate,
-              time: nextTime,
-              tag: nextTag,
-              recurrence: nextRecurrence,
-              status: updates.status
-            }
-          : current
-      );
-    }
+      if (closeAfterSave) {
+        closeTaskModal();
+      } else {
+        setSelectedTask((current) =>
+          current
+            ? {
+                ...current,
+                title: nextTitle,
+                description: descriptionValue,
+                date: nextDate,
+                time: nextTime,
+                tag: nextTag,
+                recurrence: nextRecurrence,
+                status: updates.status
+              }
+            : current
+        );
+      }
 
-    await refreshAfterTaskMutation(task.date, nextRecurringDateAfterCompletion ?? nextDate);
+      await refreshAfterTaskMutation(task.date, nextRecurringDateAfterCompletion ?? nextDate);
+    }, updates.status === "completed" ? feedbackMessages.taskCompleted : feedbackMessages.taskUpdated);
   }
 
   return {

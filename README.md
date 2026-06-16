@@ -8,6 +8,7 @@ Tasky is a local-first task manager implemented as a TypeScript modular monolith
 - Week, overdue, and calendar views.
 - Recurring tasks and configurable tags.
 - Plain-text Markdown persistence with `.bak` backups before overwrites.
+- Append-only JSON Lines audit log for important task changes.
 - Vault assistant with persisted chat history and generic filesystem tools.
 - OpenAPI specification and interactive Swagger UI.
 
@@ -61,6 +62,7 @@ Frontend, in another terminal:
 ```bash
 cd frontend
 npm install
+Copy-Item .env.example .env
 npm run dev
 ```
 
@@ -76,6 +78,7 @@ npm run build
 
 ```bash
 cd frontend
+npm test
 npm run build
 ```
 

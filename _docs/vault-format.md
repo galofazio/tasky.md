@@ -10,6 +10,7 @@ Tasky stores user data in plain Markdown. The application parses recognized task
 - `completedTasks.md`: completed tasks.
 - `settings.md`: vault path, color mode, and tags.
 - `assistant/*.md`: persisted assistant chats.
+- `audit.jsonl`: append-only task change history.
 - `*.bak`: previous content created before an overwrite.
 
 ## Pending Task
@@ -68,3 +69,13 @@ Tag renames are matched by array position and propagated to pending and complete
 - Unknown or malformed task lines are ignored.
 - Deleting through the current API permanently removes a pending task.
 - Reopening removes `completedAt` and returns the task to `pending`.
+
+## Audit Log
+
+Each successful task create, update, delete, complete, reopen, recurring-task creation, or propagated tag rename appends one JSON object per line to `audit.jsonl`.
+
+```json
+{"timestamp":"2026-06-15T13:30:00.000Z","action":"reopened","taskId":"task_001","before":{"status":"completed"},"after":{"status":"pending"}}
+```
+
+The log is informational and append-only. Task Markdown files remain the source of truth.

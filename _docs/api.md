@@ -27,7 +27,7 @@ Errors use a consistent JSON object:
 }
 ```
 
-Validation errors return `400`. Missing tasks or chats return `404`. Unexpected internal failures are currently mapped through the same centralized handler to preserve existing behavior.
+Validation errors return `400`. Missing tasks or chats return `404`. Unexpected failures return `500` with the generic message `Internal server error`; internal details are not exposed.
 
 ## Task Endpoints
 
@@ -61,6 +61,10 @@ Task input:
 ```
 
 Supported states are `pending`, `inprogress`, and `completed`. These names are retained for compatibility.
+
+Dates must be real calendar dates in `YYYY-MM-DD` format. Times use 24-hour `HH:mm` format. Required text is trimmed and whitespace-only values are rejected.
+
+Successful task mutations append an event to the vault's `audit.jsonl`; this does not change the API response contract.
 
 ## Settings Endpoints
 

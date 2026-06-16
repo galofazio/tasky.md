@@ -23,6 +23,7 @@ Frontend:
 ```powershell
 cd frontend
 npm install
+Copy-Item .env.example .env
 npm run dev
 ```
 
@@ -58,6 +59,7 @@ npm run build
 Frontend:
 
 ```bash
+npm test
 npm run build
 ```
 
@@ -83,11 +85,11 @@ http://localhost:5173
 - Repository tests cover Markdown persistence and backup-aware writes.
 - Utility and schema tests cover parsing, serialization, and validation.
 - Route tests cover controller and service wiring.
-- Supertest integration tests cover the constructed Express application.
+- Supertest integration tests cover validation, the main task lifecycle, monthly lookup, settings, assistant chat listing, and audit persistence against a temporary vault.
 - Architecture tests enforce public module imports, repository direction, and an acyclic module graph.
 - Assistant tests cover configuration, safe filesystem tools, deterministic date lookup, and model orchestration.
 
-The frontend currently relies on TypeScript and production build verification rather than an automated component test suite.
+- Frontend unit tests cover form-level task and settings validation; the production build provides the TypeScript check.
 
 ## Change Checklist
 

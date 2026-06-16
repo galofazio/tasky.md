@@ -11,6 +11,7 @@ import {
 import { DateSelector } from "./DateSelector/DateSelector";
 import { StatusCheckbox } from "../StatusCheckbox/StatusCheckbox";
 import { TimeSelector } from "./TimeSelector/TimeSelector";
+import { validateTaskInput } from "../../utils/taskValidation";
 import "./TaskModal.css";
 
 type TaskModalProps = {
@@ -32,6 +33,7 @@ type TaskModalProps = {
     options?: { closeAfterSave?: boolean }
   ) => void;
   onDelete: (task: Task) => void;
+  onValidationError: (message: string) => void;
 };
 
 const weekdayOrder: WeekdayToken[] = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
@@ -75,7 +77,7 @@ function recurrenceUnitToType(unit: "day" | "week" | "month" | "year"): Exclude<
   return "yearly";
 }
 
-export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete }: TaskModalProps) {
+export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, onValidationError }: TaskModalProps) {
   const parsedRecurrence = useMemo(() => parseRecurrenceString(task.recurrence), [task.recurrence]);
 
   const [title, setTitle] = useState(task.title);
@@ -146,10 +148,20 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete }
   const top = Math.min(Math.max(viewportPadding, baseTop), viewportHeight - 320);
 
   function handleSave(options?: { closeAfterSave?: boolean }) {
+    const validationError = validateTaskInput({
+      date,
+      title,
+      time: time.trim() || undefined,
+      recurrence: recurrenceValue
+    });
+    if (validationError) {
+      onValidationError(validationError);
+      return;
+    }
     onSave(
       task,
       {
-        title: title.trim() || task.title,
+        title: title.trim(),
         description: description.trim(),
         status,
         date,

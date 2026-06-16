@@ -1,15 +1,17 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ModalShell } from "../../../../shared/ui/ModalShell/ModalShell";
 import type { Settings } from "../../types/settings.types";
+import { parseSettingsForm } from "../../utils/settingsValidation";
 import "./SettingsModal.css";
 
 type SettingsModalProps = {
   settings: Settings;
   onClose: () => void;
   onSubmit: (settings: Settings) => Promise<void>;
+  onValidationError: (message: string) => void;
 };
 
-export function SettingsModal({ settings, onClose, onSubmit }: SettingsModalProps) {
+export function SettingsModal({ settings, onClose, onSubmit, onValidationError }: SettingsModalProps) {
   const [vaultPath, setVaultPath] = useState(settings.vaultPath);
   const [colorMode, setColorMode] = useState(settings.colorMode);
   const [tagsText, setTagsText] = useState(settings.tags.map((tag) => `${tag.title} | ${tag.hex}`).join("\n"));
@@ -22,18 +24,12 @@ export function SettingsModal({ settings, onClose, onSubmit }: SettingsModalProp
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await onSubmit({
-      vaultPath,
-      colorMode,
-      tags: tagsText
-        .split("\n")
-        .map((tagLine) => tagLine.trim())
-        .filter(Boolean)
-        .map((tagLine) => {
-          const [title, hex] = tagLine.split("|").map((part) => part.trim());
-          return { title, hex };
-        })
-    });
+    const result = parseSettingsForm(vaultPath, colorMode, tagsText);
+    if (result.error) {
+      onValidationError(result.error);
+      return;
+    }
+    await onSubmit(result.settings);
   }
 
   return (
@@ -52,7 +48,7 @@ export function SettingsModal({ settings, onClose, onSubmit }: SettingsModalProp
         </label>
         <label>
           <span>Vault Path</span>
-          <input value={vaultPath} onChange={(event) => setVaultPath(event.target.value)} required />
+          <input value={vaultPath} onChange={(event) => setVaultPath(event.target.value)} />
         </label>
         <label>
           <span>Allowed Tags</span>

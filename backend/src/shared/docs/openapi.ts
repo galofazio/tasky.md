@@ -88,6 +88,7 @@ export const openApiDocument = {
         requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/TaskInput" } } } },
         responses: {
           "200": { description: "Updated task", content: { "application/json": { schema: { $ref: "#/components/schemas/Task" } } } },
+          "400": { $ref: "#/components/responses/BadRequest" },
           "404": { $ref: "#/components/responses/NotFound" }
         }
       },
@@ -175,7 +176,8 @@ export const openApiDocument = {
     },
     responses: {
       BadRequest: { description: "Invalid request", content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } } },
-      NotFound: { description: "Resource not found", content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } } }
+      NotFound: { description: "Resource not found", content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } } },
+      InternalError: { description: "Unexpected internal failure", content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } } }
     },
     schemas: {
       ErrorResponse: {
@@ -194,10 +196,10 @@ export const openApiDocument = {
         required: ["date", "title"],
         properties: {
           date: { type: "string", format: "date" },
-          title: { type: "string" },
+          title: { type: "string", minLength: 1 },
           status: { $ref: "#/components/schemas/TaskStatus" },
           order: { type: "integer", minimum: 1 },
-          time: { type: "string" },
+          time: { type: "string", pattern: "^(?:[01]\\d|2[0-3]):[0-5]\\d$" },
           description: { type: "string" },
           recurrence: { type: "string" },
           location: { type: "string" },

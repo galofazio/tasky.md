@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { settingsSchema } from "../../../src/modules/settings/settings.schema.js";
-import { taskInputSchema } from "../../../src/modules/tasks/task.schema.js";
+import { dayQuerySchema, taskInputSchema } from "../../../src/modules/tasks/task.schema.js";
 
 describe("validatorsUtil", () => {
   it("validates task input", () => {
@@ -25,6 +25,41 @@ describe("validatorsUtil", () => {
     const whenTaskInputValidationRuns = whenParsingTaskInputThrows(givenTaskInput);
 
     thenTaskValidationThrows(whenTaskInputValidationRuns);
+  });
+
+  it.each(["2026-02-29", "2026-13-01", "2026-04-31", "09-03-2026"])(
+    "rejects invalid calendar date %s",
+    (date) => {
+      expect(() => taskInputSchema.parse({ date, title: "Write tests" })).toThrow();
+      expect(() => dayQuerySchema.parse({ date })).toThrow();
+    }
+  );
+
+  it("accepts leap dates and trims task text", () => {
+    const result = taskInputSchema.parse({
+      date: "2028-02-29",
+      title: "  Write tests  ",
+      time: "23:59",
+      description: "  Focused coverage  "
+    });
+
+    expect(result).toMatchObject({
+      date: "2028-02-29",
+      title: "Write tests",
+      time: "23:59",
+      description: "Focused coverage"
+    });
+  });
+
+  it.each(["24:00", "12:60", "9:30", "noon"])("rejects invalid time %s", (time) => {
+    expect(() => taskInputSchema.parse({ date: "2026-03-09", title: "Write tests", time })).toThrow();
+  });
+
+  it("rejects whitespace-only required and optional text", () => {
+    expect(() => taskInputSchema.parse({ date: "2026-03-09", title: "   " })).toThrow();
+    expect(() =>
+      taskInputSchema.parse({ date: "2026-03-09", title: "Write tests", description: "   " })
+    ).toThrow();
   });
 });
 

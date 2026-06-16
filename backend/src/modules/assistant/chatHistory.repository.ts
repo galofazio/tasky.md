@@ -3,6 +3,7 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type OpenAI from "openai";
 import { getAssistantVaultRoot } from "../../shared/config/environment.js";
+import { NotFoundError } from "../../shared/http/httpError.js";
 
 const ASSISTANT_DIRECTORY = "assistant";
 const MAX_HISTORY_MESSAGES = 24;
@@ -246,7 +247,7 @@ export async function loadExistingChatHistory(chatId: string): Promise<StoredCha
     return parseStoredHistory(content, normalizedChatId);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      throw new Error("Chat not found");
+      throw new NotFoundError("Chat not found");
     }
     throw error;
   }

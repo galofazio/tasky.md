@@ -32,6 +32,12 @@
   color: var(--error-1);
 }
 
+.toast-warning {
+  background: var(--background-3);
+  border-color: var(--accent-border);
+  color: var(--accent-text-1);
+}
+
 @keyframes toast-enter {
   from {
     opacity: 0;
@@ -42,4 +48,3 @@
     transform: translateY(0);
   }
 }
-

@@ -34,10 +34,15 @@ export function useSettingsWorkspace(notify: Notify) {
 
   async function handleSaveSettings(nextSettings: Settings): Promise<void> {
     try {
-      await settingsApi.updateSettings(nextSettings);
+      const previousVaultPath = settings.vaultPath.trim();
+      const updatedSettings = await settingsApi.updateSettings(nextSettings);
+      const didChangeVaultPath = previousVaultPath !== updatedSettings.vaultPath.trim();
       setShowSettings(false);
-      await refreshSettings();
+      setSettings(updatedSettings);
       notify("success", feedbackMessages.settingsSaved);
+      if (didChangeVaultPath) {
+        notify("warning", feedbackMessages.vaultChanged);
+      }
     } catch {
       notify("error", feedbackMessages.requestFailed);
     }

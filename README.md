@@ -21,7 +21,7 @@ Tasky is a local-first task manager implemented as a TypeScript modular monolith
 - Testing: Vitest and Supertest.
 - Runtime: Docker Compose, Nginx, Node.js.
 
-## Quick Start With Docker
+## Demo With Docker
 
 Requirements:
 
@@ -29,7 +29,7 @@ Requirements:
 - LM Studio only if the assistant will be used.
 
 ```bash
-docker compose up --build
+docker compose -f compose.yaml -f compose.demo.yaml up --build
 ```
 
 Open:
@@ -38,7 +38,15 @@ Open:
 - Swagger UI: [http://localhost:3001/api-docs](http://localhost:3001/api-docs)
 - Health check: [http://localhost:3001/health](http://localhost:3001/health)
 
-The local `vault/` directory is mounted into the backend container. See [Docker documentation](_docs/docker.md) for LM Studio and volume details.
+This is the recommended demo command. It seeds tasks for the current week before starting the app. The Docker demo vault is fixed at `/app/vault` inside the containers and is stored in the `tasky_vault` Docker volume; it is not configurable from the Settings UI.
+
+Run Docker without demo seeds:
+
+```bash
+docker compose up --build
+```
+
+Docker stores the vault in an internal named volume, so generated task files are not written to the repository. See [Docker documentation](_docs/docker.md) for seed, LM Studio, and volume details.
 
 ## Local Development
 
@@ -48,25 +56,30 @@ Requirements:
 - npm
 - LM Studio listening on `http://localhost:1234/v1` for assistant requests
 
-Backend:
+Run the local app with one command:
+
+```bash
+npm run local
+```
+
+This installs backend/frontend dependencies if they are missing, creates `.env` files from `.env.example` if needed, and starts both servers.
+
+To prepare dependencies without starting the app:
+
+```bash
+npm run setup
+```
+
+The frontend runs at `http://localhost:5173`. In local development, `frontend/.env` points API requests directly to `http://localhost:3001/api`.
+
+The local app does not seed by default. It uses the vault path from settings when `TASKY_VAULT_PATH` is not set. Changing the vault folder in Settings creates the required files in the new folder, but it does not copy tasks or assistant chats automatically.
+
+Optional local seed:
 
 ```bash
 cd backend
-npm install
-Copy-Item .env.example .env
-npm run dev
+npm run seed
 ```
-
-Frontend, in another terminal:
-
-```bash
-cd frontend
-npm install
-Copy-Item .env.example .env
-npm run dev
-```
-
-The frontend runs at `http://localhost:5173` and proxies API requests to `http://localhost:3001`.
 
 ## Tests And Builds
 
@@ -96,7 +109,6 @@ npm run build
 ```text
 backend/       Express modular monolith: tasks, settings, assistant, shared
 frontend/      React features: tasks, settings, assistant, shared
-vault/         Example and default Markdown vault
 _docs/         Technical documentation
 compose.yaml   Full application runtime
 ```

@@ -51,6 +51,21 @@ describe("settings service", () => {
 
     thenFileContainsColorMode(whenVaultSettingsContentIsRead, "colorMode: light");
   });
+
+  it("creates required vault files when changing to a new local vault path", async () => {
+    const previousVaultPath = path.join(givenTempDir, "previous-vault");
+    const nextVaultPath = path.join(givenTempDir, "next-vault");
+    await whenEnsuringDirectoryExists(previousVaultPath);
+    await whenWritingFile(givenSettingsFilePath, givenSettingsFileContent(previousVaultPath));
+    const givenService = await whenImportingSettingsService();
+
+    await whenUpdatingSettings(givenService.updateSettings, givenUpdatedSettings(nextVaultPath));
+
+    await expect(whenReadingFile(path.join(nextVaultPath, "tasks.md"))).resolves.toBe("");
+    await expect(whenReadingFile(path.join(nextVaultPath, "completedTasks.md"))).resolves.toBe("");
+    await expect(whenReadingFile(path.join(nextVaultPath, "audit.jsonl"))).resolves.toBe("");
+    await expect(whenReadingFile(path.join(nextVaultPath, "settings.md"))).resolves.toContain(`vaultPath: ${nextVaultPath}`);
+  });
 });
 
 async function givenTemporaryDirectory(): Promise<string> {

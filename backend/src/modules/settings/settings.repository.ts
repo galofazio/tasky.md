@@ -1,4 +1,4 @@
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   getSettingsFilePathFromEnvironment,
@@ -33,6 +33,27 @@ export async function writeSettingsContent(vaultPath: string, content: string): 
   if (shouldWriteVaultSettingsFile) {
     await writeUtf8FileWithBackup(vaultSettingsPath, content);
   }
+}
+
+async function ensureFileExists(filePath: string, content = ""): Promise<void> {
+  try {
+    await readFile(filePath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw error;
+    }
+    await writeFile(filePath, content, "utf8");
+  }
+}
+
+export async function ensureVaultScaffold(vaultPath: string): Promise<void> {
+  await mkdir(vaultPath, { recursive: true });
+  await Promise.all([
+    ensureFileExists(path.join(vaultPath, "tasks.md")),
+    ensureFileExists(path.join(vaultPath, "completedTasks.md")),
+    ensureFileExists(path.join(vaultPath, "audit.jsonl")),
+    mkdir(path.join(vaultPath, "assistant"), { recursive: true })
+  ]);
 }
 
 export function getConfiguredSettingsFilePath(): string {

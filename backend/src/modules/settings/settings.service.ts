@@ -1,8 +1,8 @@
-import { mkdir } from "node:fs/promises";
 import { getDefaultVaultPath, getTaskVaultPathOverride } from "../../shared/config/environment.js";
 import { propagateTaskTagRenames } from "../tasks/index.js";
 import {
   ensureSettingsFileExists,
+  ensureVaultScaffold,
   getConfiguredSettingsFilePath,
   readSettingsContent,
   writeSettingsContent
@@ -120,7 +120,7 @@ export async function updateSettings(input: Settings): Promise<Settings> {
   const vaultPathOverride = getTaskVaultPathOverride();
   const nextSettings = vaultPathOverride ? { ...parsedSettings, vaultPath: vaultPathOverride } : parsedSettings;
 
-  await mkdir(nextSettings.vaultPath, { recursive: true });
+  await ensureVaultScaffold(nextSettings.vaultPath);
   await propagateTaskTagRenames(nextSettings.vaultPath, previousSettings.tags, nextSettings.tags);
   await writeSettingsContent(nextSettings.vaultPath, serializeSettings(nextSettings));
 

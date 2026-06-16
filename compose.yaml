@@ -17,7 +17,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
-      - ./vault:/app/vault
+      - tasky_vault:/app/vault
       - tasky_config:/app/config
     ports:
       - "3001:3001"
@@ -38,4 +38,5 @@ services:
       - "5173:80"
 
 volumes:
+  tasky_vault:
   tasky_config:

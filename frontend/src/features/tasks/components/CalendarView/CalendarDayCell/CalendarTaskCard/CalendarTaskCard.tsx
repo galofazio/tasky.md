@@ -19,6 +19,7 @@ export function CalendarTaskCard({
   onDragEnd,
   onDropOnTask
 }: CalendarTaskCardProps) {
+  const isMovableTask = task.status !== "completed";
   const [isDragOver, setIsDragOver] = useState(false);
   const [dropPosition, setDropPosition] = useState<"before" | "after" | null>(null);
 
@@ -30,7 +31,7 @@ export function CalendarTaskCard({
   }
 
   function handleDragOver(event: DragEvent<HTMLDivElement>) {
-    if (!onDropOnTask || task.status !== "pending") {
+    if (!onDropOnTask || !isMovableTask) {
       return;
     }
 
@@ -41,7 +42,7 @@ export function CalendarTaskCard({
   }
 
   function handleDrop(event: DragEvent<HTMLDivElement>) {
-    if (!onDropOnTask || task.status !== "pending") {
+    if (!onDropOnTask || !isMovableTask) {
       return;
     }
 
@@ -59,7 +60,7 @@ export function CalendarTaskCard({
       style={tagColor ? { backgroundColor: tagColor } : undefined}
       onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}
       onKeyDown={handleKeyDown}
-      draggable={task.status === "pending"}
+      draggable={isMovableTask}
       onDragStart={() => onDragStart?.(task)}
       onDragEnd={onDragEnd}
       onDragOver={handleDragOver}

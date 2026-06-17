@@ -27,6 +27,7 @@ export function TaskCard({
   onDropOnTask
 }: TaskCardProps) {
   const metaParts = [task.tag, task.time, task.location].filter(Boolean);
+  const isMovableTask = !disabled && task.status !== "completed";
   const [isDragOver, setIsDragOver] = useState(false);
   const [dropPosition, setDropPosition] = useState<"before" | "after" | null>(null);
 
@@ -38,7 +39,7 @@ export function TaskCard({
   }
 
   function handleDragOver(event: DragEvent<HTMLDivElement>) {
-    if (!onDropOnTask || disabled || task.status !== "pending") {
+    if (!onDropOnTask || !isMovableTask) {
       return;
     }
     event.preventDefault();
@@ -48,7 +49,7 @@ export function TaskCard({
   }
 
   function handleDrop(event: DragEvent<HTMLDivElement>) {
-    if (!onDropOnTask || disabled || task.status !== "pending") {
+    if (!onDropOnTask || !isMovableTask) {
       return;
     }
 
@@ -77,7 +78,7 @@ export function TaskCard({
       className={`task-card ${compact ? "compact" : ""} ${disabled ? "disabled-task" : ""} ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
       onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}
       onKeyDown={handleKeyDown}
-      draggable={!disabled && task.status === "pending"}
+      draggable={isMovableTask}
       onDragStart={() => onDragStart?.(task)}
       onDragEnd={onDragEnd}
       onDragOver={handleDragOver}

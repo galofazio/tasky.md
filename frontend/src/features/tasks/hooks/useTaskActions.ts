@@ -101,7 +101,7 @@ export function useTaskActions({
   }
 
   async function handleMoveTaskToDate(task: Task, targetDate: string, targetOrder?: number): Promise<void> {
-    if (task.status !== "pending") {
+    if (task.status === "completed") {
       return;
     }
 

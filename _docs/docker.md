@@ -56,28 +56,61 @@ Docker stores the task vault in the named `tasky_vault` volume mounted at `/app/
 
 Application settings are stored in the named `tasky_config` volume. Docker forces the effective task vault to `/app/vault`, so the vault folder is not configurable from the Settings UI in Docker. This keeps the demo self-contained and avoids pretending that arbitrary host paths are reachable from inside the container.
 
-## LM Studio
+## Assistant Provider
 
-LM Studio runs on the host, outside Compose. Load a model and start its local server before using the assistant.
+The backend container reads assistant configuration from `backend/.env`. Compose still forces Docker-specific storage paths (`/app/vault` and `/app/config`), but provider selection, model, base URL, and API key come from the same `ASSISTANT_*` variables used in local development.
 
 Defaults:
 
 ```text
-Base URL: http://host.docker.internal:1234/v1
-Model: qwen3-coder-30b
-API key: lm-studio
+ASSISTANT_PROVIDER=lmstudio
+ASSISTANT_BASE_URL=
+ASSISTANT_MODEL=
+ASSISTANT_API_KEY=
 ```
 
-Override values when starting Compose:
+For LM Studio in Docker, set the base URL to the host bridge address:
 
-```powershell
-$env:LM_STUDIO_MODEL = "your-loaded-model"
-docker compose -f compose.yaml -f compose.demo.yaml up --build
+```env
+ASSISTANT_PROVIDER=lmstudio
+ASSISTANT_BASE_URL=http://host.docker.internal:1234/v1
+ASSISTANT_MODEL=qwen3-coder-30b
+ASSISTANT_API_KEY=lm-studio
+```
+
+Use OpenAI:
+
+```env
+ASSISTANT_PROVIDER=openai
+ASSISTANT_MODEL=gpt-4o-mini
+ASSISTANT_BASE_URL=
+ASSISTANT_API_KEY=your-openai-key
+```
+
+Use Anthropic:
+
+```env
+ASSISTANT_PROVIDER=anthropic
+ASSISTANT_MODEL=claude-sonnet-4-6
+ASSISTANT_BASE_URL=
+ASSISTANT_API_KEY=your-anthropic-key
 ```
 
 On Linux, Compose maps `host.docker.internal` through `host-gateway`.
 
-The task UI and REST API remain usable when LM Studio is not running. Only assistant requests fail.
+After changing `backend/.env`, recreate the backend container so Docker receives the new environment:
+
+```bash
+docker compose up -d --force-recreate backend
+```
+
+After changing backend code, rebuild as well:
+
+```bash
+docker compose up -d --build --force-recreate backend
+```
+
+The task UI and REST API remain usable when the configured provider is not available. Only assistant requests fail.
 
 ## Rebuild One Service
 
@@ -105,6 +138,35 @@ Inspect logs:
 docker compose logs backend
 docker compose logs frontend
 ```
+
+Check the assistant environment inside the running backend container:
+
+```bash
+docker compose exec backend sh -lc "env | sort | grep '^ASSISTANT_'"
+```
+
+Do not paste API keys into issues or chat logs. If you need to share the output, redact `ASSISTANT_API_KEY`.
+
+Follow assistant tool execution:
+
+```env
+ASSISTANT_TRACE=1
+```
+
+Then recreate the backend container and watch logs:
+
+```bash
+docker compose up -d --force-recreate backend
+docker compose logs -f backend
+```
+
+Common assistant failures:
+
+- `Could not reach LM Studio`: the container is using `ASSISTANT_PROVIDER=lmstudio`; check `backend/.env` and recreate the container.
+- `OpenAI rejected the assistant API key`: check `ASSISTANT_API_KEY`.
+- `model not found`: check `ASSISTANT_MODEL`.
+- `Invalid JSON tool arguments`: rebuild the backend so the strict tool schema and tolerant parser are active.
+- repeated write failures: enable `ASSISTANT_TRACE=1` and inspect the tool errors.
 
 Validate Compose configuration:
 

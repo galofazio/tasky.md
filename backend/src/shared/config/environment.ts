@@ -1,9 +1,6 @@
 import path from "node:path";
 
 const DEFAULT_BACKEND_PORT = 3001;
-const DEFAULT_ASSISTANT_BASE_URL = "http://localhost:1234/v1";
-const DEFAULT_ASSISTANT_MODEL = "qwen3-coder-30b";
-const DEFAULT_ASSISTANT_API_KEY = "lm-studio";
 const DEFAULT_USER_TIMEZONE = "America/Argentina/Buenos_Aires";
 
 export function getBackendPort(): number {
@@ -27,18 +24,6 @@ export function getTaskVaultPathOverride(): string | undefined {
 
 export function getAssistantVaultRoot(): string {
   return path.resolve(process.env.VAULT_ROOT?.trim() || getDefaultVaultPath());
-}
-
-export function getAssistantBaseUrl(): string {
-  return process.env.LM_STUDIO_BASE_URL?.trim() || DEFAULT_ASSISTANT_BASE_URL;
-}
-
-export function getAssistantModelName(): string {
-  return process.env.LM_STUDIO_MODEL?.trim() || DEFAULT_ASSISTANT_MODEL;
-}
-
-export function getAssistantApiKey(): string {
-  return process.env.LM_STUDIO_API_KEY?.trim() || DEFAULT_ASSISTANT_API_KEY;
 }
 
 export function getUserTimeZone(): string {

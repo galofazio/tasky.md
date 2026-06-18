@@ -5,7 +5,7 @@
 - Node.js 20+
 - npm
 - Optional: Docker Desktop
-- Optional: LM Studio for assistant development
+- Optional: LM Studio, OpenAI, or Anthropic for assistant development
 
 ## Initial Setup
 
@@ -44,13 +44,21 @@ In local development, `frontend/.env` sets `VITE_API_BASE_URL=http://localhost:3
 | `TASKY_SETTINGS_FILE` | `../vault/settings.md` | Settings file |
 | `TASKY_VAULT_PATH` | unset | Runtime override for task storage; leave unset locally to allow Settings to control the vault folder |
 | `VAULT_ROOT` | `../vault` | Assistant filesystem boundary |
-| `LM_STUDIO_BASE_URL` | `http://localhost:1234/v1` | OpenAI-compatible endpoint |
-| `LM_STUDIO_MODEL` | `qwen3-coder-30b` | Model identifier |
-| `LM_STUDIO_API_KEY` | `lm-studio` | Local API placeholder |
+| `ASSISTANT_PROVIDER` | `lmstudio` | Assistant provider: `lmstudio`, `openai`, or `anthropic` |
+| `ASSISTANT_BASE_URL` | provider default | Provider endpoint |
+| `ASSISTANT_MODEL` | provider default | Model identifier |
+| `ASSISTANT_API_KEY` | provider default or required | Provider API key |
 | `USER_TIMEZONE` | `America/Argentina/Buenos_Aires` | Temporal resolution |
 | `ASSISTANT_MAX_STEPS` | `8` | Tool loop limit |
 | `ASSISTANT_TEMPERATURE` | `0` | Model temperature |
 | `ASSISTANT_MAX_TOKENS` | `320` | Response token limit |
+| `ASSISTANT_TRACE` | `0` | Set to `1` to log assistant model-call timings and tool errors |
+
+Provider defaults:
+
+- `lmstudio`: `ASSISTANT_BASE_URL=http://localhost:1234/v1`, `ASSISTANT_MODEL=qwen3-coder-30b`, `ASSISTANT_API_KEY=lm-studio`.
+- `openai`: default OpenAI base URL, `ASSISTANT_MODEL=gpt-4.1-mini`; `ASSISTANT_API_KEY` is required.
+- `anthropic`: default Anthropic base URL, `ASSISTANT_MODEL=claude-sonnet-4-6`; `ASSISTANT_API_KEY` is required.
 
 Do not commit `backend/.env`.
 
@@ -83,6 +91,23 @@ Docker without seed:
 docker compose up --build
 ```
 
+Assistant smoke test:
+
+1. Set a provider in `backend/.env`.
+2. Set `ASSISTANT_TRACE=1`.
+3. Start or recreate the backend.
+4. Ask the assistant to create one task for tomorrow.
+5. Verify `tasks.md` receives exactly one new line and a `.bak` file exists.
+
+For Docker:
+
+```bash
+docker compose up -d --build --force-recreate backend
+docker compose logs -f backend
+```
+
+The expected simple task creation path is one `read_file` followed by one `append_to_file`, then a final answer.
+
 ## Local Vault Changes
 
 When `TASKY_VAULT_PATH` is unset, changing the vault folder in Settings changes the active local vault path. The backend creates the required files and folders in the new location:
@@ -113,6 +138,7 @@ http://localhost:5173
 - Supertest integration tests cover validation, the main task lifecycle, monthly lookup, settings, assistant chat listing, and audit persistence against a temporary vault.
 - Architecture tests enforce public module imports, repository direction, and an acyclic module graph.
 - Assistant tests cover configuration, safe filesystem tools, deterministic date lookup, and model orchestration.
+- Assistant tool tests cover whole-file writes, hash-checked appends, exact replacements, malformed tool argument normalization, and safe-write rejection paths.
 
 - Frontend unit tests cover form-level task and settings validation; the production build provides the TypeScript check.
 

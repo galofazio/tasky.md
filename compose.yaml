@@ -2,14 +2,14 @@ services:
   backend:
     build:
       context: ./backend
+    env_file:
+      - path: ./backend/.env
+        required: false
     environment:
       PORT: 3001
       TASKY_SETTINGS_FILE: /app/config/settings.md
       TASKY_VAULT_PATH: /app/vault
       VAULT_ROOT: /app/vault
-      LM_STUDIO_BASE_URL: ${LM_STUDIO_BASE_URL:-http://host.docker.internal:1234/v1}
-      LM_STUDIO_MODEL: ${LM_STUDIO_MODEL:-qwen3-coder-30b}
-      LM_STUDIO_API_KEY: ${LM_STUDIO_API_KEY:-lm-studio}
       USER_TIMEZONE: ${USER_TIMEZONE:-America/Argentina/Buenos_Aires}
       ASSISTANT_MAX_STEPS: ${ASSISTANT_MAX_STEPS:-8}
       ASSISTANT_TEMPERATURE: ${ASSISTANT_TEMPERATURE:-0}

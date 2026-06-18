@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type OpenAI from "openai";
 import { getAssistantVaultRoot } from "../../shared/config/environment.js";
 import { NotFoundError } from "../../shared/http/httpError.js";
+import type { AssistantMessage } from "./providers/assistantProvider.js";
 
 const ASSISTANT_DIRECTORY = "assistant";
 const MAX_HISTORY_MESSAGES = 24;
@@ -305,9 +305,7 @@ export async function listChatSummaries(): Promise<ChatSummary[]> {
   return summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export function toOpenAiHistoryMessages(
-  entries: ChatHistoryMessage[]
-): OpenAI.Chat.Completions.ChatCompletionMessageParam[] {
+export function toAssistantHistoryMessages(entries: ChatHistoryMessage[]): AssistantMessage[] {
   const trimmed = entries.slice(-MAX_HISTORY_MESSAGES);
   return trimmed.map((entry) => ({
     role: entry.role,

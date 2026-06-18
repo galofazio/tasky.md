@@ -13,7 +13,7 @@ flowchart LR
   Tasks --> Vault["Markdown vault"]
   Settings --> Vault
   Assistant --> Vault
-  Assistant --> LMStudio["LM Studio"]
+  Assistant --> Provider["Assistant provider\nLM Studio | OpenAI | Anthropic"]
 ```
 
 The vault remains the source of truth. API contracts, task ordering, recurrence, backups, assistant behavior, and Markdown formats are intentionally unchanged.
@@ -55,6 +55,13 @@ backend/src/
       tools.ts
       scheduleLookup.ts
       runtimeContext.ts
+      providers/
+        assistantProvider.ts
+        openAiCompatibleProvider.ts
+        lmStudioProvider.ts
+        openAiProvider.ts
+        anthropicProvider.ts
+        providerFactory.ts
   shared/
     config/
     docs/
@@ -137,9 +144,10 @@ Settings never parses or serializes task files, and the task repository never re
 
 1. The assistant controller validates the message and calls `assistant.service.ts`.
 2. The service loads chat history from `chatHistory.repository.ts`.
-3. `runAgent.ts` resolves dates, performs deterministic schedule lookup when applicable, or runs the LM Studio tool loop.
+3. `runAgent.ts` resolves dates, performs deterministic schedule lookup when applicable, or runs the provider-neutral tool loop.
 4. Generic vault tools enforce `VAULT_ROOT`, safe writes, backups, and path traversal protection.
-5. The service persists the exchange and returns the existing API response.
+5. The configured provider adapter maps Tasky's internal messages/tools to LM Studio, OpenAI, or Anthropic.
+6. The service persists the exchange and returns the existing API response.
 
 ## Frontend Layout
 

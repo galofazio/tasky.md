@@ -1,6 +1,6 @@
 # Tasky
 
-Tasky is a local-first task manager implemented as a TypeScript modular monolith. It stores tasks as readable Markdown in a user-controlled vault and combines a React interface, an Express REST API, and an optional local AI assistant powered by LM Studio.
+Tasky is a local-first task manager implemented as a TypeScript modular monolith. It stores tasks as readable Markdown in a user-controlled vault and combines a React interface, an Express REST API, and an optional AI assistant that defaults to LM Studio.
 
 ## Features
 
@@ -9,14 +9,14 @@ Tasky is a local-first task manager implemented as a TypeScript modular monolith
 - Recurring tasks and configurable tags.
 - Plain-text Markdown persistence with `.bak` backups before overwrites.
 - Append-only JSON Lines audit log for important task changes.
-- Vault assistant with persisted chat history and generic filesystem tools.
+- Vault assistant with persisted chat history, provider selection, and safe generic filesystem tools.
 - OpenAPI specification and interactive Swagger UI.
 
 ## Stack
 
 - Frontend: React 19, TypeScript, Vite.
 - Backend: Node.js 20, Express, TypeScript, Zod.
-- Assistant: official `openai` package with LM Studio's OpenAI-compatible API.
+- Assistant: provider adapters for LM Studio, OpenAI, and Anthropic.
 - Persistence: Markdown files in a local vault.
 - Testing: Vitest and Supertest.
 - Runtime: Docker Compose, Nginx, Node.js.
@@ -26,7 +26,7 @@ Tasky is a local-first task manager implemented as a TypeScript modular monolith
 Requirements:
 
 - Docker Desktop or Docker Engine with Compose.
-- LM Studio only if the assistant will be used.
+- LM Studio, OpenAI, or Anthropic only if the assistant will be used.
 
 ```bash
 docker compose -f compose.yaml -f compose.demo.yaml up --build
@@ -46,7 +46,7 @@ Run Docker without demo seeds:
 docker compose up --build
 ```
 
-Docker stores the vault in an internal named volume, so generated task files are not written to the repository. See [Docker documentation](_docs/docker.md) for seed, LM Studio, and volume details.
+Docker stores the vault in an internal named volume, so generated task files are not written to the repository. See [Docker documentation](_docs/docker.md) for seed, assistant provider, and volume details.
 
 ## Local Development
 
@@ -54,7 +54,7 @@ Requirements:
 
 - Node.js 20+
 - npm
-- LM Studio listening on `http://localhost:1234/v1` for assistant requests
+- Optional: LM Studio listening on `http://localhost:1234/v1`, or hosted provider API keys for assistant requests
 
 Run the local app with one command:
 
@@ -80,6 +80,17 @@ Optional local seed:
 cd backend
 npm run seed
 ```
+
+Configure the assistant in `backend/.env`:
+
+```env
+ASSISTANT_PROVIDER=lmstudio
+ASSISTANT_MODEL=
+ASSISTANT_BASE_URL=
+ASSISTANT_API_KEY=
+```
+
+Use `openai` or `anthropic` as `ASSISTANT_PROVIDER` with the same `ASSISTANT_*` variables. See [Assistant design](_docs/assistant.md) for provider defaults, Docker notes, tracing, and tool safety rules.
 
 ## Tests And Builds
 

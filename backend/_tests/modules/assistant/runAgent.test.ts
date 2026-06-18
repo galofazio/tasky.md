@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => {
   const resolvedDates = [{ phrase: "Wednesday", label: "wednesday", startDate: "2026-03-11", ambiguous: false }];
   return {
-    openAiCtor: vi.fn(),
-    chatCreate: vi.fn(),
+    createAssistantProvider: vi.fn(),
+    providerComplete: vi.fn(),
     runtimeContext: {
       nowIso: "2026-03-10T12:00:00.000Z",
       localDate: "2026-03-10",
@@ -31,21 +31,9 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("openai", () => {
-  class OpenAIMock {
-    chat = {
-      completions: {
-        create: mocks.chatCreate
-      }
-    };
-
-    constructor(options: unknown) {
-      mocks.openAiCtor(options);
-    }
-  }
-
-  return { default: OpenAIMock };
-});
+vi.mock("../../../src/modules/assistant/providers/providerFactory.js", () => ({
+  createAssistantProvider: mocks.createAssistantProvider
+}));
 
 vi.mock("../../../src/modules/assistant/runtimeContext.js", () => ({
   buildRuntimeTemporalContext: vi.fn(() => mocks.runtimeContext),
@@ -66,36 +54,37 @@ import { runAgent } from "../../../src/modules/assistant/runAgent.js";
 describe("runAgent", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    delete process.env.LM_STUDIO_MODEL;
-    delete process.env.LM_STUDIO_BASE_URL;
-    delete process.env.LM_STUDIO_API_KEY;
-    mocks.chatCreate.mockResolvedValue({
-      choices: [
-        {
-          message: {
-            content: "You have 1 task on 2026-03-11."
-          }
-        }
-      ]
+    delete process.env.ASSISTANT_API_KEY;
+    delete process.env.ASSISTANT_BASE_URL;
+    delete process.env.ASSISTANT_MODEL;
+    delete process.env.ASSISTANT_PROVIDER;
+    mocks.createAssistantProvider.mockReturnValue({
+      complete: mocks.providerComplete
+    });
+    mocks.providerComplete.mockResolvedValue({
+      content: "You have 1 task on 2026-03-11.",
+      toolCalls: []
     });
   });
 
   afterEach(() => {
-    delete process.env.LM_STUDIO_API_KEY;
-    delete process.env.LM_STUDIO_BASE_URL;
-    delete process.env.LM_STUDIO_MODEL;
+    delete process.env.ASSISTANT_API_KEY;
+    delete process.env.ASSISTANT_BASE_URL;
+    delete process.env.ASSISTANT_MODEL;
+    delete process.env.ASSISTANT_PROVIDER;
   });
 
-  it("uses LM Studio defaults", async () => {
+  it("uses deterministic schedule evidence before returning schedule answers", async () => {
     const result = await runAgent({ message: "What do I have on Wednesday?", chatHistory: [] });
 
-    expect(mocks.openAiCtor).toHaveBeenCalledWith({
-      apiKey: "lm-studio",
-      baseURL: "http://localhost:1234/v1"
-    });
-    expect(mocks.chatCreate).toHaveBeenCalledWith(
+    expect(mocks.createAssistantProvider).toHaveBeenCalledWith();
+    expect(mocks.providerComplete).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: "qwen3-coder-30b"
+        toolChoice: "none",
+        messages: expect.arrayContaining([
+          expect.objectContaining({ role: "system", content: "Deterministic schedule evidence stub" }),
+          expect.objectContaining({ role: "user", content: "What do I have on Wednesday?" })
+        ])
       })
     );
     expect(result).toEqual({
@@ -105,15 +94,10 @@ describe("runAgent", () => {
     });
   });
 
-  it("uses LM_STUDIO_MODEL override when provided", async () => {
-    process.env.LM_STUDIO_MODEL = "local-coder";
-
+  it("delegates model calls through the configured assistant provider", async () => {
     await runAgent({ message: "What do I have on Wednesday?", chatHistory: [] });
 
-    expect(mocks.chatCreate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model: "local-coder"
-      })
-    );
+    expect(mocks.createAssistantProvider).toHaveBeenCalledTimes(1);
+    expect(mocks.providerComplete).toHaveBeenCalledTimes(1);
   });
 });

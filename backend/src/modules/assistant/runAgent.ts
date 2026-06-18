@@ -1,13 +1,9 @@
-import OpenAI from "openai";
 import {
-  getAssistantApiKey,
-  getAssistantBaseUrl,
   getAssistantMaxSteps,
   getAssistantMaxTokens,
-  getAssistantModelName,
   getAssistantTemperature,
 } from "./modelConfig.js";
-import { toOpenAiHistoryMessages, type ChatHistoryMessage } from "./chatHistory.repository.js";
+import { toAssistantHistoryMessages, type ChatHistoryMessage } from "./chatHistory.repository.js";
 import { buildRuntimeContextInstruction, buildRuntimeTemporalContext, type ResolvedDateReference } from "./runtimeContext.js";
 import {
   buildFallbackScheduleAnswer,
@@ -17,6 +13,8 @@ import {
 } from "./scheduleLookup.js";
 import { assistantSystemPrompt } from "./systemPrompt.js";
 import { assistantToolDefinitions, executeAssistantToolCall } from "./tools.js";
+import type { AssistantMessage, AssistantProvider } from "./providers/assistantProvider.js";
+import { createAssistantProvider } from "./providers/providerFactory.js";
 
 function extractAssistantReply(content: string | null): string {
   return (content ?? "").trim();
@@ -39,17 +37,58 @@ function isLeakedToolReply(rawReply: string, sanitizedReply: string): boolean {
   return !sanitizedReply;
 }
 
+function buildToolErrorPayload(toolName: string, messageText: string): string {
+  let recovery: string | undefined;
+
+  if (/Invalid JSON tool arguments/i.test(messageText)) {
+    recovery = "Retry the same tool with arguments as one valid JSON object. Escape newlines in string values and do not include Markdown fences or comments.";
+  } else if (/missing 'expectedHash'|file changed since last read/i.test(messageText)) {
+    recovery = "Call read_file for the same file, then retry write_file with expectedHash set to the returned fileHash.";
+  } else if (/removes too much existing content/i.test(messageText)) {
+    recovery = "Retry with a minimal edit that preserves unrelated content. Use force=true only if the user explicitly requested a large replacement.";
+  } else if (/Path traversal|inside VAULT_ROOT|not allowed/i.test(messageText)) {
+    recovery = "Use only a relative path inside the vault.";
+  }
+
+  return JSON.stringify({ error: messageText, tool: toolName, recovery });
+}
+
+function logInvalidToolArguments(toolName: string, rawArguments: string): void {
+  if (process.env.ASSISTANT_TRACE !== "1") {
+    return;
+  }
+
+  const preview = rawArguments.replace(/\s+/g, " ").slice(0, 500);
+  console.warn(`[assistant] invalid_tool_arguments name=${toolName} preview=${preview}`);
+}
+
+function logAssistantModelCall(label: string, durationMs: number, toolCallCount: number): void {
+  if (process.env.ASSISTANT_TRACE !== "1") {
+    return;
+  }
+  console.info(`[assistant] model_call label=${label} durationMs=${durationMs} toolCalls=${toolCallCount}`);
+}
+
+async function completeWithTelemetry(
+  provider: AssistantProvider,
+  label: string,
+  input: Parameters<AssistantProvider["complete"]>[0]
+): Promise<Awaited<ReturnType<AssistantProvider["complete"]>>> {
+  const startedAt = Date.now();
+  const completion = await provider.complete(input);
+  logAssistantModelCall(label, Date.now() - startedAt, completion.toolCalls.length);
+  return completion;
+}
+
 async function generateRepairReply(
-  client: OpenAI,
-  modelName: string,
-  conversation: OpenAI.Chat.Completions.ChatCompletionMessageParam[]
+  provider: AssistantProvider,
+  conversation: AssistantMessage[]
 ): Promise<string | null> {
   try {
-    const completion = await client.chat.completions.create({
-      model: modelName,
+    const completion = await completeWithTelemetry(provider, "repair", {
       temperature: getAssistantTemperature(),
-      max_tokens: getAssistantMaxTokens(),
-      tool_choice: "none",
+      maxTokens: getAssistantMaxTokens(),
+      toolChoice: "none",
       messages: [
         ...conversation,
         {
@@ -59,7 +98,7 @@ async function generateRepairReply(
         }
       ]
     });
-    const repairedRaw = extractAssistantReply(completion.choices[0]?.message?.content ?? "");
+    const repairedRaw = extractAssistantReply(completion.content);
     const repairedSanitized = sanitizeAssistantReply(repairedRaw);
     return repairedSanitized || null;
   } catch {
@@ -80,19 +119,15 @@ export type RunAgentInput = {
 
 export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
   const { message, chatHistory } = input;
-  const openAiClient = new OpenAI({
-    apiKey: getAssistantApiKey(),
-    baseURL: getAssistantBaseUrl()
-  });
-  const modelName = getAssistantModelName();
+  const provider = createAssistantProvider();
   const runtimeContext = buildRuntimeTemporalContext(message);
   const runtimeInstruction = buildRuntimeContextInstruction(runtimeContext);
   const scheduleEvidence = await queryDeterministicScheduleEvidence(message, runtimeContext);
-  const historyMessages = toOpenAiHistoryMessages(chatHistory);
+  const historyMessages = toAssistantHistoryMessages(chatHistory);
   let didMutateTasks = false;
 
   if (scheduleEvidence) {
-    const scheduleConversation: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
+    const scheduleConversation: AssistantMessage[] = [
       { role: "system", content: assistantSystemPrompt },
       { role: "system", content: runtimeInstruction },
       { role: "system", content: buildScheduleEvidenceInstruction(scheduleEvidence) },
@@ -100,17 +135,17 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
       { role: "user", content: message }
     ];
 
-    const completion = await openAiClient.chat.completions.create({
-      model: modelName,
+    const completion = await completeWithTelemetry(provider, "schedule", {
       temperature: getAssistantTemperature(),
-      max_tokens: getAssistantMaxTokens(),
+      maxTokens: getAssistantMaxTokens(),
+      toolChoice: "none",
       messages: scheduleConversation
     });
 
-    const rawReply = extractAssistantReply(completion.choices[0]?.message?.content ?? "");
+    const rawReply = extractAssistantReply(completion.content);
     const reply = sanitizeAssistantReply(rawReply);
     if (isLeakedToolReply(rawReply, reply)) {
-      const repairedReply = await generateRepairReply(openAiClient, modelName, scheduleConversation);
+      const repairedReply = await generateRepairReply(provider, scheduleConversation);
       if (repairedReply) {
         return { reply: repairedReply, resolvedDates: runtimeContext.resolvedDates, didMutateTasks };
       }
@@ -148,7 +183,7 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
     return { reply: buildStandardizedScheduleAnswer(scheduleEvidence), resolvedDates: runtimeContext.resolvedDates, didMutateTasks };
   }
 
-  const conversation: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
+  const conversation: AssistantMessage[] = [
     { role: "system", content: assistantSystemPrompt },
     { role: "system", content: runtimeInstruction },
     ...historyMessages,
@@ -156,31 +191,25 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
   ];
 
   for (let step = 0; step < getAssistantMaxSteps(); step += 1) {
-    const completion = await openAiClient.chat.completions.create({
-      model: modelName,
+    const completion = await completeWithTelemetry(provider, `tool_loop:${step + 1}`, {
       temperature: getAssistantTemperature(),
-      max_tokens: getAssistantMaxTokens(),
-      tool_choice: "auto",
+      maxTokens: getAssistantMaxTokens(),
+      toolChoice: "auto",
       messages: conversation,
       tools: assistantToolDefinitions
     });
 
-    const assistantMessage = completion.choices[0]?.message;
-    if (!assistantMessage) {
-      throw new Error("OpenAI returned an empty response");
-    }
-
     conversation.push({
       role: "assistant",
-      content: assistantMessage.content ?? "",
-      tool_calls: assistantMessage.tool_calls
+      content: completion.content,
+      toolCalls: completion.toolCalls
     });
 
-    if (!assistantMessage.tool_calls?.length) {
-      const rawReply = extractAssistantReply(assistantMessage.content);
+    if (!completion.toolCalls.length) {
+      const rawReply = extractAssistantReply(completion.content);
       const reply = sanitizeAssistantReply(rawReply);
       if (isLeakedToolReply(rawReply, reply)) {
-        const repairedReply = await generateRepairReply(openAiClient, modelName, conversation);
+        const repairedReply = await generateRepairReply(provider, conversation);
         if (repairedReply) {
           return { reply: repairedReply, resolvedDates: runtimeContext.resolvedDates, didMutateTasks };
         }
@@ -191,15 +220,11 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
       break;
     }
 
-    for (const toolCall of assistantMessage.tool_calls) {
-      if (toolCall.type !== "function") {
-        continue;
-      }
-
+    for (const toolCall of completion.toolCalls) {
       try {
-        const result = await executeAssistantToolCall(toolCall.function.name, toolCall.function.arguments);
+        const result = await executeAssistantToolCall(toolCall.name, toolCall.arguments);
         if (
-          toolCall.function.name === "write_file" &&
+          (toolCall.name === "write_file" || toolCall.name === "append_to_file" || toolCall.name === "replace_in_file") &&
           result &&
           typeof result === "object" &&
           "path" in result &&
@@ -210,26 +235,30 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
         }
         conversation.push({
           role: "tool",
-          tool_call_id: toolCall.id,
+          toolCallId: toolCall.id,
           content: JSON.stringify(result)
         });
       } catch (error) {
         const messageText = error instanceof Error ? error.message : "Unexpected tool error";
+        console.warn(`[assistant] tool_error name=${toolCall.name} message=${messageText}`);
+        if (/Invalid JSON tool arguments/i.test(messageText)) {
+          logInvalidToolArguments(toolCall.name, toolCall.arguments);
+        }
         conversation.push({
           role: "tool",
-          tool_call_id: toolCall.id,
-          content: JSON.stringify({ error: messageText })
+          toolCallId: toolCall.id,
+          content: buildToolErrorPayload(toolCall.name, messageText),
+          isError: true
         });
       }
     }
   }
 
   try {
-    const fallbackCompletion = await openAiClient.chat.completions.create({
-      model: modelName,
+    const fallbackCompletion = await completeWithTelemetry(provider, "fallback", {
       temperature: getAssistantTemperature(),
-      max_tokens: getAssistantMaxTokens(),
-      tool_choice: "none",
+      maxTokens: getAssistantMaxTokens(),
+      toolChoice: "none",
       messages: [
         ...conversation,
         {
@@ -239,7 +268,7 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
         }
       ]
     });
-    const fallbackReply = extractAssistantReply(fallbackCompletion.choices[0]?.message?.content ?? "");
+    const fallbackReply = extractAssistantReply(fallbackCompletion.content);
     if (fallbackReply) {
       return { reply: fallbackReply, resolvedDates: runtimeContext.resolvedDates, didMutateTasks };
     }

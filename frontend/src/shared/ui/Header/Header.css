@@ -54,6 +54,10 @@
   color: var(--accent-text-2);
 }
 
+:root[data-theme="dark"] .segmented-control button:not(.active) {
+  color: var(--main-text-2);
+}
+
 .header-settings-button {
   background: transparent !important;
   border-color: transparent;

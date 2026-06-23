@@ -15,6 +15,7 @@
   --surface-2: rgba(255, 255, 255, 0.72);
   --surface-3: rgba(255, 255, 255, 0.2);
   --calendar-task-untagged-bg: #ececec;
+  --calendar-task-text: #10201b;
   --surface-disabled: rgba(255, 255, 255, 0.55);
   --overlay-1: rgba(11, 20, 16, 0.4);
   --accent-1: #1d6b50;
@@ -35,7 +36,7 @@
   --main-text-2: #a8b4af;
   --modal-top-text: #6a7e77;
   --accent-text-1: #dbf2e7;
-  --accent-text-2: #222222;
+  --accent-text-2: #ffffff;
   --background-1: #191919;
   --background-2: #191919;
   --background-3: #222222;
@@ -43,6 +44,7 @@
   --surface-2: #222222;
   --surface-3: #222222;
   --calendar-task-untagged-bg: #9b9b9b;
+  --calendar-task-text: var(--background-3);
   --surface-disabled: rgba(34, 34, 34, 0.6);
   --overlay-1: rgba(0, 0, 0, 0.45);
   --accent-1: #2a8a68;

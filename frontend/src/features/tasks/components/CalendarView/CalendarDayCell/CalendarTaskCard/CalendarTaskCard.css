@@ -43,11 +43,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   word-break: break-all;
-  color: var(--accent-text-2);
+  color: var(--calendar-task-text);
 }
 
 .task-compact-time {
   flex: 0 0 auto;
   white-space: nowrap;
-  color: var(--accent-text-2);
+  color: var(--calendar-task-text);
 }

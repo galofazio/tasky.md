@@ -181,6 +181,12 @@ export function useTaskActions({
       notify("error", validationError);
       return;
     }
+    if (!fieldsChanged && !statusChanged) {
+      if (closeAfterSave) {
+        closeTaskModal();
+      }
+      return;
+    }
 
     await runTaskAction(async () => {
       if (task.status === "completed") {
@@ -246,7 +252,7 @@ export function useTaskActions({
         closeTaskModal();
       } else {
         setSelectedTask((current) =>
-          current
+          current?.id === task.id
             ? {
                 ...current,
                 title: nextTitle,

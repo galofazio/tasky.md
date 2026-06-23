@@ -76,6 +76,7 @@ export function TaskCard({
   return (
     <div
       className={`task-card ${compact ? "compact" : ""} ${disabled ? "disabled-task" : ""} ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
+      data-task-open-target="true"
       onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}
       onKeyDown={handleKeyDown}
       draggable={isMovableTask}

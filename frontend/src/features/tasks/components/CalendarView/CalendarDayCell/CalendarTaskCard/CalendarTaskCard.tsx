@@ -57,6 +57,7 @@ export function CalendarTaskCard({
   return (
     <div
       className={`task-compact-item ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
+      data-task-open-target="true"
       style={tagColor ? { backgroundColor: tagColor } : undefined}
       onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}
       onKeyDown={handleKeyDown}

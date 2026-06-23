@@ -83,6 +83,7 @@ export default function App() {
 
       {tasks.selectedTask ? (
         <TaskModal
+          key={tasks.selectedTask.id}
           task={tasks.selectedTask}
           tags={settings.settings.tags}
           anchorRect={tasks.selectedTaskAnchorRect}

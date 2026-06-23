@@ -96,6 +96,7 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
   const [recurrenceWeekdays, setRecurrenceWeekdays] = useState<WeekdayToken[]>(parsedRecurrence.weekdays);
   const titleRef = useRef<HTMLTextAreaElement | null>(null);
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
+  const modalRef = useRef<HTMLElement | null>(null);
 
   const recurrenceValue = useMemo(
     () =>
@@ -205,6 +206,21 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
     handleSave({ closeAfterSave: false });
   }
 
+  useEffect(() => {
+    function handleDocumentPointerDown(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Element) || modalRef.current?.contains(target)) {
+        return;
+      }
+
+      const opensAnotherTask = Boolean(target.closest("[data-task-open-target='true']"));
+      handleSave({ closeAfterSave: !opensAnotherTask });
+    }
+
+    document.addEventListener("pointerdown", handleDocumentPointerDown, true);
+    return () => document.removeEventListener("pointerdown", handleDocumentPointerDown, true);
+  });
+
   function toggleRecurrenceWeekday(weekday: WeekdayToken): void {
     setRecurrenceWeekdays((current) =>
       current.includes(weekday) ? current.filter((value) => value !== weekday) : [...current, weekday]
@@ -228,8 +244,9 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
   }, [description]);
 
   return (
-    <div className="task-floating-layer" onClick={handleSave}>
+    <div className="task-floating-layer">
       <section
+        ref={modalRef}
         className="task-floating-modal"
         onClick={(event) => {
           event.stopPropagation();

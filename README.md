@@ -1,64 +1,129 @@
-# Tasky v1
+# Tasky
 
-Local-first task manager with a React frontend and a Node.js + TypeScript backend. Tasks are stored as plain Markdown lines inside an Obsidian-style vault.
+Tasky is a local-first task manager implemented as a TypeScript modular monolith. It stores tasks as readable Markdown in a user-controlled vault and combines a React interface, an Express REST API, and an optional AI assistant that defaults to LM Studio.
 
-## Structure
+## Features
 
-- `frontend/`: React + TypeScript UI
-- `backend/`: Express + TypeScript API and all business logic
-- `vault/`: sample local vault with `tasks.md`, `completedTasks.md`, and `settings.md`
+- Create, edit, order, complete, reopen, and delete tasks.
+- Week, overdue, and calendar views.
+- Recurring tasks and configurable tags.
+- Plain-text Markdown persistence with `.bak` backups before overwrites.
+- Append-only JSON Lines audit log for important task changes.
+- Vault assistant with persisted chat history, provider selection, and safe generic filesystem tools.
+- OpenAPI specification and interactive Swagger UI.
 
-## Requirements
+## Stack
+
+- Frontend: React 19, TypeScript, Vite.
+- Backend: Node.js 20, Express, TypeScript, Zod.
+- Assistant: provider adapters for LM Studio, OpenAI, and Anthropic.
+- Persistence: Markdown files in a local vault.
+- Testing: Vitest and Supertest.
+- Runtime: Docker Compose, Nginx, Node.js.
+
+## Demo With Docker
+
+Requirements:
+
+- Docker Desktop or Docker Engine with Compose.
+- LM Studio, OpenAI, or Anthropic only if the assistant will be used.
+
+```bash
+docker compose -f compose.yaml -f compose.demo.yaml up --build
+```
+
+Open:
+
+- Application: [http://localhost:5173](http://localhost:5173)
+- Swagger UI: [http://localhost:3001/api-docs](http://localhost:3001/api-docs)
+- Health check: [http://localhost:3001/health](http://localhost:3001/health)
+
+This is the recommended demo command. It seeds tasks for the current week before starting the app. The Docker demo vault is fixed at `/app/vault` inside the containers and is stored in the `tasky_vault` Docker volume; it is not configurable from the Settings UI.
+
+Run Docker without demo seeds:
+
+```bash
+docker compose up --build
+```
+
+Docker stores the vault in an internal named volume, so generated task files are not written to the repository. See [Docker documentation](_docs/docker.md) for seed, assistant provider, and volume details.
+
+## Local Development
+
+Requirements:
 
 - Node.js 20+
+- npm
+- Optional: LM Studio listening on `http://localhost:1234/v1`, or hosted provider API keys for assistant requests
 
-## Setup
+Run the local app with one command:
 
-### Backend
+```bash
+npm run local
+```
+
+This installs backend/frontend dependencies if they are missing, creates `.env` files from `.env.example` if needed, and starts both servers.
+
+To prepare dependencies without starting the app:
+
+```bash
+npm run setup
+```
+
+The frontend runs at `http://localhost:5173`. In local development, `frontend/.env` points API requests directly to `http://localhost:3001/api`.
+
+The local app does not seed by default. It uses the vault path from settings when `TASKY_VAULT_PATH` is not set. Changing the vault folder in Settings creates the required files in the new folder, but it does not copy tasks or assistant chats automatically.
+
+Optional local seed:
 
 ```bash
 cd backend
-npm install
-npm run dev
+npm run seed
 ```
 
-The backend runs on `http://localhost:3001`.
+Configure the assistant in `backend/.env`:
 
-By default it reads `../vault/settings.md`. You can override that by setting `TASKY_SETTINGS_FILE`.
+```env
+ASSISTANT_PROVIDER=lmstudio
+ASSISTANT_MODEL=
+ASSISTANT_BASE_URL=
+ASSISTANT_API_KEY=
+```
 
-### Frontend
+Use `openai` or `anthropic` as `ASSISTANT_PROVIDER` with the same `ASSISTANT_*` variables. See [Assistant design](_docs/assistant.md) for provider defaults, Docker notes, tracing, and tool safety rules.
+
+## Tests And Builds
+
+```bash
+cd backend
+npm test
+npm run build
+```
 
 ```bash
 cd frontend
-npm install
-npm run dev
+npm test
+npm run build
 ```
 
-The frontend runs on `http://localhost:5173` and calls the backend at `http://localhost:3001/api`.
+## Documentation
 
-## Markdown format
+- [Architecture](_docs/architecture.md)
+- [API and Swagger](_docs/api.md)
+- [Docker workflow](_docs/docker.md)
+- [Development guide](_docs/development.md)
+- [Vault data format](_docs/vault-format.md)
+- [Assistant design](_docs/assistant.md)
 
-Pending tasks in `tasks.md`:
+## Repository Layout
 
-```md
-- [ ] date=2026-03-06 | title=Pay rent | time=10:00 | description=Transfer via bank app | recurrence=monthly | location=Home | tag=finance | notePath=Areas/Finance/Rent.md | id=task_001
+```text
+backend/       Express modular monolith: tasks, settings, assistant, shared
+frontend/      React features: tasks, settings, assistant, shared
+_docs/         Technical documentation
+compose.yaml   Full application runtime
 ```
 
-Completed tasks in `completedTasks.md`:
+Backend modules expose limited public APIs from `backend/src/modules/*/index.ts`. Frontend features are composed from `frontend/src/features/*`. See [Architecture](_docs/architecture.md) for dependency rules and extension guidance.
 
-```md
-- [x] date=2026-03-06 | title=Pay rent | time=10:00 | description=Transfer via bank app | recurrence=monthly | location=Home | tag=finance | notePath=Areas/Finance/Rent.md | id=task_001 | completedAt=2026-03-06T10:32:00
-```
-
-## API
-
-- `GET /api/tasks`
-- `GET /api/tasks/week`
-- `GET /api/tasks/month?year=2026&month=3`
-- `POST /api/tasks`
-- `PUT /api/tasks/:id`
-- `DELETE /api/tasks/:id`
-- `POST /api/tasks/:id/complete`
-- `POST /api/tasks/:id/reopen`
-- `GET /api/settings`
-- `PUT /api/settings`
+Tasky intentionally treats the vault as the source of truth. Existing task formatting and business behavior must be preserved when extending the project.

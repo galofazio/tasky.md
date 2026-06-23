@@ -1,0 +1,11 @@
+{
+  "name": "tasky.md-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "local": "node scripts/setup.mjs && node scripts/dev.mjs",
+    "setup": "node scripts/setup.mjs --install"
+  }
+}

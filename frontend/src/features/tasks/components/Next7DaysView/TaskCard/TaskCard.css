@@ -1,0 +1,84 @@
+.task-card {
+  width: 100%;
+  border: 1px solid var(--border-1);
+  background: var(--surface-1);
+  border-radius: 10px;
+  text-align: left;
+  padding: 10px;
+  position: relative;
+}
+
+.task-card.drop-target-active {
+  border-color: var(--accent-border);
+}
+
+.task-card.drop-before::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: -5px;
+  border-top: 2px solid var(--accent-1);
+  pointer-events: none;
+}
+
+.task-card.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -5px;
+  border-top: 2px solid var(--accent-1);
+  pointer-events: none;
+}
+
+.task-card.compact {
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.task-card-layout {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 6px;
+}
+
+.task-card-left {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.task-card-right {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.task-card-title {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.25;
+  font-weight: 400;
+  min-width: 0;
+}
+
+.task-tag-marker {
+  width: 16px;
+  flex: 1;
+  min-height: 20px;
+  border-radius: 4px;
+  background: var(--accent-weak);
+}
+
+.task-card-meta-text {
+  min-width: 0;
+  color: var(--main-text-2);
+}
+
+.disabled-task {
+  opacity: 0.5;
+  background: var(--surface-disabled);
+}

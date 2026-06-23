@@ -12,13 +12,20 @@
 }
 
 .main-layout {
-  display: block;
+  display: flex;
+  flex-direction: column;
   padding: 12px;
   padding-bottom: 0px;
-  height: calc(100% - 54px);
+  height: calc(100% - 54px) !important;
+  min-height: 0;
 }
 
 .content-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: 100%;
+  min-height: 0;
   min-width: 0;
 }
 
@@ -61,4 +68,10 @@
 .error-banner {
   margin-bottom: 8px;
   color: var(--error-1);
+}
+
+@media (max-width: 1100px) {
+  .main-layout {
+    padding-bottom: 12px;
+  }
 }

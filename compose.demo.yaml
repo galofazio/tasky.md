@@ -1,0 +1,19 @@
+services:
+  backend:
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  seed:
+    build:
+      context: ./backend
+    environment:
+      TASKY_SETTINGS_FILE: /app/config/settings.md
+      TASKY_VAULT_PATH: /app/vault
+      VAULT_ROOT: /app/vault
+      USER_TIMEZONE: ${USER_TIMEZONE:-America/Argentina/Buenos_Aires}
+      SEED_FORCE: ${SEED_FORCE:-false}
+    volumes:
+      - tasky_vault:/app/vault
+      - tasky_config:/app/config
+    command: ["npm", "run", "seed:dist"]

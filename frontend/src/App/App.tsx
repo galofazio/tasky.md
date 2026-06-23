@@ -73,7 +73,10 @@ export default function App() {
               flex: 1
             }}
           >
-            <AssistantPanel onTasksMutated={tasks.refreshAfterAssistantTaskMutation} />
+            <AssistantPanel
+              onTasksMutated={tasks.refreshAfterAssistantTaskMutation}
+              onChatDeleted={(message) => toast.notify("success", message)}
+            />
           </section>
         </section>
       </main>
@@ -96,6 +99,7 @@ export default function App() {
           onClose={() => settings.setShowSettings(false)}
           onSubmit={settings.handleSaveSettings}
           onValidationError={(message) => toast.notify("error", message)}
+          onNotice={(message) => toast.notify("warning", message)}
         />
       ) : null}
       <ToastViewport toasts={toast.toasts} onDismiss={toast.dismissToast} />

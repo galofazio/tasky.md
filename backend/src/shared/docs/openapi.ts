@@ -167,6 +167,15 @@ export const openApiDocument = {
           "200": { description: "Chat history", content: { "application/json": { schema: { $ref: "#/components/schemas/ChatHistory" } } } },
           "404": { $ref: "#/components/responses/NotFound" }
         }
+      },
+      delete: {
+        tags: ["Assistant"],
+        summary: "Delete one persisted assistant chat",
+        parameters: [{ name: "chatId", in: "path", required: true, schema: { type: "string" } }],
+        responses: {
+          "204": { description: "Chat deleted" },
+          "404": { $ref: "#/components/responses/NotFound" }
+        }
       }
     }
   },
@@ -267,10 +276,19 @@ export const openApiDocument = {
       },
       Settings: {
         type: "object",
-        required: ["vaultPath", "colorMode", "tags"],
+        required: ["vaultPath", "colorMode", "assistant", "tags"],
         properties: {
           vaultPath: { type: "string" },
           colorMode: { type: "string", enum: ["light", "dark"] },
+          assistant: {
+            type: "object",
+            required: ["provider", "model", "apiKey"],
+            properties: {
+              provider: { type: "string", enum: ["lmstudio", "openai", "anthropic"] },
+              model: { type: "string" },
+              apiKey: { type: "string" }
+            }
+          },
           tags: { type: "array", items: { $ref: "#/components/schemas/TagSetting" } }
         }
       },

@@ -6,23 +6,6 @@
   overflow-x: auto;
   overflow-y: hidden;
   padding-bottom: 8px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-1) transparent;
-}
-
-.week-grid::-webkit-scrollbar {
-  height: 10px;
-}
-
-.week-grid::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.week-grid::-webkit-scrollbar-thumb {
-  background: var(--border-1);
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
 }
 
 .day-column {

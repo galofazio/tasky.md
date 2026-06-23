@@ -7,6 +7,11 @@ import { feedbackMessages } from "../../../shared/feedback/messages";
 const initialSettings: Settings = {
   vaultPath: "",
   colorMode: "light",
+  assistant: {
+    provider: "lmstudio",
+    model: "qwen3-coder-30b",
+    apiKey: "lm-studio"
+  },
   tags: []
 };
 

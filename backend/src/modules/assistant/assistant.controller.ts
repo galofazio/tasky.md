@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
 import {
+  deleteAssistantChat,
   getAssistantChatHistory,
   getAssistantChats,
   sendAssistantMessage
@@ -27,4 +28,10 @@ export async function listAssistantChats(_request: Request, response: Response):
 export async function getAssistantChat(request: Request, response: Response): Promise<void> {
   const { chatId } = assistantChatParamsSchema.parse(request.params);
   response.json(await getAssistantChatHistory(chatId));
+}
+
+export async function deleteAssistantChatHandler(request: Request, response: Response): Promise<void> {
+  const { chatId } = assistantChatParamsSchema.parse(request.params);
+  await deleteAssistantChat(chatId);
+  response.status(204).send();
 }

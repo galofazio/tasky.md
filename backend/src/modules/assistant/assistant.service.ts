@@ -1,5 +1,6 @@
 import {
   appendChatExchange,
+  deleteChatHistory,
   listChatSummaries,
   loadChatHistory,
   loadExistingChatHistory
@@ -33,4 +34,8 @@ export async function getAssistantChatHistory(chatId: string) {
     updatedAt: chat.updatedAt,
     messages: chat.entries
   };
+}
+
+export async function deleteAssistantChat(chatId: string): Promise<void> {
+  await deleteChatHistory(chatId);
 }

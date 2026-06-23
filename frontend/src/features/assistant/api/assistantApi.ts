@@ -13,5 +13,9 @@ export const assistantApi = {
     }),
   listChats: () => apiRequest<{ chats: AssistantChatSummary[] }>("/assistant/chats"),
   getChatHistory: (chatId: string) =>
-    apiRequest<AssistantChatHistoryResponse>(`/assistant/chats/${chatId}`)
+    apiRequest<AssistantChatHistoryResponse>(`/assistant/chats/${chatId}`),
+  deleteChat: (chatId: string) =>
+    apiRequest<void>(`/assistant/chats/${chatId}`, {
+      method: "DELETE"
+    })
 };

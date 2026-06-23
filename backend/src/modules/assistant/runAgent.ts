@@ -119,7 +119,7 @@ export type RunAgentInput = {
 
 export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
   const { message, chatHistory } = input;
-  const provider = createAssistantProvider();
+  const provider = await createAssistantProvider();
   const runtimeContext = buildRuntimeTemporalContext(message);
   const runtimeInstruction = buildRuntimeContextInstruction(runtimeContext);
   const scheduleEvidence = await queryDeterministicScheduleEvidence(message, runtimeContext);

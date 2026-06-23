@@ -22,7 +22,12 @@ function givenBarrelSampleValues(): {
 } {
   return {
     colorMode: "light",
-    settings: { vaultPath: "vault", colorMode: "light", tags: [] },
+    settings: {
+      vaultPath: "vault",
+      colorMode: "light",
+      assistant: { provider: "lmstudio", model: "qwen3-coder-30b", apiKey: "lm-studio" },
+      tags: []
+    },
     tag: { title: "work", hex: "#B8D8BA" },
     task: { id: "task_1", date: "2026-03-09", title: "Write tests", status: "pending" },
     input: { date: "2026-03-09", title: "Write tests" },

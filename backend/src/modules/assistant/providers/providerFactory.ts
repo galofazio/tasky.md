@@ -1,8 +1,5 @@
 import {
-  getAssistantApiKey,
-  getAssistantBaseUrl,
-  getAssistantModelName,
-  getAssistantProviderName
+  getAssistantRuntimeConfig
 } from "../modelConfig.js";
 import type { AssistantProvider, AssistantProviderName } from "./assistantProvider.js";
 import { createAnthropicProvider } from "./anthropicProvider.js";
@@ -10,18 +7,16 @@ import { createLmStudioProvider } from "./lmStudioProvider.js";
 import { createOpenAiProvider } from "./openAiProvider.js";
 import { AssistantProviderError } from "./providerErrors.js";
 
-function requireApiKey(providerName: AssistantProviderName): string {
-  const apiKey = getAssistantApiKey(providerName);
+function requireApiKey(providerName: AssistantProviderName, apiKey: string | undefined): string {
   if (!apiKey) {
     throw new AssistantProviderError(providerName, new Error("Missing ASSISTANT_API_KEY"));
   }
   return apiKey;
 }
 
-export function createAssistantProvider(providerName = getAssistantProviderName()): AssistantProvider {
-  const modelName = getAssistantModelName(providerName);
-  const apiKey = requireApiKey(providerName);
-  const baseURL = getAssistantBaseUrl(providerName);
+export async function createAssistantProvider(): Promise<AssistantProvider> {
+  const { providerName, baseURL, modelName, apiKey: configuredApiKey } = await getAssistantRuntimeConfig();
+  const apiKey = requireApiKey(providerName, configuredApiKey);
 
   switch (providerName) {
     case "lmstudio":

@@ -80,6 +80,7 @@ function givenUpdatedSettings(vaultPath: string) {
   return {
     vaultPath,
     colorMode: "light" as const,
+    assistant: { provider: "openai" as const, model: "gpt-4o-mini", apiKey: "test-key" },
     tags: [{ title: "work", hex: "#B8D8BA" }]
   };
 }

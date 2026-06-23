@@ -1,6 +1,7 @@
 import {
   getUserTimeZone
 } from "../../shared/config/environment.js";
+import { getSettings } from "../settings/index.js";
 import type { AssistantProviderName } from "./providers/assistantProvider.js";
 
 const DEFAULT_MAX_STEPS = 8;
@@ -109,4 +110,22 @@ export function getAssistantApiKey(providerName = getAssistantProviderName()): s
     default:
       return undefined;
   }
+}
+
+export type AssistantRuntimeConfig = {
+  providerName: AssistantProviderName;
+  baseURL?: string;
+  modelName: string;
+  apiKey?: string;
+};
+
+export async function getAssistantRuntimeConfig(): Promise<AssistantRuntimeConfig> {
+  const settings = await getSettings();
+  const providerName = settings.assistant.provider;
+  return {
+    providerName,
+    baseURL: getAssistantBaseUrl(providerName),
+    modelName: settings.assistant.model.trim() || getAssistantModelName(providerName),
+    apiKey: settings.assistant.apiKey.trim() || getAssistantApiKey(providerName)
+  };
 }

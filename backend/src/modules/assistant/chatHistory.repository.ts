@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { getAssistantVaultRoot } from "../../shared/config/environment.js";
 import { NotFoundError } from "../../shared/http/httpError.js";
@@ -251,6 +251,23 @@ export async function loadExistingChatHistory(chatId: string): Promise<StoredCha
     }
     throw error;
   }
+}
+
+export async function deleteChatHistory(chatId: string): Promise<void> {
+  const normalizedChatId = normalizeChatId(chatId);
+  const filePath = getChatFilePath(normalizedChatId);
+
+  try {
+    await readFile(filePath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      throw new NotFoundError("Chat not found");
+    }
+    throw error;
+  }
+
+  await rm(filePath);
+  await rm(`${filePath}.bak`, { force: true });
 }
 
 export async function appendChatExchange(chatId: string, userMessage: string, assistantReply: string): Promise<void> {

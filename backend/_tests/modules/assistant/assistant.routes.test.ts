@@ -8,12 +8,14 @@ vi.mock("../../../src/modules/assistant/chatHistory.repository.js", () => ({
   loadChatHistory: vi.fn(),
   loadExistingChatHistory: vi.fn(),
   listChatSummaries: vi.fn(),
-  appendChatExchange: vi.fn()
+  appendChatExchange: vi.fn(),
+  deleteChatHistory: vi.fn()
 }));
 
 import { assistantRouter } from "../../../src/modules/assistant/assistant.routes.js";
 import {
   appendChatExchange,
+  deleteChatHistory,
   listChatSummaries,
   loadChatHistory,
   loadExistingChatHistory
@@ -110,17 +112,32 @@ describe("assistant routes", () => {
       messages: [{ role: "user", content: "hello", timestamp: "2026-03-09T12:00:00.000Z" }]
     });
   });
+
+  it("deletes one chat history on DELETE /chats/:chatId", async () => {
+    vi.mocked(deleteChatHistory).mockResolvedValue();
+    const givenHandler = givenRouteHandler("/chats/:chatId", "delete");
+    const givenContext = givenExpressContext({ params: { chatId: "chat_1" } });
+
+    await whenCallingRouteHandler(givenHandler, givenContext);
+
+    expect(deleteChatHistory).toHaveBeenCalledWith("chat_1");
+    expect(givenContext.response.status).toHaveBeenCalledWith(204);
+    expect(givenContext.response.send).toHaveBeenCalledWith();
+  });
 });
 
-function givenRouteHandler(path: string, method: "post" | "get"): RequestHandler {
+function givenRouteHandler(path: string, method: "post" | "get" | "delete"): RequestHandler {
   const layer = assistantRouter.stack.find((stackLayer) => stackLayer.route?.path === path && stackLayer.route?.methods?.[method]);
   return layer?.route?.stack?.[0]?.handle;
 }
 
 function givenExpressContext(overrides?: { body?: unknown; params?: unknown }) {
   const request = { body: overrides?.body, params: overrides?.params } as unknown as Parameters<RequestHandler>[0];
+  const responseStatus = vi.fn().mockReturnThis();
   const response = {
-    json: vi.fn()
+    json: vi.fn(),
+    status: responseStatus,
+    send: vi.fn()
   } as unknown as Parameters<RequestHandler>[1];
   const next = vi.fn() as Parameters<RequestHandler>[2];
 

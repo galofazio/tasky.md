@@ -82,7 +82,7 @@ export function Next7DaysView({
   }
 
   return (
-    <section className="week-grid">
+    <section className="week-grid custom-scrollbar">
       <OverdueColumn
         tasks={data.overdue}
         getTagColor={getTagColor}

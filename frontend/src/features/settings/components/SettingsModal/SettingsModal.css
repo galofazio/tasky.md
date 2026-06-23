@@ -9,12 +9,42 @@
 }
 
 .task-form input,
-.task-form textarea {
+.task-form textarea,
+.task-form select {
+  width: 100%;
   border-radius: 8px;
   border: 1px solid var(--input-border);
   padding: 10px 12px;
   background: var(--background-3);
   color: var(--main-text-1);
+  font: inherit;
+}
+
+.task-form input,
+.task-form select {
+  min-height: 40px;
+}
+
+.modal-card:has(.settings-form) {
+  width: min(900px, 100%);
+}
+
+.settings-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.85fr);
+  gap: 18px;
+}
+
+.settings-column {
+  display: grid;
+  grid-template-rows: auto 66px 66px auto;
+  align-content: start;
+  gap: 10px;
+}
+
+.settings-column h3 {
+  margin: 0 0 2px;
+  font-size: 0.95rem;
 }
 
 .settings-mode-toggle {
@@ -30,6 +60,7 @@
   padding: 8px 12px;
   background: transparent;
   color: var(--main-text-1);
+  font: inherit;
 }
 
 .settings-mode-toggle .active {
@@ -39,4 +70,10 @@
 
 .settings-form textarea {
   min-height: 140px;
+}
+
+@media (max-width: 720px) {
+  .settings-columns {
+    grid-template-columns: 1fr;
+  }
 }

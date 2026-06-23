@@ -8,8 +8,14 @@ import {
   writeSettingsContent
 } from "./settings.repository.js";
 import { settingsSchema } from "./settings.schema.js";
-import type { Settings } from "./settings.type.js";
+import type { AssistantSettings, AssistantSettingsProvider, Settings } from "./settings.type.js";
 import type { TagSetting } from "./tag-setting.type.js";
+
+const DEFAULT_ASSISTANT_PROVIDER: AssistantSettingsProvider = "lmstudio";
+const DEFAULT_LM_STUDIO_MODEL = "qwen3-coder-30b";
+const DEFAULT_LM_STUDIO_API_KEY = "lm-studio";
+const DEFAULT_OPENAI_MODEL = "gpt-4.1-mini";
+const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-6";
 
 function getNonEmptyTrimmedLines(content: string): string[] {
   return content
@@ -29,6 +35,62 @@ function parseColorModeLine(line: string): Settings["colorMode"] | null {
   return line.slice("colorMode:".length).trim() === "dark" ? "dark" : "light";
 }
 
+function normalizeAssistantProvider(provider: string | undefined): AssistantSettingsProvider {
+  const normalizedProvider = provider?.trim().toLowerCase();
+  if (normalizedProvider === "lmstudio" || normalizedProvider === "lm-studio") {
+    return "lmstudio";
+  }
+  if (normalizedProvider === "openai" || normalizedProvider === "anthropic") {
+    return normalizedProvider;
+  }
+  return DEFAULT_ASSISTANT_PROVIDER;
+}
+
+function getDefaultAssistantModel(provider: AssistantSettingsProvider): string {
+  const configuredModel = process.env.ASSISTANT_MODEL?.trim();
+  if (configuredModel) {
+    return configuredModel;
+  }
+
+  switch (provider) {
+    case "lmstudio":
+      return DEFAULT_LM_STUDIO_MODEL;
+    case "openai":
+      return DEFAULT_OPENAI_MODEL;
+    case "anthropic":
+      return DEFAULT_ANTHROPIC_MODEL;
+    default:
+      return DEFAULT_LM_STUDIO_MODEL;
+  }
+}
+
+function createDefaultAssistantSettings(): AssistantSettings {
+  const provider = normalizeAssistantProvider(process.env.ASSISTANT_PROVIDER);
+  return {
+    provider,
+    model: getDefaultAssistantModel(provider),
+    apiKey: process.env.ASSISTANT_API_KEY?.trim() || (provider === "lmstudio" ? DEFAULT_LM_STUDIO_API_KEY : "")
+  };
+}
+
+function parseAssistantSettingLine(line: string, assistant: AssistantSettings): void {
+  const [key, ...valueParts] = line.split(":");
+  const value = valueParts.join(":").trim();
+  switch (key?.trim()) {
+    case "provider":
+      assistant.provider = normalizeAssistantProvider(value);
+      break;
+    case "model":
+      assistant.model = value;
+      break;
+    case "apiKey":
+      assistant.apiKey = value;
+      break;
+    default:
+      break;
+  }
+}
+
 function parseTagFromLine(line: string): TagSetting | null {
   if (!line.startsWith("- ")) {
     return null;
@@ -45,14 +107,17 @@ function parseTagFromLine(line: string): TagSetting | null {
 function parseSettingsContent(content: string): Settings {
   let vaultPath = "";
   let colorMode: Settings["colorMode"] = "light";
+  const assistant = createDefaultAssistantSettings();
   const tags: TagSetting[] = [];
   let isInsideTagsSection = false;
+  let isInsideAssistantSection = false;
 
   for (const line of getNonEmptyTrimmedLines(content)) {
     const parsedVaultPath = parseVaultPathLine(line);
     if (parsedVaultPath !== null) {
       vaultPath = parsedVaultPath;
       isInsideTagsSection = false;
+      isInsideAssistantSection = false;
       continue;
     }
 
@@ -60,11 +125,24 @@ function parseSettingsContent(content: string): Settings {
     if (parsedColorMode !== null) {
       colorMode = parsedColorMode;
       isInsideTagsSection = false;
+      isInsideAssistantSection = false;
+      continue;
+    }
+
+    if (line === "assistant:") {
+      isInsideAssistantSection = true;
+      isInsideTagsSection = false;
       continue;
     }
 
     if (line === "tags:") {
       isInsideTagsSection = true;
+      isInsideAssistantSection = false;
+      continue;
+    }
+
+    if (isInsideAssistantSection) {
+      parseAssistantSettingLine(line, assistant);
       continue;
     }
 
@@ -76,11 +154,21 @@ function parseSettingsContent(content: string): Settings {
     }
   }
 
-  return settingsSchema.parse({ vaultPath, colorMode, tags });
+  return settingsSchema.parse({ vaultPath, colorMode, assistant, tags });
 }
 
 function serializeSettings(settings: Settings): string {
-  const lines = [`vaultPath: ${settings.vaultPath}`, `colorMode: ${settings.colorMode}`, "", "tags:"];
+  const lines = [
+    `vaultPath: ${settings.vaultPath}`,
+    `colorMode: ${settings.colorMode}`,
+    "",
+    "assistant:",
+    `provider: ${settings.assistant.provider}`,
+    `model: ${settings.assistant.model}`,
+    `apiKey: ${settings.assistant.apiKey}`,
+    "",
+    "tags:"
+  ];
   for (const tag of settings.tags) {
     lines.push(`- ${tag.title} | ${tag.hex}`);
   }
@@ -91,6 +179,7 @@ function createDefaultSettings(): Settings {
   return {
     vaultPath: getDefaultVaultPath().replace(/\\/g, "/"),
     colorMode: "light",
+    assistant: createDefaultAssistantSettings(),
     tags: [
       { title: "work", hex: "#B8D8BA" },
       { title: "personal", hex: "#F4C7AB" },

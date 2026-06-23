@@ -41,6 +41,7 @@ function givenSettingsPayload() {
   return {
     vaultPath: "vault",
     colorMode: "light" as const,
+    assistant: { provider: "lmstudio" as const, model: "qwen3-coder-30b", apiKey: "lm-studio" },
     tags: []
   };
 }

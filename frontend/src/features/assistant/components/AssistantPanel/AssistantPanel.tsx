@@ -1,5 +1,6 @@
-import type { FormEvent } from "react";
+import type { FormEvent, MouseEvent } from "react";
 import { useEffect, useRef, useState } from "react";
+import { feedbackMessages } from "../../../../shared/feedback/messages";
 import { assistantApi } from "../../api/assistantApi";
 import type { AssistantChatResponse, AssistantChatSummary } from "../../types/assistant.types";
 import "./AssistantPanel.css";
@@ -20,6 +21,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
 
 type AssistantPanelProps = {
   onTasksMutated?: () => Promise<void> | void;
+  onChatDeleted?: (message: string) => void;
 };
 
 function getErrorMessage(error: unknown): string {
@@ -40,7 +42,7 @@ function formatChatTimestamp(iso: string): string {
   });
 }
 
-export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
+export function AssistantPanel({ onTasksMutated, onChatDeleted }: AssistantPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [draft, setDraft] = useState("");
   const [chatId, setChatId] = useState<string | undefined>(undefined);
@@ -49,9 +51,12 @@ export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
   const [loading, setLoading] = useState(false);
   const [loadingChats, setLoadingChats] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [error, setError] = useState("");
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const historyMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!messagesContainerRef.current) {
@@ -64,6 +69,31 @@ export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
   useEffect(() => {
     void loadChats();
   }, []);
+
+  useEffect(() => {
+    if (!historyOpen) {
+      return;
+    }
+
+    function handleDocumentMouseDown(event: MouseEvent) {
+      if (!historyMenuRef.current?.contains(event.target as Node)) {
+        setHistoryOpen(false);
+      }
+    }
+
+    function handleDocumentKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setHistoryOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleDocumentMouseDown);
+    document.addEventListener("keydown", handleDocumentKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleDocumentMouseDown);
+      document.removeEventListener("keydown", handleDocumentKeyDown);
+    };
+  }, [historyOpen]);
 
   useEffect(() => {
     if (!composerRef.current) {
@@ -108,6 +138,7 @@ export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
       const response = await assistantApi.getChatHistory(nextChatId);
       setChatId(response.chatId);
       setChatTitle(response.chatTitle || knownTitle || "Chat");
+      setHistoryOpen(false);
       setMessages(
         response.messages.length
           ? response.messages.map((message) => ({ role: message.role, content: message.content }))
@@ -125,6 +156,39 @@ export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
     setChatTitle("New chat");
     setMessages(INITIAL_MESSAGES);
     setError("");
+    setHistoryOpen(false);
+  }
+
+  async function deleteChat(targetChatId: string) {
+    if (loading || loadingHistory || deletingChatId) {
+      return;
+    }
+
+    setDeletingChatId(targetChatId);
+    setError("");
+    try {
+      await assistantApi.deleteChat(targetChatId);
+      setChats((current) => current.filter((chat) => chat.chatId !== targetChatId));
+      if (targetChatId === chatId) {
+        setChatId(undefined);
+        setChatTitle("New chat");
+        setMessages(INITIAL_MESSAGES);
+      }
+      onChatDeleted?.(feedbackMessages.assistantChatDeleted);
+    } catch (caughtError) {
+      setError(getErrorMessage(caughtError));
+    } finally {
+      setDeletingChatId(null);
+    }
+  }
+
+  function handleHistoryItemClick(event: MouseEvent<HTMLButtonElement>, chat: AssistantChatSummary): void {
+    if ((event.target as HTMLElement).closest("[data-history-action='delete']")) {
+      void deleteChat(chat.chatId);
+      return;
+    }
+
+    void selectChat(chat.chatId, chat.title);
   }
 
   async function submitDraftMessage() {
@@ -182,33 +246,50 @@ export function AssistantPanel({ onTasksMutated }: AssistantPanelProps) {
   return (
     <section className="panel assistant-panel">
       <header className="assistant-header">
-        <h2>Assistant - {chatTitle}</h2>
+        <div className="assistant-title-menu" ref={historyMenuRef}>
+          <button
+            className="assistant-title-button"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={historyOpen}
+            onClick={() => setHistoryOpen((current) => !current)}
+            disabled={loadingHistory}
+          >
+            <span>{chatTitle}</span>
+            <span className="assistant-title-chevron" aria-hidden="true" />
+          </button>
+
+          {historyOpen ? (
+            <div className="assistant-history-menu custom-scrollbar" role="menu">
+              {loadingChats ? <p className="assistant-history-empty muted">Loading chats...</p> : null}
+              {!loadingChats && !chats.length ? <p className="assistant-history-empty muted">No chats yet.</p> : null}
+              {chats.map((chat) => (
+                <button
+                  key={chat.chatId}
+                  className={`assistant-history-item ${chat.chatId === chatId ? "active" : ""}`}
+                  type="button"
+                  role="menuitem"
+                  onClick={(event) => handleHistoryItemClick(event, chat)}
+                  disabled={loading || loadingHistory || deletingChatId === chat.chatId}
+                >
+                  <span className="assistant-history-text">
+                    <span className="assistant-chat-title">{chat.title}</span>
+                    <span className="assistant-chat-meta">{formatChatTimestamp(chat.updatedAt)}</span>
+                  </span>
+                  <span className="assistant-history-delete" data-history-action="delete" title="Delete chat">
+                    Delete
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
         <button className="secondary-button" type="button" onClick={startNewChat} disabled={loading || loadingHistory}>
           New chat
         </button>
       </header>
 
       <div className="assistant-workspace">
-        <aside className="assistant-chats">
-          <h3>History</h3>
-          {loadingChats ? <p className="muted">Loading chats...</p> : null}
-          {!loadingChats && !chats.length ? <p className="muted">No chats yet.</p> : null}
-          <div className="assistant-chat-list">
-            {chats.map((chat) => (
-              <button
-                key={chat.chatId}
-                className={`assistant-chat-item ${chat.chatId === chatId ? "active" : ""}`}
-                type="button"
-                onClick={() => void selectChat(chat.chatId, chat.title)}
-                disabled={loading || loadingHistory}
-              >
-                <span className="assistant-chat-title">{chat.title}</span>
-                <span className="assistant-chat-meta">{formatChatTimestamp(chat.updatedAt)}</span>
-              </button>
-            ))}
-          </div>
-        </aside>
-
         <div className="assistant-thread">
           <div className="assistant-messages" ref={messagesContainerRef}>
             {messages.map((message, index) => (

@@ -10,6 +10,13 @@
   line-height: 1.25;
 }
 
+.header-month-navigator .secondary-button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: var(--surface-3);
+}
+
 @media (max-width: 720px) {
   .header-month-navigator {
     justify-content: center;

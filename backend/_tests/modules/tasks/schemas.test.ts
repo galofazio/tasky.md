@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { settingsSchema } from "../../../src/modules/settings/settings.schema.js";
-import { dayQuerySchema, taskInputSchema } from "../../../src/modules/tasks/task.schema.js";
+import { dayQuerySchema, taskInputSchema, tasksQuerySchema } from "../../../src/modules/tasks/task.schema.js";
 
 describe("validatorsUtil", () => {
   it("validates task input", () => {
@@ -60,6 +60,14 @@ describe("validatorsUtil", () => {
     expect(() =>
       taskInputSchema.parse({ date: "2026-03-09", title: "Write tests", description: "   " })
     ).toThrow();
+  });
+
+  it("validates combinable task query parameters", () => {
+    expect(tasksQuerySchema.parse({ status: ["pending", "archived"], priority: "high", year: "2026", month: "6" })).toMatchObject({
+      status: ["pending", "archived"], priority: ["high"], year: 2026, month: 6
+    });
+    expect(() => tasksQuerySchema.parse({ date: "2026-06-27", year: "2026" })).toThrow();
+    expect(() => tasksQuerySchema.parse({ month: "6" })).toThrow();
   });
 });
 

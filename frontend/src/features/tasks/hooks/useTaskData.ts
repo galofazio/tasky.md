@@ -18,13 +18,28 @@ function buildNext7Dates(today = new Date()): string[] {
 }
 
 export function useTaskData(currentYear: number, currentMonth: number) {
+  const [todayKey, setTodayKey] = useState(() => toLocalDateString(new Date()));
   const [weekPendingByDate, setWeekPendingByDate] = useState<Record<string, Task[]>>({});
   const [weekCompletedByDate, setWeekCompletedByDate] = useState<Record<string, Task[]>>({});
   const [overdueTasks, setOverdueTasks] = useState<Task[]>([]);
   const [monthPendingByDate, setMonthPendingByDate] = useState<Record<string, Task[]>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const weekDates = useMemo(() => buildNext7Dates(), []);
+  const weekDates = useMemo(() => buildNext7Dates(), [todayKey]);
+
+  useEffect(() => {
+    let timer = 0;
+    const scheduleNextDay = () => {
+      const now = new Date();
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      timer = window.setTimeout(() => {
+        setTodayKey(toLocalDateString(new Date()));
+        scheduleNextDay();
+      }, nextMidnight.getTime() - now.getTime() + 1000);
+    };
+    scheduleNextDay();
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const weekData: WeekResponse = useMemo(
     () => ({

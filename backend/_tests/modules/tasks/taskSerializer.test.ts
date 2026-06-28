@@ -9,6 +9,7 @@ describe("taskSerializer", () => {
     const whenTaskIsSerialized = whenSerializingTask(givenTask);
 
     thenSerializedTaskContainsCompletedAt(whenTaskIsSerialized);
+    expect(whenTaskIsSerialized).toContain("priority=medium");
   });
 });
 

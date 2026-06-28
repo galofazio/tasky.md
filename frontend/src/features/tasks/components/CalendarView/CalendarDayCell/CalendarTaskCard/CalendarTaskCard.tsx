@@ -1,4 +1,4 @@
-import { useState, type DragEvent, type KeyboardEvent } from "react";
+import { useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
 import type { Task } from "../../../../types/task.types";
 import "./CalendarTaskCard.css";
 
@@ -20,6 +20,7 @@ export function CalendarTaskCard({
   onDropOnTask
 }: CalendarTaskCardProps) {
   const isMovableTask = task.status !== "completed";
+  const priorityAccent = task.priority === "high" ? "#ef665c" : task.priority === "low" ? "#58aaf5" : "#ffd45e";
   const [isDragOver, setIsDragOver] = useState(false);
   const [dropPosition, setDropPosition] = useState<"before" | "after" | null>(null);
 
@@ -58,7 +59,7 @@ export function CalendarTaskCard({
     <div
       className={`task-compact-item ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
       data-task-open-target="true"
-      style={tagColor ? { backgroundColor: tagColor } : undefined}
+      style={{ "--task-accent": tagColor || priorityAccent } as CSSProperties}
       onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}
       onKeyDown={handleKeyDown}
       draggable={isMovableTask}
@@ -75,6 +76,7 @@ export function CalendarTaskCard({
       tabIndex={0}
     >
       <span className="task-compact-title">{task.title}</span>
+      {task.priority && task.priority !== "medium" ? <span className={`task-compact-priority priority-${task.priority}`}>{task.priority}</span> : null}
       {task.time ? <span className="task-compact-time">| {task.time}</span> : null}
     </div>
   );

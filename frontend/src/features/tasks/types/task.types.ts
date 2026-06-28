@@ -1,4 +1,6 @@
 export type TaskStatus = "pending" | "inprogress" | "completed";
+export type EffectiveTaskStatus = TaskStatus | "archived";
+export type TaskPriority = "low" | "medium" | "high";
 
 export type Task = {
   id: string;
@@ -13,12 +15,15 @@ export type Task = {
   notePath?: string;
   completedAt?: string;
   status: TaskStatus;
+  priority?: TaskPriority;
+  effectiveStatus?: EffectiveTaskStatus;
 };
 
 export type TaskInput = {
   date: string;
   title: string;
   status?: TaskStatus;
+  priority?: TaskPriority;
   order?: number;
   time?: string;
   description?: string;
@@ -50,6 +55,25 @@ export type MonthResponse = {
 };
 
 export type AllTasksResponse = {
+  tasks: Task[];
   pending: Task[];
   completed: Task[];
+  archived: Task[];
+  counts: Record<EffectiveTaskStatus, number>;
 };
+
+export type TaskQuery = {
+  q?: string;
+  statuses?: EffectiveTaskStatus[];
+  priorities?: TaskPriority[];
+  tags?: string[];
+  date?: string;
+  year?: number;
+  month?: number;
+  dateFrom?: string;
+  dateTo?: string;
+  sort?: "date" | "priority" | "status";
+  direction?: "asc" | "desc";
+};
+
+export type TaskGroupBy = "none" | "tag" | "status";

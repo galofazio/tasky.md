@@ -2,7 +2,7 @@
   font-family: "Space Grotesk", sans-serif;
   line-height: 1.4;
   font-weight: 400;
-  --border-1: #808080;
+  --border-1: rgba(26, 52, 42, 0.24);
   --main-text-1: #10201b;
   --main-text-2: #53625d;
   --modal-top-text: #0d1613;
@@ -18,7 +18,8 @@
   --calendar-task-text: #10201b;
   --surface-disabled: rgba(255, 255, 255, 0.55);
   --overlay-1: rgba(11, 20, 16, 0.4);
-  --accent-1: #1d6b50;
+  --accent-1: #267d5d;
+  --accent-2: #31936d;
   --accent-weak: rgba(29, 107, 80, 0.12);
   --accent-border: rgba(29, 107, 80, 0.2);
   --danger-1: #a6403b;
@@ -28,35 +29,40 @@
   --panel-border: rgba(16, 32, 27, 0.1);
   --input-border: rgba(16, 32, 27, 0.12);
   --calendar-tile-border: rgba(16, 32, 27, 0.07);
+  --header-bg: rgba(244, 241, 232, 0.9);
+  --surface-hover: rgba(255, 255, 255, 0.96);
 }
 
 :root[data-theme="dark"] {
-  --border-1: #505050;
-  --main-text-1: #e7ebe8;
-  --main-text-2: #a8b4af;
+  --border-1: rgba(178, 201, 190, 0.28);
+  --main-text-1: #f1f3f2;
+  --main-text-2: #929c97;
   --modal-top-text: #6a7e77;
   --accent-text-1: #dbf2e7;
   --accent-text-2: #ffffff;
-  --background-1: #191919;
-  --background-2: #191919;
-  --background-3: #222222;
-  --surface-1: #222222;
-  --surface-2: #222222;
-  --surface-3: #222222;
+  --background-1: #0b0e0d;
+  --background-2: #0f1211;
+  --background-3: #181c1a;
+  --surface-1: rgba(29, 34, 32, 0.9);
+  --surface-2: rgba(23, 28, 26, 0.86);
+  --surface-3: rgba(255, 255, 255, 0.035);
   --calendar-task-untagged-bg: #9b9b9b;
   --calendar-task-text: var(--background-3);
   --surface-disabled: rgba(34, 34, 34, 0.6);
   --overlay-1: rgba(0, 0, 0, 0.45);
-  --accent-1: #2a8a68;
+  --accent-1: #2f8f69;
+  --accent-2: #56b489;
   --accent-weak: rgba(42, 138, 104, 0.12);
   --accent-border: rgba(42, 138, 104, 0.26);
   --danger-1: #db7f78;
   --danger-border: rgba(219, 127, 120, 0.28);
   --error-1: #db7f78;
   --shadow-1: 0 16px 36px rgba(0, 0, 0, 0.28);
-  --panel-border: rgba(255, 255, 255, 0.08);
-  --input-border: rgba(255, 255, 255, 0.14);
-  --calendar-tile-border: rgba(255, 255, 255, 0.08);
+  --panel-border: rgba(180, 206, 193, 0.17);
+  --input-border: rgba(180, 206, 193, 0.22);
+  --calendar-tile-border: rgba(180, 206, 193, 0.15);
+  --header-bg: rgba(15, 18, 17, 0.92);
+  --surface-hover: rgba(40, 47, 44, 0.96);
 }
 
 * {
@@ -78,8 +84,25 @@ body {
   min-height: 100vh;
   color: var(--main-text-1);
   background:
-    radial-gradient(circle at top left, color-mix(in srgb, var(--background-1) 80%, transparent) 0%, transparent 35%),
+    radial-gradient(circle at 10% 0%, color-mix(in srgb, var(--accent-1) 7%, transparent) 0%, transparent 32%),
+    radial-gradient(circle at 85% 100%, color-mix(in srgb, var(--accent-1) 4%, transparent) 0%, transparent 35%),
     linear-gradient(135deg, var(--background-2) 0%, var(--background-1) 100%);
+  background-attachment: fixed;
+}
+
+button,
+input,
+textarea,
+select {
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
 }
 
 button,

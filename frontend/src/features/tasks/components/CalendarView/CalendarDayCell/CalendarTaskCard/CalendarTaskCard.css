@@ -1,15 +1,21 @@
 .task-compact-item {
   width: 100%;
   border: 1px solid var(--border-1);
-  background: var(--calendar-task-untagged-bg);
+  background: var(--surface-1);
   border-radius: 8px;
   text-align: left;
-  padding: 0 6px;
-  min-height: 24px;
+  padding: 4px 8px 4px 11px;
+  min-height: 30px;
   display: flex;
   align-items: center;
   gap: 6px;
   position: relative;
+  overflow: hidden;
+  box-shadow: inset 4px 0 0 var(--task-accent, var(--accent-2));
+}
+
+.task-compact-item:hover {
+  background: var(--surface-hover);
 }
 
 .task-compact-item.drop-target-active {
@@ -43,11 +49,22 @@
   overflow: hidden;
   text-overflow: ellipsis;
   word-break: break-all;
-  color: var(--calendar-task-text);
+  color: var(--main-text-1);
 }
 
 .task-compact-time {
   flex: 0 0 auto;
   white-space: nowrap;
-  color: var(--calendar-task-text);
+  color: var(--main-text-2);
+}
+
+.task-compact-priority {
+  flex: 0 0 auto;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  color: var(--main-text-2);
+}
+
+.task-compact-priority.priority-high {
+  color: var(--danger-1);
 }

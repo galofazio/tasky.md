@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { getAssistantVaultRoot } from "../../shared/config/environment.js";
-import { parseTaskLine, type Task } from "../tasks/index.js";
+import { getEffectiveTaskStatus, parseTaskLine, type Task } from "../tasks/index.js";
 import type { ResolvedDateReference, RuntimeTemporalContext } from "./runtimeContext.js";
 
 const IGNORED_DIRECTORY_NAMES = new Set([".git", "node_modules"]);
@@ -160,8 +160,11 @@ export async function queryDeterministicScheduleEvidence(
   );
 
   const allParsedTasks = parsedByFile.flat();
+  const includeArchived = /\b(archiv(?:e|ed|es)?|history|historical)\b/i.test(message);
+  const now = new Date(temporalContext.nowIso);
   const matchedTasks = allParsedTasks
     .filter((task) => isTaskMatchingResolvedDates(task.date, temporalContext.resolvedDates))
+    .filter((task) => includeArchived || getEffectiveTaskStatus(task, now, temporalContext.timezone) !== "archived")
     .sort(compareTaskEvidence);
 
   return {
@@ -236,7 +239,8 @@ export function buildStandardizedScheduleAnswer(evidence: DeterministicScheduleE
     return [
       formatTaskLine(task),
       `- Description: ${task.description?.trim() || "-"}`,
-      `- Tag: ${task.tag?.trim() || "-"}`
+      `- Tag: ${task.tag?.trim() || "-"}`,
+      `- Priority: ${task.priority ?? "medium"}`
     ].join("\n");
   }
 

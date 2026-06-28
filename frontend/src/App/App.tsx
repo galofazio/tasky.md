@@ -1,18 +1,18 @@
 import { useState } from "react";
 import { AssistantPanel } from "../features/assistant";
 import { SettingsModal, useSettingsWorkspace } from "../features/settings";
-import { CalendarView, Next7DaysView, TaskModal, useTaskWorkspace } from "../features/tasks";
+import { BrowseTasksView, CalendarView, Next7DaysView, TaskModal, useTaskWorkspace } from "../features/tasks";
 import { Header } from "../shared/ui/Header/Header";
 import { ToastViewport } from "../shared/ui/Toast/ToastViewport";
 import { useToasts } from "../shared/ui/Toast/useToasts";
 import "./App.css";
 
 export default function App() {
-  const [activeView, setActiveView] = useState<"week" | "calendar" | "assistant">("week");
+  const [activeView, setActiveView] = useState<"week" | "calendar" | "browse" | "assistant">("week");
   const toast = useToasts();
   const tasks = useTaskWorkspace(toast.notify);
   const settings = useSettingsWorkspace(toast.notify);
-  const error = tasks.error || settings.error;
+  const error = tasks.error || settings.error || (activeView === "browse" ? tasks.browser.error : "");
   const loading = tasks.loading || settings.loading;
 
   return (
@@ -62,6 +62,20 @@ export default function App() {
               onCreateForDate={tasks.setInlineCreateDate}
               onCancelInlineCreate={() => tasks.setInlineCreateDate(null)}
               onSubmitInlineCreate={(date, title) => void tasks.handleCreateInlineTask(date, title)}
+            />
+          ) : null}
+
+          {activeView === "browse" ? (
+            <BrowseTasksView
+              data={tasks.browser.data}
+              loading={tasks.browser.loading}
+              query={tasks.browser.query}
+              groupBy={tasks.browser.groupBy}
+              tags={settings.settings.tags}
+              onUpdateQuery={tasks.browser.updateQuery}
+              onGroupByChange={tasks.browser.setGroupBy}
+              onClear={tasks.browser.clearFilters}
+              onSelectTask={tasks.openTaskModal}
             />
           ) : null}
 

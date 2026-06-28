@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { TagSetting } from "../../../settings";
-import type { Task, TaskStatus } from "../../types/task.types";
+import type { Task, TaskPriority, TaskStatus } from "../../types/task.types";
 import {
   buildRecurrenceString,
   formatRecurrenceLabel,
@@ -29,6 +29,7 @@ type TaskModalProps = {
       time?: string;
       tag?: string;
       recurrence?: string;
+      priority: TaskPriority;
     },
     options?: { closeAfterSave?: boolean }
   ) => void;
@@ -86,6 +87,7 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
   const [date, setDate] = useState(task.date);
   const [time, setTime] = useState(task.time ?? "");
   const [tag, setTag] = useState(task.tag ?? "");
+  const [priority, setPriority] = useState<TaskPriority>(task.priority ?? "medium");
   const [scheduleEditorOpen, setScheduleEditorOpen] = useState(false);
   const [tagEditorOpen, setTagEditorOpen] = useState(false);
   const [repeatEnabled, setRepeatEnabled] = useState(parsedRecurrence.type !== "none");
@@ -168,7 +170,8 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
         date,
         time: time.trim() || undefined,
         tag: tag.trim() || undefined,
-        recurrence: recurrenceValue
+        recurrence: recurrenceValue,
+        priority
       },
       options
     );
@@ -274,9 +277,11 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
             </button>
           </div>
           <div className="task-floating-header-actions">
-            <button className="task-icon-button" onClick={() => onDelete(task)} aria-label="Delete task">
-              {"\u{1F5D1}"}
-            </button>
+            {task.status !== "completed" ? (
+              <button className="task-icon-button" onClick={() => onDelete(task)} aria-label="Delete task">
+                {"\u{1F5D1}"}
+              </button>
+            ) : null}
             <button className="task-icon-button" onClick={onCancel} aria-label="Close without saving">
               {"\u00D7"}
             </button>
@@ -360,6 +365,16 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
           rows={1}
         />
         <footer className="task-bottom-meta" onClick={(event) => event.stopPropagation()}>
+          <select
+            className={`task-priority-select priority-${priority}`}
+            value={priority}
+            onChange={(event) => setPriority(event.target.value as TaskPriority)}
+            aria-label="Task priority"
+          >
+            <option value="low">Low priority</option>
+            <option value="medium">Medium priority</option>
+            <option value="high">High priority</option>
+          </select>
           <button
             type="button"
             className={`task-tag-pill ${tag ? "has-value" : ""}`}

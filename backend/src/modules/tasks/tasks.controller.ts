@@ -9,9 +9,11 @@ import {
   getTasksForDate,
   getWeekTasks,
   reopenTask,
+  updateCompletedTask,
   updateTask
 } from "./task.service.js";
-import { dayQuerySchema, monthQuerySchema } from "./task.schema.js";
+import { dayQuerySchema, monthQuerySchema, tasksQuerySchema } from "./task.schema.js";
+import type { TaskQuery } from "./task-query.type.js";
 import { BadRequestError } from "../../shared/http/httpError.js";
 
 function parseDateQuery(request: Request): string {
@@ -32,7 +34,21 @@ function parseTaskId(request: Request): string {
 }
 
 export async function listTasks(_request: Request, response: Response): Promise<void> {
-  response.json(await getAllTasks());
+  const parsed = tasksQuerySchema.parse(_request.query);
+  const query: TaskQuery = {
+    q: parsed.q,
+    statuses: parsed.status,
+    priorities: parsed.priority,
+    tags: parsed.tag,
+    date: parsed.date,
+    year: parsed.year,
+    month: parsed.month,
+    dateFrom: parsed.dateFrom,
+    dateTo: parsed.dateTo,
+    sort: parsed.sort,
+    direction: parsed.direction
+  };
+  response.json(await getAllTasks(query));
 }
 
 export async function listWeekTasks(_request: Request, response: Response): Promise<void> {
@@ -58,6 +74,10 @@ export async function createTaskHandler(request: Request, response: Response): P
 
 export async function updateTaskHandler(request: Request, response: Response): Promise<void> {
   response.json(await updateTask(parseTaskId(request), request.body));
+}
+
+export async function updateCompletedTaskHandler(request: Request, response: Response): Promise<void> {
+  response.json(await updateCompletedTask(parseTaskId(request), request.body));
 }
 
 export async function deleteTaskHandler(request: Request, response: Response): Promise<void> {

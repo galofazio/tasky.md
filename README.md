@@ -5,7 +5,8 @@ Tasky is a local-first task manager implemented as a TypeScript modular monolith
 ## Features
 
 - Create, edit, order, complete, reopen, and delete tasks.
-- Week, overdue, and calendar views.
+- Week, overdue, calendar, searchable browse, and derived archived views.
+- Combinable status, priority, tag, and date filters with URL persistence and grouping.
 - Recurring tasks and configurable tags.
 - Plain-text Markdown persistence with `.bak` backups before overwrites.
 - Append-only JSON Lines audit log for important task changes.

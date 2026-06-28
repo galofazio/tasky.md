@@ -54,6 +54,11 @@ describe("taskParser", () => {
 
     thenParsedTaskIsNull(whenTaskLineIsParsed);
   });
+
+  it("parses priority and defaults missing priority to medium", () => {
+    expect(parseTaskLine("- [ ] date=2026-03-11 | priority=high | title=Urgent | id=task_high")?.priority).toBe("high");
+    expect(parseTaskLine(givenPendingTaskLine())?.priority).toBe("medium");
+  });
 });
 
 function givenPendingTaskLine(): string {

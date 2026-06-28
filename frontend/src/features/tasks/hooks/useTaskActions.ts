@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { tasksApi } from "../api/tasksApi";
-import type { Task, TaskInput, TaskStatus } from "../types/task.types";
+import type { Task, TaskInput, TaskPriority, TaskStatus } from "../types/task.types";
 import { calculateNextOccurrenceDate } from "../utils/recurrence";
 import { validateTaskInput } from "../utils/taskValidation";
 import { feedbackMessages } from "../../../shared/feedback/messages";
@@ -79,6 +79,7 @@ export function useTaskActions({
           date: task.date,
           title: task.title,
           status: "inprogress",
+          priority: task.priority,
           order: task.order,
           time: task.time,
           description: task.description,
@@ -120,6 +121,7 @@ export function useTaskActions({
         date: targetDate,
         title: task.title,
         order: desiredOrder,
+        priority: task.priority,
         time: task.time,
         description: task.description,
         recurrence: task.recurrence,
@@ -150,6 +152,7 @@ export function useTaskActions({
       time?: string;
       tag?: string;
       recurrence?: string;
+      priority: TaskPriority;
     },
     options?: { closeAfterSave?: boolean }
   ): Promise<void> {
@@ -169,6 +172,7 @@ export function useTaskActions({
       (task.time ?? "") !== (nextTime ?? "") ||
       (task.tag ?? "") !== (nextTag ?? "") ||
       (task.recurrence ?? "") !== (nextRecurrence ?? "");
+    const priorityChanged = (task.priority ?? "medium") !== updates.priority;
     const statusChanged = task.status !== updates.status;
     const desiredPendingStatus: TaskStatus = updates.status === "inprogress" ? "inprogress" : "pending";
     const validationError = validateTaskInput({
@@ -181,7 +185,7 @@ export function useTaskActions({
       notify("error", validationError);
       return;
     }
-    if (!fieldsChanged && !statusChanged) {
+    if (!fieldsChanged && !statusChanged && !priorityChanged) {
       if (closeAfterSave) {
         closeTaskModal();
       }
@@ -190,38 +194,62 @@ export function useTaskActions({
 
     await runTaskAction(async () => {
       if (task.status === "completed") {
-      if (updates.status === "completed" && !fieldsChanged) {
-        if (closeAfterSave) {
-          closeTaskModal();
+        if (updates.status === "completed") {
+          await tasksApi.updateCompletedTask(task.id, {
+            date: nextDate,
+            title: nextTitle,
+            status: "completed",
+            priority: updates.priority,
+            order: task.order,
+            time: nextTime,
+            description: descriptionValue,
+            recurrence: nextRecurrence,
+            location: task.location,
+            tag: nextTag,
+            notePath: task.notePath
+          });
+        } else {
+          await tasksApi.reopenTask(task.id);
+          if (fieldsChanged || priorityChanged || updates.status === "inprogress") {
+            await tasksApi.updateTask(task.id, {
+              date: nextDate,
+              title: nextTitle,
+              status: desiredPendingStatus,
+              priority: updates.priority,
+              order: task.order,
+              time: nextTime,
+              description: descriptionValue,
+              recurrence: nextRecurrence,
+              location: task.location,
+              tag: nextTag,
+              notePath: task.notePath
+            });
+          }
         }
-        return;
-      }
-
-      await tasksApi.reopenTask(task.id);
-      if (fieldsChanged || updates.status !== "pending") {
-        await tasksApi.updateTask(task.id, {
-          date: nextDate,
-          title: nextTitle,
-          status: updates.status === "completed" ? "pending" : desiredPendingStatus,
-          order: task.order,
-          time: nextTime,
-          description: descriptionValue,
-          recurrence: nextRecurrence,
-          location: task.location,
-          tag: nextTag,
-          notePath: task.notePath
-        });
-      }
-      if (updates.status === "completed") {
+      } else if (updates.status === "completed") {
+        if (fieldsChanged || priorityChanged) {
+          await tasksApi.updateTask(task.id, {
+            date: nextDate,
+            title: nextTitle,
+            status: task.status,
+            priority: updates.priority,
+            order: task.order,
+            time: nextTime,
+            description: descriptionValue,
+            recurrence: nextRecurrence,
+            location: task.location,
+            tag: nextTag,
+            notePath: task.notePath
+          });
+        }
         nextRecurringDateAfterCompletion = calculateNextOccurrenceDate(nextDate, nextRecurrence);
         await tasksApi.completeTask(task.id);
-      }
-      } else if (updates.status === "completed") {
-      if (fieldsChanged) {
+      } else if (fieldsChanged || statusChanged || priorityChanged) {
         await tasksApi.updateTask(task.id, {
           date: nextDate,
           title: nextTitle,
-          status: task.status,
+          status: desiredPendingStatus,
+          priority: updates.priority,
           order: task.order,
           time: nextTime,
           description: descriptionValue,
@@ -230,22 +258,6 @@ export function useTaskActions({
           tag: nextTag,
           notePath: task.notePath
         });
-      }
-      nextRecurringDateAfterCompletion = calculateNextOccurrenceDate(nextDate, nextRecurrence);
-      await tasksApi.completeTask(task.id);
-      } else if (fieldsChanged || statusChanged) {
-      await tasksApi.updateTask(task.id, {
-        date: nextDate,
-        title: nextTitle,
-        status: desiredPendingStatus,
-        order: task.order,
-        time: nextTime,
-        description: descriptionValue,
-        recurrence: nextRecurrence,
-        location: task.location,
-        tag: nextTag,
-        notePath: task.notePath
-      });
       }
 
       if (closeAfterSave) {
@@ -261,14 +273,15 @@ export function useTaskActions({
                 time: nextTime,
                 tag: nextTag,
                 recurrence: nextRecurrence,
-                status: updates.status
+                status: updates.status,
+                priority: updates.priority
               }
             : current
         );
       }
 
       await refreshAfterTaskMutation(task.date, nextRecurringDateAfterCompletion ?? nextDate);
-    }, updates.status === "completed" ? feedbackMessages.taskCompleted : feedbackMessages.taskUpdated);
+    }, task.status !== "completed" && updates.status === "completed" ? feedbackMessages.taskCompleted : feedbackMessages.taskUpdated);
   }
 
   return {

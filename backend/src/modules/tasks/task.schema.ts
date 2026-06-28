@@ -47,6 +47,7 @@ export const taskInputSchema = z.object({
   date: taskDateSchema,
   title: requiredTrimmedString("Title is required"),
   status: z.enum(["pending", "inprogress", "completed"]).optional(),
+  priority: z.enum(["low", "medium", "high"]).optional(),
   order: z.number().int().min(1).optional(),
   time: taskTimeSchema.optional(),
   description: optionalTrimmedString("Description cannot be blank"),
@@ -66,3 +67,40 @@ export const monthQuerySchema = z.object({
   year: z.coerce.number().int().min(1, "Invalid year"),
   month: z.coerce.number().int().min(1, "Invalid month").max(12, "Invalid month")
 });
+
+const repeatedQueryValue = (value: unknown): string[] | undefined => {
+  if (value === undefined) {
+    return undefined;
+  }
+  return (Array.isArray(value) ? value : [value])
+    .flatMap((entry) => String(entry).split(","))
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+};
+
+export const tasksQuerySchema = z
+  .object({
+    q: z.string().trim().min(1).optional(),
+    status: z.preprocess(repeatedQueryValue, z.array(z.enum(["pending", "inprogress", "completed", "archived"])).optional()),
+    priority: z.preprocess(repeatedQueryValue, z.array(z.enum(["low", "medium", "high"])).optional()),
+    tag: z.preprocess(repeatedQueryValue, z.array(z.string().trim().min(1)).optional()),
+    date: taskDateSchema.optional(),
+    year: z.coerce.number().int().min(1).optional(),
+    month: z.coerce.number().int().min(1).max(12).optional(),
+    dateFrom: taskDateSchema.optional(),
+    dateTo: taskDateSchema.optional(),
+    sort: z.enum(["date", "priority", "status"]).optional(),
+    direction: z.enum(["asc", "desc"]).optional()
+  })
+  .superRefine((query, context) => {
+    const hasAlternativeDateFilter = query.year !== undefined || query.month !== undefined || query.dateFrom || query.dateTo;
+    if (query.date && hasAlternativeDateFilter) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: "date cannot be combined with year, month, or date ranges" });
+    }
+    if (query.month !== undefined && query.year === undefined) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: "month requires year" });
+    }
+    if (query.dateFrom && query.dateTo && query.dateFrom > query.dateTo) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: "dateFrom must be before or equal to dateTo" });
+    }
+  });

@@ -1,4 +1,4 @@
-import { useState, type DragEvent, type KeyboardEvent } from "react";
+import { useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
 import type { Task } from "../../../types/task.types";
 import { StatusCheckbox } from "../../StatusCheckbox/StatusCheckbox";
 import "./TaskCard.css";
@@ -26,7 +26,8 @@ export function TaskCard({
   onDragEnd,
   onDropOnTask
 }: TaskCardProps) {
-  const metaParts = [task.tag, task.time, task.location].filter(Boolean);
+  const metaParts = [task.priority ? `${task.priority} priority` : null, task.tag, task.time, task.location].filter(Boolean);
+  const priorityAccent = task.priority === "high" ? "#ef665c" : task.priority === "low" ? "#58aaf5" : "#ffd45e";
   const isMovableTask = !disabled && task.status !== "completed";
   const [isDragOver, setIsDragOver] = useState(false);
   const [dropPosition, setDropPosition] = useState<"before" | "after" | null>(null);
@@ -76,6 +77,7 @@ export function TaskCard({
   return (
     <div
       className={`task-card ${compact ? "compact" : ""} ${disabled ? "disabled-task" : ""} ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
+      style={{ "--task-accent": tagColor || priorityAccent } as CSSProperties}
       data-task-open-target="true"
       onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}
       onKeyDown={handleKeyDown}
@@ -93,14 +95,11 @@ export function TaskCard({
       tabIndex={0}
     >
       <div className="task-card-layout">
-        <div className="task-card-left">
-          <StatusCheckbox
-            status={task.status}
-            onCycleStatus={() => onToggle(task)}
-            label={`Change ${task.title} status to ${getNextStatusLabel()}`}
-          />
-          <div className="task-tag-marker" style={tagColor ? { backgroundColor: tagColor } : undefined} />
-        </div>
+        <StatusCheckbox
+          status={task.status}
+          onCycleStatus={() => onToggle(task)}
+          label={`Change ${task.title} status to ${getNextStatusLabel()}`}
+        />
         <div className="task-card-right">
           <strong className="task-card-title">{task.title}</strong>
           <div className="task-card-meta-text">{metaParts.join(" | ")}</div>

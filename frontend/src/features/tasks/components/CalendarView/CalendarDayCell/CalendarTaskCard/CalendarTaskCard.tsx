@@ -122,7 +122,6 @@ export function CalendarTaskCard({
       tabIndex={0}
     >
       <span className="task-compact-title">{task.title}</span>
-      {task.priority && task.priority !== "medium" ? <span className={`task-compact-priority priority-${task.priority}`}>{task.priority}</span> : null}
       {task.time ? <span className="task-compact-time">| {task.time}</span> : null}
     </div>
   );

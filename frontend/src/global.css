@@ -143,3 +143,66 @@ button {
   border: 2px solid transparent;
   background-clip: padding-box;
 }
+
+.priority-icon {
+  --priority-color: var(--main-text-2);
+  position: relative;
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+.priority-icon::before,
+.priority-icon::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  width: 9px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--priority-color);
+}
+
+.priority-icon::before {
+  left: 1px;
+}
+
+.priority-icon::after {
+  right: 1px;
+}
+
+.priority-icon.priority-high,
+.priority-icon.priority-medium {
+  transform: translateY(1px);
+}
+
+.priority-icon.priority-high::before,
+.priority-icon.priority-medium::before {
+  transform: rotate(-42deg);
+}
+
+.priority-icon.priority-high::after,
+.priority-icon.priority-medium::after {
+  transform: rotate(42deg);
+}
+
+.priority-icon.priority-low::before {
+  transform: rotate(42deg);
+}
+
+.priority-icon.priority-low::after {
+  transform: rotate(-42deg);
+}
+
+.priority-icon.priority-high {
+  --priority-color: #e05a52;
+}
+
+.priority-icon.priority-medium {
+  --priority-color: #e0b84c;
+}
+
+.priority-icon.priority-low {
+  --priority-color: #5c9ee8;
+}

@@ -28,7 +28,8 @@ export function TaskCard({
   onDragEnd,
   onDropOnTask
 }: TaskCardProps) {
-  const metaParts = [task.priority ? `${task.priority} priority` : null, task.tag, task.time, task.location].filter(Boolean);
+  const metaParts = [task.tag, task.time, task.location].filter(Boolean);
+  const priority = task.priority ?? "medium";
   const priorityAccent = task.priority === "high" ? "#b8b8b8" : task.priority === "low" ? "#666666" : "#8e8e8e";
   const isMovableTask = !disabled && task.status !== "completed";
   const [isDragOver, setIsDragOver] = useState(false);
@@ -146,10 +147,9 @@ export function TaskCard({
           onCycleStatus={() => onToggle(task)}
           label={`Change ${task.title} status to ${getNextStatusLabel()}`}
         />
-        <div className="task-card-right">
-          <strong className="task-card-title">{task.title}</strong>
-          <div className="task-card-meta-text">{metaParts.join(" | ")}</div>
-        </div>
+        <strong className="task-card-title">{task.title}</strong>
+        <span className={`priority-icon priority-${priority} task-card-priority-icon`} role="img" aria-label={`${priority} priority`} />
+        <div className="task-card-meta-text">{metaParts.join(" | ")}</div>
       </div>
     </div>
   );

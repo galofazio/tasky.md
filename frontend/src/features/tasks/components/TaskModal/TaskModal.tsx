@@ -562,6 +562,7 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
         />
         <footer className="task-bottom-meta" onClick={(event) => event.stopPropagation()}>
           <button type="button" className={`task-priority-cycle priority-${priority}`} onClick={cyclePriority} aria-label="Cycle priority">
+            <span className={`priority-icon priority-${priority}`} aria-hidden="true" />
             {priorityLabel}
           </button>
           <button

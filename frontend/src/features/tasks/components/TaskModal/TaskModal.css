@@ -843,6 +843,9 @@
   padding: 5px 8px;
   margin-left: -8px;
   font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 
 .task-priority-cycle:hover {

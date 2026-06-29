@@ -36,4 +36,8 @@ describe("taskQuery", () => {
     expect(queryTasks(tasks, { statuses: ["archived"] }, now).map((task) => task.id)).toEqual(["4"]);
     expect(queryTasks(tasks, { sort: "priority" }, now).map((task) => task.priority)).toEqual(["high", "medium", "medium", "low"]);
   });
+
+  it("sorts tagged tasks before untagged tasks", () => {
+    expect(queryTasks(tasks, { sort: "tag" }, now).map((task) => task.id)).toEqual(["2", "1", "4", "3"]);
+  });
 });

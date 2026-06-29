@@ -72,7 +72,7 @@ export type TaskQuery = {
   month?: number;
   dateFrom?: string;
   dateTo?: string;
-  sort?: "date" | "priority" | "status";
+  sort?: "date" | "priority" | "status" | "tag";
   direction?: "asc" | "desc";
 };
 

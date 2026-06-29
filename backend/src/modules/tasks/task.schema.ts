@@ -89,7 +89,7 @@ export const tasksQuerySchema = z
     month: z.coerce.number().int().min(1).max(12).optional(),
     dateFrom: taskDateSchema.optional(),
     dateTo: taskDateSchema.optional(),
-    sort: z.enum(["date", "priority", "status"]).optional(),
+    sort: z.enum(["date", "priority", "status", "tag"]).optional(),
     direction: z.enum(["asc", "desc"]).optional()
   })
   .superRefine((query, context) => {

@@ -43,13 +43,13 @@ export function useTaskData(currentYear: number, currentMonth: number) {
 
   const weekData: WeekResponse = useMemo(
     () => ({
-      overdue: overdueTasks,
+      overdue: overdueTasks.filter((task) => task.date < todayKey),
       days: weekDates.map((date) => ({
         date,
         tasks: weekPendingByDate[date] ?? []
       }))
     }),
-    [overdueTasks, weekDates, weekPendingByDate]
+    [overdueTasks, todayKey, weekDates, weekPendingByDate]
   );
 
   const refreshOverdue = useCallback(async () => {

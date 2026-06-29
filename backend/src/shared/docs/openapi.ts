@@ -39,7 +39,7 @@ export const openApiDocument = {
           { name: "month", in: "query", schema: { type: "integer", minimum: 1, maximum: 12 } },
           { name: "dateFrom", in: "query", schema: { type: "string", format: "date" } },
           { name: "dateTo", in: "query", schema: { type: "string", format: "date" } },
-          { name: "sort", in: "query", schema: { type: "string", enum: ["date", "priority", "status"] } },
+          { name: "sort", in: "query", schema: { type: "string", enum: ["date", "priority", "status", "tag"] } },
           { name: "direction", in: "query", schema: { type: "string", enum: ["asc", "desc"] } }
         ],
         responses: { "200": { description: "Task collections", content: { "application/json": { schema: { $ref: "#/components/schemas/AllTasksResponse" } } } } }

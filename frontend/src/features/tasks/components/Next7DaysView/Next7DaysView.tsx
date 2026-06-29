@@ -81,38 +81,58 @@ export function Next7DaysView({
     return <div className="panel empty-state">Loading weekly tasks...</div>;
   }
 
+  const [today, ...upcomingDays] = data.days;
+  const upcomingDayColumns = [];
+  for (let index = 0; index < upcomingDays.length; index += 3) {
+    upcomingDayColumns.push(upcomingDays.slice(index, index + 3));
+  }
+
+  const renderDay = (day: WeekResponse["days"][number], index: number) => (
+    <DayColumn
+      key={day.date}
+      date={day.date}
+      index={index}
+      tasks={day.tasks}
+      completedTasks={completedTasksByDate[day.date] ?? []}
+      inlineCreateDate={inlineCreateDate}
+      inlineCreateRef={inlineCreateRef}
+      draftTitle={draftTitle}
+      getTagColor={getTagColor}
+      onSelectTask={onSelectTask}
+      onToggleTask={onToggleTask}
+      onDragTaskStart={handleDragTaskStart}
+      onDragTaskEnd={handleDragTaskEnd}
+      onDropTaskForDate={handleDropTask}
+      onCreateForDate={onCreateForDate}
+      onCancelInlineCreate={onCancelInlineCreate}
+      onSetDraftTitle={setDraftTitle}
+      onSubmitInlineCreate={onSubmitInlineCreate}
+    />
+  );
+
   return (
-    <section className="week-grid custom-scrollbar">
-      <OverdueColumn
-        tasks={data.overdue}
-        getTagColor={getTagColor}
-        onSelectTask={onSelectTask}
-        onToggleTask={onToggleTask}
-        onDragTaskStart={handleDragTaskStart}
-        onDragTaskEnd={handleDragTaskEnd}
-      />
-      {data.days.map((day, index) => (
-        <DayColumn
-          key={day.date}
-          date={day.date}
-          index={index}
-          tasks={day.tasks}
-          completedTasks={completedTasksByDate[day.date] ?? []}
-          inlineCreateDate={inlineCreateDate}
-          inlineCreateRef={inlineCreateRef}
-          draftTitle={draftTitle}
-          getTagColor={getTagColor}
-          onSelectTask={onSelectTask}
-          onToggleTask={onToggleTask}
-          onDragTaskStart={handleDragTaskStart}
-          onDragTaskEnd={handleDragTaskEnd}
-          onDropTaskForDate={handleDropTask}
-          onCreateForDate={onCreateForDate}
-          onCancelInlineCreate={onCancelInlineCreate}
-          onSetDraftTitle={setDraftTitle}
-          onSubmitInlineCreate={onSubmitInlineCreate}
-        />
-      ))}
+    <section className={`week-grid custom-scrollbar ${data.overdue.length ? "has-overdue" : ""}`}>
+      {data.overdue.length ? (
+        <div className="week-fixed-column">
+          <OverdueColumn
+            tasks={data.overdue}
+            getTagColor={getTagColor}
+            onSelectTask={onSelectTask}
+            onToggleTask={onToggleTask}
+            onDragTaskStart={handleDragTaskStart}
+            onDragTaskEnd={handleDragTaskEnd}
+            onDropTaskForDate={handleDropTask}
+          />
+        </div>
+      ) : null}
+      {today ? <div className="week-fixed-column">{renderDay(today, 0)}</div> : null}
+      <div className="week-flowing-days">
+        {upcomingDayColumns.map((days, columnIndex) => (
+          <div className="week-flow-column" key={days.map((day) => day.date).join("|")}>
+            {days.map((day, dayIndex) => renderDay(day, columnIndex * 3 + dayIndex + 1))}
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

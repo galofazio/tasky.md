@@ -99,6 +99,8 @@ function compareTasks(a: Task, b: Task, query: TaskQuery): number {
     comparison = PRIORITY_RANK[a.priority ?? "medium"] - PRIORITY_RANK[b.priority ?? "medium"];
   } else if (sort === "status") {
     comparison = STATUS_RANK[a.effectiveStatus ?? a.status] - STATUS_RANK[b.effectiveStatus ?? b.status];
+  } else if (sort === "tag") {
+    comparison = (a.tag ?? "\uffff").localeCompare(b.tag ?? "\uffff", undefined, { sensitivity: "base" });
   } else {
     comparison = a.date.localeCompare(b.date);
   }

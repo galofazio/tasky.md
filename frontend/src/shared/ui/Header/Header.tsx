@@ -4,6 +4,9 @@ import "./Header.css";
 type HeaderProps = {
   activeView: "week" | "calendar" | "browse" | "assistant";
   onChangeView: (view: "week" | "calendar" | "browse" | "assistant") => void;
+  filtersOpen: boolean;
+  onToggleFilters: () => void;
+  settingsActive: boolean;
   onOpenSettings: () => void;
   currentYear: number;
   currentMonth: number;
@@ -14,6 +17,9 @@ type HeaderProps = {
 export function Header({
   activeView,
   onChangeView,
+  filtersOpen,
+  onToggleFilters,
+  settingsActive,
   onOpenSettings,
   currentYear,
   currentMonth,
@@ -46,9 +52,22 @@ export function Header({
         {activeView === "calendar" ? (
           <MonthNavigator year={currentYear} month={currentMonth} onPrevious={onPreviousMonth} onNext={onNextMonth} />
         ) : null}
-        <button className="header-settings-button" onClick={onOpenSettings}>
+        <button
+          className={`header-filter-button ${filtersOpen ? "active" : ""}`}
+          type="button"
+          aria-label="Filters"
+          aria-expanded={filtersOpen}
+          aria-controls="task-filter-controls"
+          onClick={onToggleFilters}
+        >
+          <span className="header-filter-icon" aria-hidden="true" />
+        </button>
+        <button
+          className={`header-settings-button ${settingsActive ? "active" : ""}`}
+          aria-label="Settings"
+          onClick={onOpenSettings}
+        >
           <span className="header-settings-icon" aria-hidden="true">&#9881;</span>
-          Settings
         </button>
       </div>
     </header>

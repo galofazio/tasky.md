@@ -2,15 +2,15 @@
   font-family: "Space Grotesk", sans-serif;
   line-height: 1.4;
   font-weight: 400;
-  --border-1: rgba(26, 52, 42, 0.24);
-  --main-text-1: #10201b;
-  --main-text-2: #53625d;
-  --modal-top-text: #0d1613;
-  --accent-text-1: #134834;
+  --border-1: rgba(40, 40, 40, 0.22);
+  --main-text-1: #202020;
+  --main-text-2: #686868;
+  --modal-top-text: #202020;
+  --accent-text-1: #343a37;
   --accent-text-2: #ffffff;
-  --background-1: #dbebe1;
-  --background-2: #f4f1e8;
-  --background-3: #fffcf5;
+  --background-1: #eeeeee;
+  --background-2: #e7e7e7;
+  --background-3: #f8f8f8;
   --surface-1: rgba(255, 255, 255, 0.85);
   --surface-2: rgba(255, 255, 255, 0.72);
   --surface-3: rgba(255, 255, 255, 0.2);
@@ -18,51 +18,55 @@
   --calendar-task-text: #10201b;
   --surface-disabled: rgba(255, 255, 255, 0.55);
   --overlay-1: rgba(11, 20, 16, 0.4);
-  --accent-1: #267d5d;
-  --accent-2: #31936d;
-  --accent-weak: rgba(29, 107, 80, 0.12);
-  --accent-border: rgba(29, 107, 80, 0.2);
+  --nav-accent: #267d5d;
+  --nav-accent-bright: #31936d;
+  --accent-1: #626a66;
+  --accent-2: #4e5652;
+  --accent-weak: rgba(74, 83, 79, 0.1);
+  --accent-border: rgba(74, 83, 79, 0.24);
   --danger-1: #a6403b;
   --danger-border: rgba(166, 64, 59, 0.2);
   --error-1: #7f231f;
   --shadow-1: 0 12px 32px rgba(16, 32, 27, 0.1);
-  --panel-border: rgba(16, 32, 27, 0.1);
-  --input-border: rgba(16, 32, 27, 0.12);
-  --calendar-tile-border: rgba(16, 32, 27, 0.07);
-  --header-bg: rgba(244, 241, 232, 0.9);
+  --panel-border: rgba(30, 30, 30, 0.12);
+  --input-border: rgba(30, 30, 30, 0.16);
+  --calendar-tile-border: rgba(30, 30, 30, 0.1);
+  --header-bg: rgba(248, 248, 248, 0.92);
   --surface-hover: rgba(255, 255, 255, 0.96);
 }
 
 :root[data-theme="dark"] {
-  --border-1: rgba(178, 201, 190, 0.28);
-  --main-text-1: #f1f3f2;
-  --main-text-2: #929c97;
-  --modal-top-text: #6a7e77;
-  --accent-text-1: #dbf2e7;
+  --border-1: rgba(190, 190, 190, 0.26);
+  --main-text-1: #f2f2f2;
+  --main-text-2: #999999;
+  --modal-top-text: #858585;
+  --accent-text-1: #e3e7e5;
   --accent-text-2: #ffffff;
-  --background-1: #0b0e0d;
-  --background-2: #0f1211;
-  --background-3: #181c1a;
-  --surface-1: rgba(29, 34, 32, 0.9);
-  --surface-2: rgba(23, 28, 26, 0.86);
+  --background-1: #0c0c0c;
+  --background-2: #111111;
+  --background-3: #1a1a1a;
+  --surface-1: rgba(32, 32, 32, 0.9);
+  --surface-2: rgba(26, 26, 26, 0.86);
   --surface-3: rgba(255, 255, 255, 0.035);
   --calendar-task-untagged-bg: #9b9b9b;
   --calendar-task-text: var(--background-3);
   --surface-disabled: rgba(34, 34, 34, 0.6);
   --overlay-1: rgba(0, 0, 0, 0.45);
-  --accent-1: #2f8f69;
-  --accent-2: #56b489;
-  --accent-weak: rgba(42, 138, 104, 0.12);
-  --accent-border: rgba(42, 138, 104, 0.26);
+  --nav-accent: #2f8f69;
+  --nav-accent-bright: #56b489;
+  --accent-1: #6c7470;
+  --accent-2: #a7afab;
+  --accent-weak: rgba(168, 178, 173, 0.1);
+  --accent-border: rgba(168, 178, 173, 0.24);
   --danger-1: #db7f78;
   --danger-border: rgba(219, 127, 120, 0.28);
   --error-1: #db7f78;
   --shadow-1: 0 16px 36px rgba(0, 0, 0, 0.28);
-  --panel-border: rgba(180, 206, 193, 0.17);
-  --input-border: rgba(180, 206, 193, 0.22);
-  --calendar-tile-border: rgba(180, 206, 193, 0.15);
-  --header-bg: rgba(15, 18, 17, 0.92);
-  --surface-hover: rgba(40, 47, 44, 0.96);
+  --panel-border: rgba(200, 200, 200, 0.16);
+  --input-border: rgba(200, 200, 200, 0.21);
+  --calendar-tile-border: rgba(200, 200, 200, 0.14);
+  --header-bg: rgba(17, 17, 17, 0.94);
+  --surface-hover: rgba(43, 43, 43, 0.96);
 }
 
 * {
@@ -115,20 +119,24 @@ button {
   cursor: pointer;
 }
 
+*,
 .custom-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: var(--border-1) transparent;
 }
 
+*::-webkit-scrollbar,
 .custom-scrollbar::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
+*::-webkit-scrollbar-track,
 .custom-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
 
+*::-webkit-scrollbar-thumb,
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: var(--border-1);
   border-radius: 999px;

@@ -6,7 +6,6 @@
   text-align: left;
   padding: 11px 12px 11px 20px;
   position: relative;
-  overflow: hidden;
   box-shadow: inset 6px 0 0 var(--task-accent, var(--accent-2)), inset 0 1px 0 rgba(255, 255, 255, 0.025);
 }
 
@@ -15,17 +14,13 @@
   border-color: color-mix(in srgb, var(--border-1) 75%, var(--main-text-1));
 }
 
-.task-card.drop-target-active {
-  border-color: var(--accent-border);
-}
-
 .task-card.drop-before::before {
   content: "";
   position: absolute;
   left: 8px;
   right: 8px;
   top: -5px;
-  border-top: 2px solid var(--accent-1);
+  border-top: 2px solid var(--nav-accent-bright);
   pointer-events: none;
 }
 
@@ -35,7 +30,7 @@
   left: 8px;
   right: 8px;
   bottom: -5px;
-  border-top: 2px solid var(--accent-1);
+  border-top: 2px solid var(--nav-accent-bright);
   pointer-events: none;
 }
 
@@ -75,4 +70,9 @@
 .disabled-task {
   opacity: 0.5;
   background: var(--surface-disabled);
+}
+
+.task-card.dragging-task {
+  opacity: 0.42;
+  filter: saturate(0.35);
 }

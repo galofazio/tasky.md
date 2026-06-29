@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
 import type { Task } from "../../../../types/task.types";
 import "./CalendarTaskCard.css";
 
@@ -20,9 +20,26 @@ export function CalendarTaskCard({
   onDropOnTask
 }: CalendarTaskCardProps) {
   const isMovableTask = task.status !== "completed";
-  const priorityAccent = task.priority === "high" ? "#ef665c" : task.priority === "low" ? "#58aaf5" : "#ffd45e";
+  const priorityAccent = task.priority === "high" ? "#b8b8b8" : task.priority === "low" ? "#666666" : "#8e8e8e";
   const [isDragOver, setIsDragOver] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [dropPosition, setDropPosition] = useState<"before" | "after" | null>(null);
+  const dragDepthRef = useRef(0);
+
+  useEffect(() => {
+    const resetDragState = () => {
+      dragDepthRef.current = 0;
+      setIsDragOver(false);
+      setDropPosition(null);
+      setIsDragging(false);
+    };
+    document.addEventListener("dragend", resetDragState, true);
+    document.addEventListener("drop", resetDragState, true);
+    return () => {
+      document.removeEventListener("dragend", resetDragState, true);
+      document.removeEventListener("drop", resetDragState, true);
+    };
+  }, []);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Enter" || event.key === " ") {
@@ -37,9 +54,20 @@ export function CalendarTaskCard({
     }
 
     event.preventDefault();
+    setIsDragOver(true);
     const bounds = event.currentTarget.getBoundingClientRect();
     const nextDropPosition = event.clientY <= bounds.top + bounds.height / 2 ? "before" : "after";
     setDropPosition(nextDropPosition);
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLDivElement>) {
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    const nextTarget = event.relatedTarget;
+    if (dragDepthRef.current > 0 || (nextTarget instanceof Node && event.currentTarget.contains(nextTarget))) {
+      return;
+    }
+    setIsDragOver(false);
+    setDropPosition(null);
   }
 
   function handleDrop(event: DragEvent<HTMLDivElement>) {
@@ -49,29 +77,45 @@ export function CalendarTaskCard({
 
     event.preventDefault();
     event.stopPropagation();
+    dragDepthRef.current = 0;
     const nextDropPosition = dropPosition ?? "before";
     setIsDragOver(false);
     setDropPosition(null);
     onDropOnTask(task, nextDropPosition);
   }
 
+  function handleDragEnter() {
+    dragDepthRef.current += 1;
+    setIsDragOver(true);
+  }
+
+  function handleDragEnd() {
+    dragDepthRef.current = 0;
+    setIsDragOver(false);
+    setDropPosition(null);
+    setIsDragging(false);
+    onDragEnd?.();
+  }
+
+  function handleDragStart() {
+    setIsDragging(true);
+    onDragStart?.(task);
+  }
+
   return (
     <div
-      className={`task-compact-item ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
+      className={`task-compact-item ${isDragging ? "dragging-task" : ""} ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
       data-task-open-target="true"
       style={{ "--task-accent": tagColor || priorityAccent } as CSSProperties}
       onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}
       onKeyDown={handleKeyDown}
       draggable={isMovableTask}
-      onDragStart={() => onDragStart?.(task)}
-      onDragEnd={onDragEnd}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      onDragEnter={() => setIsDragOver(true)}
-      onDragLeave={() => {
-        setIsDragOver(false);
-        setDropPosition(null);
-      }}
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
       role="button"
       tabIndex={0}
     >

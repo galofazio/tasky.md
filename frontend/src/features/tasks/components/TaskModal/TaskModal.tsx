@@ -215,11 +215,11 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
     return `${datePart} | ${metaText.recurrence}`;
   }, [metaText.date, metaText.recurrence, recurrenceValue, time]);
 
-  const modalWidth = 350;
   const gap = 10;
   const viewportPadding = 8;
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
+  const modalWidth = Math.min(430, viewportWidth - viewportPadding * 2);
 
   const baseTop = anchorRect ? anchorRect.top : viewportPadding;
   const preferredRight = anchorRect ? anchorRect.right + gap : viewportPadding;

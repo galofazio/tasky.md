@@ -129,7 +129,7 @@ export function TaskCard({
       className={`task-card ${compact ? "compact" : ""} ${disabled ? "disabled-task" : ""} ${selected ? "selected-task" : ""} ${isDragging ? "dragging-task" : ""} ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
       style={{ "--task-accent": tagColor || priorityAccent } as CSSProperties}
       data-task-open-target="true"
-      onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}
+      onClick={(event) => onClick(task, new DOMRect(event.clientX, event.clientY, 0, 0))}
       onKeyDown={handleKeyDown}
       draggable={isMovableTask}
       onDragStart={handleDragStart}

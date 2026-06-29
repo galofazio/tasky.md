@@ -158,6 +158,7 @@ export default function App() {
               onUpdateQuery={tasks.browser.updateQuery}
               onGroupByChange={tasks.browser.setGroupBy}
               onSelectTask={tasks.openTaskModal}
+              onToggleTask={(task) => void tasks.handleToggleTask(task)}
             />
           ) : null}
 

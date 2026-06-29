@@ -10,6 +10,7 @@ type DayColumnProps = {
   index: number;
   tasks: Task[];
   completedTasks: Task[];
+  selectedTaskId?: string;
   inlineCreateDate: string | null;
   inlineCreateRef: RefObject<HTMLFormElement | null>;
   draftTitle: string;
@@ -30,6 +31,7 @@ function DayColumnComponent({
   index,
   tasks,
   completedTasks,
+  selectedTaskId,
   inlineCreateDate,
   inlineCreateRef,
   draftTitle,
@@ -115,6 +117,7 @@ function DayColumnComponent({
             <TaskCard
               key={task.id}
               task={task}
+              selected={task.id === selectedTaskId}
               tagColor={getTagColor(task.tag)}
               onClick={onSelectTask}
               onToggle={onToggleTask}
@@ -128,7 +131,7 @@ function DayColumnComponent({
         ) : (
           <p className="muted">No tasks.</p>
         )}
-        <CompletedGroup tasks={completedTasks} getTagColor={getTagColor} onSelectTask={onSelectTask} onToggleTask={onToggleTask} />
+        <CompletedGroup tasks={completedTasks} selectedTaskId={selectedTaskId} getTagColor={getTagColor} onSelectTask={onSelectTask} onToggleTask={onToggleTask} />
       </div>
     </article>
   );

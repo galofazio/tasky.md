@@ -4,6 +4,7 @@ import "./CalendarTaskCard.css";
 
 type CalendarTaskCardProps = {
   task: Task;
+  selected?: boolean;
   tagColor?: string;
   onClick: (task: Task, anchorRect: DOMRect) => void;
   onDragStart?: (task: Task) => void;
@@ -13,6 +14,7 @@ type CalendarTaskCardProps = {
 
 export function CalendarTaskCard({
   task,
+  selected = false,
   tagColor,
   onClick,
   onDragStart,
@@ -104,7 +106,7 @@ export function CalendarTaskCard({
 
   return (
     <div
-      className={`task-compact-item ${isDragging ? "dragging-task" : ""} ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
+      className={`task-compact-item ${selected ? "selected-task" : ""} ${isDragging ? "dragging-task" : ""} ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
       data-task-open-target="true"
       style={{ "--task-accent": tagColor || priorityAccent } as CSSProperties}
       onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}

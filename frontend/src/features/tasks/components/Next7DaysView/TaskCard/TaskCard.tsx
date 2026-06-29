@@ -7,6 +7,7 @@ type TaskCardProps = {
   task: Task;
   compact?: boolean;
   disabled?: boolean;
+  selected?: boolean;
   tagColor?: string;
   onClick: (task: Task, anchorRect: DOMRect) => void;
   onToggle: (task: Task) => void;
@@ -19,6 +20,7 @@ export function TaskCard({
   task,
   compact = false,
   disabled = false,
+  selected = false,
   tagColor,
   onClick,
   onToggle,
@@ -123,7 +125,7 @@ export function TaskCard({
 
   return (
     <div
-      className={`task-card ${compact ? "compact" : ""} ${disabled ? "disabled-task" : ""} ${isDragging ? "dragging-task" : ""} ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
+      className={`task-card ${compact ? "compact" : ""} ${disabled ? "disabled-task" : ""} ${selected ? "selected-task" : ""} ${isDragging ? "dragging-task" : ""} ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
       style={{ "--task-accent": tagColor || priorityAccent } as CSSProperties}
       data-task-open-target="true"
       onClick={(event) => onClick(task, event.currentTarget.getBoundingClientRect())}

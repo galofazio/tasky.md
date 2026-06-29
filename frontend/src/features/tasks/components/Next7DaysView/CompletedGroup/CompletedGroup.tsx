@@ -4,12 +4,13 @@ import { TaskCard } from "../TaskCard/TaskCard";
 
 type CompletedGroupProps = {
   tasks: Task[];
+  selectedTaskId?: string;
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   onToggleTask: (task: Task) => void;
 };
 
-function CompletedGroupComponent({ tasks, getTagColor, onSelectTask, onToggleTask }: CompletedGroupProps) {
+function CompletedGroupComponent({ tasks, selectedTaskId, getTagColor, onSelectTask, onToggleTask }: CompletedGroupProps) {
   if (!tasks.length) {
     return null;
   }
@@ -21,6 +22,7 @@ function CompletedGroupComponent({ tasks, getTagColor, onSelectTask, onToggleTas
         <TaskCard
           key={task.id}
           task={task}
+          selected={task.id === selectedTaskId}
           tagColor={getTagColor(task.tag)}
           disabled
           onClick={onSelectTask}

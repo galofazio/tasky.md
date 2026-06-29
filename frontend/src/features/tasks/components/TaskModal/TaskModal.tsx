@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { TagSetting } from "../../../settings";
 import type { Task, TaskPriority, TaskStatus } from "../../types/task.types";
 import {
@@ -8,9 +8,7 @@ import {
   type RecurrenceType,
   type WeekdayToken
 } from "../../utils/recurrence";
-import { DateSelector } from "./DateSelector/DateSelector";
 import { StatusCheckbox } from "../StatusCheckbox/StatusCheckbox";
-import { TimeSelector } from "./TimeSelector/TimeSelector";
 import { validateTaskInput } from "../../utils/taskValidation";
 import "./TaskModal.css";
 
@@ -38,6 +36,55 @@ type TaskModalProps = {
 };
 
 const weekdayOrder: WeekdayToken[] = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+const weekdayLabels = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+
+function parseDateString(value: string): Date {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function formatDateString(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function buildCalendarDays(year: number, month: number): Array<Date | null> {
+  const firstDay = new Date(year, month, 1);
+  const startOffset = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+  return Array.from({ length: totalCells }, (_, index) => {
+    const dayNumber = index - startOffset + 1;
+    if (dayNumber < 1 || dayNumber > daysInMonth) {
+      return null;
+    }
+    return new Date(year, month, dayNumber);
+  });
+}
+
+function buildTimeOptions(): string[] {
+  const options: string[] = [];
+
+  for (let hour = 0; hour < 24; hour += 1) {
+    for (let minute = 0; minute < 60; minute += 30) {
+      options.push(`${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`);
+    }
+  }
+
+  return options;
+}
+
+const timeOptions = buildTimeOptions();
+type RepeatUnitOption = "day" | "week" | "month" | "year" | "custom";
+const recurrenceUnitOptions: RepeatUnitOption[] = ["day", "week", "month", "year", "custom"];
+const priorityOptions: Array<{ value: TaskPriority; label: string }> = [
+  { value: "low", label: "Low priority" },
+  { value: "medium", label: "Medium priority" },
+  { value: "high", label: "High priority" }
+];
 
 function formatTaskDate(date: string): string {
   return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
@@ -65,7 +112,7 @@ function getRecurrenceUnit(type: Exclude<RecurrenceType, "none">): "day" | "week
   return "year";
 }
 
-function recurrenceUnitToType(unit: "day" | "week" | "month" | "year"): Exclude<RecurrenceType, "none"> {
+function recurrenceUnitToType(unit: Exclude<RepeatUnitOption, "custom">): Exclude<RecurrenceType, "none"> {
   if (unit === "day") {
     return "daily";
   }
@@ -76,6 +123,22 @@ function recurrenceUnitToType(unit: "day" | "week" | "month" | "year"): Exclude<
     return "monthly";
   }
   return "yearly";
+}
+
+function getInitialRepeatUnit(parsedRecurrence: ReturnType<typeof parseRecurrenceString>): RepeatUnitOption {
+  if (parsedRecurrence.type === "weekly" && parsedRecurrence.weekdays.length) {
+    return "custom";
+  }
+  if (parsedRecurrence.type === "daily") {
+    return "day";
+  }
+  if (parsedRecurrence.type === "weekly") {
+    return "week";
+  }
+  if (parsedRecurrence.type === "monthly") {
+    return "month";
+  }
+  return "year";
 }
 
 export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, onValidationError }: TaskModalProps) {
@@ -89,13 +152,17 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
   const [tag, setTag] = useState(task.tag ?? "");
   const [priority, setPriority] = useState<TaskPriority>(task.priority ?? "medium");
   const [scheduleEditorOpen, setScheduleEditorOpen] = useState(false);
+  const [timeMenuOpen, setTimeMenuOpen] = useState(false);
+  const [recurrenceUnitMenuOpen, setRecurrenceUnitMenuOpen] = useState(false);
   const [tagEditorOpen, setTagEditorOpen] = useState(false);
   const [repeatEnabled, setRepeatEnabled] = useState(parsedRecurrence.type !== "none");
+  const [repeatUnit, setRepeatUnit] = useState<RepeatUnitOption>(() => getInitialRepeatUnit(parsedRecurrence));
   const [recurrenceType, setRecurrenceType] = useState<Exclude<RecurrenceType, "none">>(
     parsedRecurrence.type === "none" ? "daily" : parsedRecurrence.type
   );
   const [recurrenceInterval, setRecurrenceInterval] = useState<number>(parsedRecurrence.interval);
   const [recurrenceWeekdays, setRecurrenceWeekdays] = useState<WeekdayToken[]>(parsedRecurrence.weekdays);
+  const [scheduleViewDate, setScheduleViewDate] = useState<Date>(() => parseDateString(task.date));
   const titleRef = useRef<HTMLTextAreaElement | null>(null);
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
   const modalRef = useRef<HTMLElement | null>(null);
@@ -111,8 +178,22 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
   );
 
   const recurrenceLabel = useMemo(() => formatRecurrenceLabel(recurrenceValue), [recurrenceValue]);
-  const recurrenceUnit = useMemo(() => getRecurrenceUnit(recurrenceType), [recurrenceType]);
+  const recurrenceUnit = repeatUnit === "custom" ? "custom" : getRecurrenceUnit(recurrenceType);
   const isPluralRecurrenceUnit = recurrenceInterval > 1;
+  const recurrenceUnitLabel = recurrenceUnit === "custom" ? "custom" : isPluralRecurrenceUnit ? `${recurrenceUnit}s` : recurrenceUnit;
+  const priorityLabel = priorityOptions.find((option) => option.value === priority)?.label ?? "Medium priority";
+  const selectedTagColor = useMemo(
+    () => tags.find((tagOption) => tagOption.title.trim().toLowerCase() === tag.trim().toLowerCase())?.hex,
+    [tag, tags]
+  );
+  const scheduleMonthLabel = useMemo(
+    () => scheduleViewDate.toLocaleDateString(undefined, { month: "long", year: "numeric" }),
+    [scheduleViewDate]
+  );
+  const scheduleCalendarDays = useMemo(
+    () => buildCalendarDays(scheduleViewDate.getFullYear(), scheduleViewDate.getMonth()),
+    [scheduleViewDate]
+  );
 
   const metaText = useMemo(
     () => ({
@@ -205,6 +286,8 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
     }
 
     setScheduleEditorOpen(false);
+    setTimeMenuOpen(false);
+    setRecurrenceUnitMenuOpen(false);
     setTagEditorOpen(false);
     handleSave({ closeAfterSave: false });
   }
@@ -228,6 +311,22 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
     setRecurrenceWeekdays((current) =>
       current.includes(weekday) ? current.filter((value) => value !== weekday) : [...current, weekday]
     );
+  }
+
+  function moveScheduleMonth(offset: number): void {
+    setScheduleViewDate((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
+  }
+
+  function cyclePriority(): void {
+    setPriority((current) => {
+      if (current === "low") {
+        return "medium";
+      }
+      if (current === "medium") {
+        return "high";
+      }
+      return "low";
+    });
   }
 
   useEffect(() => {
@@ -270,6 +369,9 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
               onClick={(event) => {
                 event.stopPropagation();
                 setTagEditorOpen(false);
+                setScheduleViewDate(parseDateString(date));
+                setTimeMenuOpen(false);
+                setRecurrenceUnitMenuOpen(false);
                 setScheduleEditorOpen((current) => !current);
               }}
             >
@@ -289,9 +391,80 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
         </header>
         {scheduleEditorOpen ? (
           <div className="task-top-editor-popover task-schedule-editor" onClick={(event) => event.stopPropagation()}>
-            <div className="task-schedule-row">
-              <DateSelector value={date} onChange={setDate} />
-              <TimeSelector value={time} onChange={setTime} />
+            <div className="task-schedule-calendar">
+              <div className="task-date-nav">
+                <button type="button" onClick={() => moveScheduleMonth(-1)} aria-label="Previous month">
+                  {"\u2039"}
+                </button>
+                <span>{scheduleMonthLabel}</span>
+                <button type="button" onClick={() => moveScheduleMonth(1)} aria-label="Next month">
+                  {"\u203A"}
+                </button>
+              </div>
+              <div className="task-date-weekdays">
+                {weekdayLabels.map((weekday) => (
+                  <span key={weekday}>{weekday}</span>
+                ))}
+              </div>
+              <div className="task-date-grid">
+                {scheduleCalendarDays.map((day, index) => {
+                  if (!day) {
+                    return <span key={`empty-${index}`} className="task-date-empty-cell" />;
+                  }
+
+                  const dayValue = formatDateString(day);
+                  const isSelected = dayValue === date;
+
+                  return (
+                    <button
+                      key={dayValue}
+                      type="button"
+                      className={`task-date-cell ${isSelected ? "is-selected" : ""}`}
+                      onClick={() => setDate(dayValue)}
+                    >
+                      {day.getDate()}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="task-schedule-section task-time-dropdown">
+              <span className="task-schedule-section-title">Time</span>
+              <button type="button" className="task-time-dropdown-trigger" onClick={() => setTimeMenuOpen((current) => !current)}>
+                <span>{time || "No time"}</span>
+                <span className="task-time-dropdown-chevron" aria-hidden="true" />
+              </button>
+              {timeMenuOpen ? (
+                <div className="task-time-dropdown-menu custom-scrollbar">
+                  <button
+                    type="button"
+                    className={`task-time-option ${time ? "" : "is-selected"}`}
+                    onClick={() => {
+                      setTime("");
+                      setTimeMenuOpen(false);
+                    }}
+                  >
+                    No time
+                  </button>
+                  {timeOptions.map((timeOption) => (
+                    <button
+                      key={timeOption}
+                      type="button"
+                      className={`task-time-option ${timeOption === time ? "is-selected" : ""}`}
+                      onClick={() => {
+                        setTime(timeOption);
+                        setTimeMenuOpen(false);
+                      }}
+                    >
+                      {timeOption}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="task-schedule-section">
               <label className="task-repeat-switch-row">
                 <span>Repeat</span>
                 <button
@@ -304,48 +477,71 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
                   <span className="task-repeat-switch-thumb" />
                 </button>
               </label>
-            </div>
-            {repeatEnabled ? (
-              <div className="task-recurrence-editor">
-                <div className="task-recurrence-interval-row">
-                  <span>Every</span>
-                  <input
-                    className="task-top-editor-input task-recurrence-interval-input"
-                    type="number"
-                    min={1}
-                    step={1}
-                    value={recurrenceInterval}
-                    onChange={(event) => setRecurrenceInterval(normalizeInterval(event.target.value))}
-                  />
-                  <select
-                    className="task-top-editor-input task-recurrence-unit-select"
-                    value={recurrenceUnit}
-                    onChange={(event) =>
-                      setRecurrenceType(recurrenceUnitToType(event.target.value as "day" | "week" | "month" | "year"))
-                    }
-                  >
-                    <option value="day">{isPluralRecurrenceUnit ? "days" : "day"}</option>
-                    <option value="week">{isPluralRecurrenceUnit ? "weeks" : "week"}</option>
-                    <option value="month">{isPluralRecurrenceUnit ? "months" : "month"}</option>
-                    <option value="year">{isPluralRecurrenceUnit ? "years" : "year"}</option>
-                  </select>
-                </div>
-                {recurrenceType === "weekly" ? (
-                  <div className="task-recurrence-weekdays">
-                    {weekdayOrder.map((weekday) => (
+              {repeatEnabled ? (
+                <div className="task-recurrence-editor">
+                  <div className="task-recurrence-interval-row">
+                    <span>Every</span>
+                    <input
+                      className="task-top-editor-input task-recurrence-interval-input"
+                      type="number"
+                      min={1}
+                      step={1}
+                      value={recurrenceInterval}
+                      onChange={(event) => setRecurrenceInterval(normalizeInterval(event.target.value))}
+                    />
+                    <div className="task-unit-dropdown">
                       <button
-                        key={weekday}
                         type="button"
-                        className={`task-weekday-chip ${recurrenceWeekdays.includes(weekday) ? "is-selected" : ""}`}
-                        onClick={() => toggleRecurrenceWeekday(weekday)}
+                        className="task-unit-dropdown-trigger"
+                        onClick={() => setRecurrenceUnitMenuOpen((current) => !current)}
                       >
-                        {weekday}
+                        <span>{recurrenceUnitLabel}</span>
+                        <span className="task-time-dropdown-chevron" aria-hidden="true" />
                       </button>
-                    ))}
+                      {recurrenceUnitMenuOpen ? (
+                        <div className="task-unit-dropdown-menu">
+                          {recurrenceUnitOptions.map((unitOption) => {
+                            const unitLabel = unitOption === "custom" ? "custom" : recurrenceInterval > 1 ? `${unitOption}s` : unitOption;
+
+                            return (
+                              <button
+                                key={unitOption}
+                                type="button"
+                                className={`task-time-option ${unitOption === repeatUnit ? "is-selected" : ""}`}
+                                onClick={() => {
+                                  setRepeatUnit(unitOption);
+                                  setRecurrenceType(unitOption === "custom" ? "weekly" : recurrenceUnitToType(unitOption));
+                                  if (unitOption !== "custom") {
+                                    setRecurrenceWeekdays([]);
+                                  }
+                                  setRecurrenceUnitMenuOpen(false);
+                                }}
+                              >
+                                {unitLabel}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
-                ) : null}
-              </div>
-            ) : null}
+                  {repeatUnit === "custom" ? (
+                    <div className="task-recurrence-weekdays">
+                      {weekdayOrder.map((weekday) => (
+                        <button
+                          key={weekday}
+                          type="button"
+                          className={`task-weekday-chip ${recurrenceWeekdays.includes(weekday) ? "is-selected" : ""}`}
+                          onClick={() => toggleRecurrenceWeekday(weekday)}
+                        >
+                          {weekday}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           </div>
         ) : null}
         <textarea
@@ -365,19 +561,13 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
           rows={1}
         />
         <footer className="task-bottom-meta" onClick={(event) => event.stopPropagation()}>
-          <select
-            className={`task-priority-select priority-${priority}`}
-            value={priority}
-            onChange={(event) => setPriority(event.target.value as TaskPriority)}
-            aria-label="Task priority"
-          >
-            <option value="low">Low priority</option>
-            <option value="medium">Medium priority</option>
-            <option value="high">High priority</option>
-          </select>
+          <button type="button" className={`task-priority-cycle priority-${priority}`} onClick={cyclePriority} aria-label="Cycle priority">
+            {priorityLabel}
+          </button>
           <button
             type="button"
             className={`task-tag-pill ${tag ? "has-value" : ""}`}
+            style={{ "--tag-accent": selectedTagColor ?? "var(--input-border)" } as CSSProperties}
             onClick={() => {
               setScheduleEditorOpen(false);
               setTagEditorOpen((current) => !current);
@@ -386,14 +576,32 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
             {tag || "No tag"}
           </button>
           {tagEditorOpen ? (
-            <select className="task-bottom-tag-select" value={tag} onChange={(event) => setTag(event.target.value)}>
-              <option value="">No tag</option>
+            <div className="task-tag-dropdown-menu">
+              <button
+                type="button"
+                className={`task-tag-option ${tag ? "" : "is-selected"}`}
+                onClick={() => {
+                  setTag("");
+                  setTagEditorOpen(false);
+                }}
+              >
+                No tag
+              </button>
               {tags.map((tagOption) => (
-                <option key={tagOption.title} value={tagOption.title}>
+                <button
+                  key={tagOption.title}
+                  type="button"
+                  className={`task-tag-option ${tagOption.title === tag ? "is-selected" : ""}`}
+                  style={{ "--tag-accent": tagOption.hex } as CSSProperties}
+                  onClick={() => {
+                    setTag(tagOption.title);
+                    setTagEditorOpen(false);
+                  }}
+                >
                   {tagOption.title}
-                </option>
+                </button>
               ))}
-            </select>
+            </div>
           ) : null}
         </footer>
       </section>

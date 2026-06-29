@@ -9,6 +9,7 @@ type BrowseTasksViewProps = {
   query: TaskQuery;
   groupBy: TaskGroupBy;
   tags: TagSetting[];
+  selectedTaskId?: string;
   onUpdateQuery: (updates: Partial<TaskQuery>) => void;
   onGroupByChange: (groupBy: TaskGroupBy) => void;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
@@ -26,7 +27,7 @@ function getGroupLabel(task: Task, groupBy: TaskGroupBy): string {
   return "Tasks";
 }
 
-export function BrowseTasksView({ data, loading, query, groupBy, tags, onUpdateQuery, onGroupByChange, onSelectTask }: BrowseTasksViewProps) {
+export function BrowseTasksView({ data, loading, query, groupBy, tags, selectedTaskId, onUpdateQuery, onGroupByChange, onSelectTask }: BrowseTasksViewProps) {
   const tagColors = useMemo(
     () => new Map(tags.map((tag) => [tag.title.trim().toLowerCase(), tag.hex])),
     [tags]
@@ -78,7 +79,7 @@ export function BrowseTasksView({ data, loading, query, groupBy, tags, onUpdateQ
       {data ? <div className="browse-counts">{statusOptions.map(({ value, label }) => <span key={value}>{label}: {data.counts[value]}</span>)}</div> : null}
       {loading ? <div className="panel empty-state">Loading...</div> : null}
       {!loading && !groups.length ? <div className="panel empty-state">No tasks match these filters.</div> : null}
-      {!loading ? <div className="browse-groups">{groups.map(([label, tasks]) => <section className="browse-group panel" key={label}><h2>{label}</h2><div className="browse-task-list">{tasks.map((task) => <button type="button" className="browse-task-row" key={task.id} style={{ "--task-accent": tagColors.get(task.tag?.trim().toLowerCase() ?? "") ?? "var(--main-text-2)" } as CSSProperties} onClick={(event) => onSelectTask(task, event.currentTarget.getBoundingClientRect())} data-task-open-target="true"><span className={`browse-priority priority-${task.priority ?? "medium"}`}>{task.priority ?? "medium"}</span><span className="browse-task-main"><strong>{task.title}</strong><small>{[task.date, task.time, task.tag].filter(Boolean).join(" | ")}</small></span><span className="browse-status">{getGroupLabel(task, "status")}</span></button>)}</div></section>)}</div> : null}
+      {!loading ? <div className="browse-groups">{groups.map(([label, tasks]) => <section className="browse-group panel" key={label}><h2>{label}</h2><div className="browse-task-list">{tasks.map((task) => <button type="button" className={`browse-task-row ${task.id === selectedTaskId ? "selected-task" : ""}`} key={task.id} style={{ "--task-accent": tagColors.get(task.tag?.trim().toLowerCase() ?? "") ?? "var(--main-text-2)" } as CSSProperties} onClick={(event) => onSelectTask(task, event.currentTarget.getBoundingClientRect())} data-task-open-target="true"><span className={`browse-priority priority-${task.priority ?? "medium"}`}>{task.priority ?? "medium"}</span><span className="browse-task-main"><strong>{task.title}</strong><small>{[task.date, task.time, task.tag].filter(Boolean).join(" | ")}</small></span><span className="browse-status">{getGroupLabel(task, "status")}</span></button>)}</div></section>)}</div> : null}
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { TaskCard } from "../TaskCard/TaskCard";
 
 type OverdueColumnProps = {
   tasks: Task[];
+  selectedTaskId?: string;
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   onToggleTask: (task: Task) => void;
@@ -14,6 +15,7 @@ type OverdueColumnProps = {
 
 function OverdueColumnComponent({
   tasks,
+  selectedTaskId,
   getTagColor,
   onSelectTask,
   onToggleTask,
@@ -80,6 +82,7 @@ function OverdueColumnComponent({
             <TaskCard
               key={task.id}
               task={task}
+              selected={task.id === selectedTaskId}
               tagColor={getTagColor(task.tag)}
               onClick={onSelectTask}
               onToggle={onToggleTask}

@@ -14,6 +14,11 @@
   border-color: color-mix(in srgb, var(--border-1) 75%, var(--main-text-1));
 }
 
+.task-card.selected-task {
+  background: color-mix(in srgb, var(--nav-accent-bright) 10%, var(--surface-1));
+  border-color: color-mix(in srgb, var(--nav-accent-bright) 28%, var(--border-1));
+}
+
 .task-card.drop-before::before {
   content: "";
   position: absolute;

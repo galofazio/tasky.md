@@ -16,6 +16,11 @@
   background: color-mix(in srgb, var(--task-accent, var(--main-text-2)) 38%, transparent);
 }
 
+.task-compact-item.selected-task {
+  background: color-mix(in srgb, var(--nav-accent-bright) 14%, var(--task-accent, var(--main-text-2)) 10%);
+  border-color: color-mix(in srgb, var(--nav-accent-bright) 40%, var(--task-accent, var(--border-1)));
+}
+
 .task-compact-item.drop-before::before {
   content: "";
   position: absolute;

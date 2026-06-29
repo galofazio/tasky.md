@@ -119,6 +119,7 @@ export default function App() {
             <Next7DaysView
               data={filteredWeekData}
               completedTasksByDate={filteredWeekCompletedByDate}
+              selectedTaskId={tasks.selectedTask?.id}
               getTagColor={settings.getTagColor}
               onSelectTask={tasks.openTaskModal}
               onToggleTask={(task) => void tasks.handleToggleTask(task)}
@@ -135,6 +136,7 @@ export default function App() {
               year={tasks.currentYear}
               month={tasks.currentMonth}
               tasksByDate={filteredMonthPendingByDate}
+              selectedTaskId={tasks.selectedTask?.id}
               getTagColor={settings.getTagColor}
               onSelectTask={tasks.openTaskModal}
               onMoveTaskToDate={(task, date, order) => void tasks.handleMoveTaskToDate(task, date, order)}
@@ -152,6 +154,7 @@ export default function App() {
               query={tasks.browser.query}
               groupBy={tasks.browser.groupBy}
               tags={settings.settings.tags}
+              selectedTaskId={tasks.selectedTask?.id}
               onUpdateQuery={tasks.browser.updateQuery}
               onGroupByChange={tasks.browser.setGroupBy}
               onSelectTask={tasks.openTaskModal}

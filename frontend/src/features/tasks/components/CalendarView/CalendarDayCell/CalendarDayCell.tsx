@@ -5,6 +5,7 @@ import { CalendarTaskCard } from "./CalendarTaskCard/CalendarTaskCard";
 type CalendarDayCellProps = {
   date: string | null;
   tasks: Task[];
+  selectedTaskId?: string;
   isInlineCreateOpen: boolean;
   inlineCreateRef: RefObject<HTMLFormElement | null>;
   draftTitle?: string;
@@ -22,6 +23,7 @@ type CalendarDayCellProps = {
 function CalendarDayCellComponent({
   date,
   tasks,
+  selectedTaskId,
   isInlineCreateOpen,
   inlineCreateRef,
   draftTitle,
@@ -124,6 +126,7 @@ function CalendarDayCellComponent({
           <CalendarTaskCard
             key={task.id}
             task={task}
+            selected={task.id === selectedTaskId}
             tagColor={getTagColor(task.tag)}
             onClick={onSelectTask}
             onDragStart={onDragTaskStart}
@@ -142,6 +145,7 @@ export const CalendarDayCell = memo(CalendarDayCellComponent, (previousProps, ne
   return (
     previousProps.date === nextProps.date &&
     previousProps.tasks === nextProps.tasks &&
+    previousProps.selectedTaskId === nextProps.selectedTaskId &&
     previousProps.isInlineCreateOpen === nextProps.isInlineCreateOpen &&
     previousProps.draftTitle === nextProps.draftTitle
   );

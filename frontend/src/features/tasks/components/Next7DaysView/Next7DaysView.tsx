@@ -7,6 +7,7 @@ import "./Next7DaysView.css";
 type Next7DaysViewProps = {
   data: WeekResponse | null;
   completedTasksByDate: Record<string, Task[]>;
+  selectedTaskId?: string;
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   onToggleTask: (task: Task) => void;
@@ -20,6 +21,7 @@ type Next7DaysViewProps = {
 export function Next7DaysView({
   data,
   completedTasksByDate,
+  selectedTaskId,
   getTagColor,
   onSelectTask,
   onToggleTask,
@@ -94,6 +96,7 @@ export function Next7DaysView({
       index={index}
       tasks={day.tasks}
       completedTasks={completedTasksByDate[day.date] ?? []}
+      selectedTaskId={selectedTaskId}
       inlineCreateDate={inlineCreateDate}
       inlineCreateRef={inlineCreateRef}
       draftTitle={draftTitle}
@@ -116,6 +119,7 @@ export function Next7DaysView({
         <div className="week-fixed-column">
           <OverdueColumn
             tasks={data.overdue}
+            selectedTaskId={selectedTaskId}
             getTagColor={getTagColor}
             onSelectTask={onSelectTask}
             onToggleTask={onToggleTask}

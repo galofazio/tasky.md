@@ -30,7 +30,7 @@ export function Header({
     <header className="header">
       <div className="header-brand">
         <span className="header-brand-mark" aria-hidden="true">
-          <span>&gt;_</span>
+          <span>✓</span>
         </span>
         <h1>tasky.md</h1>
       </div>

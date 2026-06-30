@@ -31,9 +31,9 @@
 }
 
 .header-brand-mark span {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.72rem;
+  font-size: 1.02rem;
   font-weight: 700;
+  line-height: 1;
 }
 
 .header-brand h1 {
@@ -93,7 +93,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
   background: transparent;
   color: var(--main-text-1);
   width: 36px;
@@ -103,8 +104,6 @@
 }
 
 .header-filter-button {
-  border: 1px solid transparent;
-  border-radius: 7px;
   padding-inline: 8px;
 }
 

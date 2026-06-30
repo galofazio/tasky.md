@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { feedbackMessages } from "../../../../shared/feedback/messages";
 import { ModalShell } from "../../../../shared/ui/ModalShell/ModalShell";
 import type { AssistantProvider, Settings } from "../../types/settings.types";
@@ -38,6 +38,33 @@ function getOpenAiModel(settings: Settings): string {
     : modelOptionsByProvider[availableAssistantProvider][0];
 }
 
+function SettingsTitleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 8.25a3.75 3.75 0 1 1 0 7.5 3.75 3.75 0 0 1 0-7.5Z" />
+      <path d="M19.4 15a1.8 1.8 0 0 0 .36 1.98l.04.04a2.1 2.1 0 0 1-2.97 2.97l-.04-.04a1.8 1.8 0 0 0-1.98-.36 1.8 1.8 0 0 0-1.06 1.64v.12a2.1 2.1 0 0 1-4.2 0v-.07a1.8 1.8 0 0 0-1.18-1.68 1.8 1.8 0 0 0-1.98.36l-.04.04a2.1 2.1 0 1 1-2.97-2.97l.04-.04A1.8 1.8 0 0 0 3.78 15a1.8 1.8 0 0 0-1.64-1.06H2.1a2.1 2.1 0 0 1 0-4.2h.04a1.8 1.8 0 0 0 1.64-1.06 1.8 1.8 0 0 0-.36-1.98l-.04-.04a2.1 2.1 0 0 1 2.97-2.97l.04.04a1.8 1.8 0 0 0 1.98.36h.02A1.8 1.8 0 0 0 9.55 2.4v-.05a2.1 2.1 0 0 1 4.2 0v.05a1.8 1.8 0 0 0 1.06 1.64 1.8 1.8 0 0 0 1.98-.36l.04-.04a2.1 2.1 0 1 1 2.97 2.97l-.04.04a1.8 1.8 0 0 0-.36 1.98v.02a1.8 1.8 0 0 0 1.64 1.06h.11a2.1 2.1 0 0 1 0 4.2h-.11A1.8 1.8 0 0 0 19.4 15Z" />
+    </svg>
+  );
+}
+
+function AppSectionIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4.5 5.5h15v13h-15z" />
+      <path d="M8 9h4.5M8 12h8M8 15h5.5" />
+    </svg>
+  );
+}
+
+function AssistantSectionIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18l-1.8-5.4-5.7-1.8L10.2 9 12 3.5Z" />
+      <path d="M18.5 16.5 19.2 19l2.3.7-2.3.8-.7 2.2-.8-2.2-2.2-.8 2.2-.7.8-2.5Z" />
+    </svg>
+  );
+}
+
 export function SettingsModal({ settings, onClose, onSubmit, onValidationError, onNotice }: SettingsModalProps) {
   const [vaultPath, setVaultPath] = useState(settings.vaultPath);
   const [colorMode, setColorMode] = useState(settings.colorMode);
@@ -45,6 +72,7 @@ export function SettingsModal({ settings, onClose, onSubmit, onValidationError, 
   const [assistantProvider, setAssistantProvider] = useState<AssistantProvider>(availableAssistantProvider);
   const [assistantModel, setAssistantModel] = useState(getOpenAiModel(settings));
   const [assistantApiKey, setAssistantApiKey] = useState(settings.assistant.apiKey);
+  const [openSelect, setOpenSelect] = useState<"provider" | "model" | null>(null);
 
   useEffect(() => {
     setVaultPath(settings.vaultPath);
@@ -83,14 +111,68 @@ export function SettingsModal({ settings, onClose, onSubmit, onValidationError, 
     await onSubmit(result.settings);
   }
 
+  function renderSettingsSelect<T extends string>(
+    id: "provider" | "model",
+    label: string,
+    value: T,
+    options: Array<{ value: T; label: string }>,
+    onChange: (value: T) => void
+  ): ReactNode {
+    const selectedLabel = options.find((option) => option.value === value)?.label ?? value;
+    const isOpen = openSelect === id;
+
+    return (
+      <div className="settings-select">
+        <button
+          type="button"
+          className="settings-select-button"
+          aria-label={label}
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          onClick={() => setOpenSelect((current) => (current === id ? null : id))}
+        >
+          <span>{selectedLabel}</span>
+          <span className="settings-select-chevron" aria-hidden="true" />
+        </button>
+        {isOpen ? (
+          <div className="settings-select-menu" role="listbox" aria-label={label}>
+            {options.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={option.value === value ? "active" : ""}
+                role="option"
+                aria-selected={option.value === value}
+                onClick={() => {
+                  onChange(option.value);
+                  setOpenSelect(null);
+                }}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
-    <ModalShell title="Settings" onClose={onClose}>
-      <form className="task-form settings-form" onSubmit={handleSubmit}>
+    <ModalShell title="Settings" titleIcon={<SettingsTitleIcon />} onClose={onClose}>
+      <form className="settings-form" onSubmit={handleSubmit}>
         <div className="settings-columns">
-          <div className="settings-column">
-            <h3>App</h3>
-            <label>
-              <span>Color Mode</span>
+          <section className="settings-column" aria-labelledby="settings-app-title">
+            <div className="settings-section-header">
+              <span className="settings-section-icon" aria-hidden="true">
+                <AppSectionIcon />
+              </span>
+              <div>
+                <span className="settings-section-kicker">Workspace</span>
+                <h3 id="settings-app-title">App</h3>
+              </div>
+            </div>
+            <label className="settings-field">
+              <span className="settings-label">Color mode</span>
               <div className="settings-mode-toggle">
                 <button type="button" className={colorMode === "light" ? "active" : ""} onClick={() => setColorMode("light")}>
                   Light
@@ -100,43 +182,48 @@ export function SettingsModal({ settings, onClose, onSubmit, onValidationError, 
                 </button>
               </div>
             </label>
-            <label>
-              <span>Vault Path</span>
+            <label className="settings-field">
+              <span className="settings-label">Vault path</span>
               <input value={vaultPath} onChange={(event) => setVaultPath(event.target.value)} />
             </label>
-            <label>
-              <span>Allowed Tags</span>
+            <label className="settings-field settings-tags-field">
+              <span className="settings-label">Allowed tags</span>
               <textarea value={tagsText} onChange={(event) => setTagsText(event.target.value)} rows={6} />
             </label>
-          </div>
+          </section>
 
-          <div className="settings-column">
-            <h3>Assistant</h3>
-            <label>
-              <span>Provider</span>
-              <select
-                value={assistantProvider}
-                onChange={(event) => handleAssistantProviderChange(event.target.value as AssistantProvider)}
-              >
-                {Object.entries(providerLabels).map(([provider, label]) => (
-                  <option key={provider} value={provider}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+          <section className="settings-column" aria-labelledby="settings-assistant-title">
+            <div className="settings-section-header">
+              <span className="settings-section-icon" aria-hidden="true">
+                <AssistantSectionIcon />
+              </span>
+              <div>
+                <span className="settings-section-kicker">AI</span>
+                <h3 id="settings-assistant-title">Assistant</h3>
+              </div>
+            </div>
+            <label className="settings-field">
+              <span className="settings-label">Provider</span>
+              {renderSettingsSelect(
+                "provider",
+                "Provider",
+                assistantProvider,
+                Object.entries(providerLabels).map(([provider, label]) => ({ value: provider as AssistantProvider, label })),
+                handleAssistantProviderChange
+              )}
             </label>
-            <label>
-              <span>Model</span>
-              <select value={assistantModel} onChange={(event) => setAssistantModel(event.target.value)}>
-                {getModelOptions(assistantProvider, assistantModel).map((model) => (
-                  <option key={model} value={model}>
-                    {model}
-                  </option>
-                ))}
-              </select>
+            <label className="settings-field">
+              <span className="settings-label">Model</span>
+              {renderSettingsSelect(
+                "model",
+                "Model",
+                assistantModel,
+                getModelOptions(assistantProvider, assistantModel).map((model) => ({ value: model, label: model })),
+                setAssistantModel
+              )}
             </label>
-            <label>
-              <span>API Key</span>
+            <label className="settings-field">
+              <span className="settings-label">API key</span>
               <input
                 type="password"
                 value={assistantApiKey}
@@ -144,7 +231,7 @@ export function SettingsModal({ settings, onClose, onSubmit, onValidationError, 
                 autoComplete="off"
               />
             </label>
-          </div>
+          </section>
         </div>
         <div className="modal-actions">
           <button type="button" className="secondary-button transparent-action-button" onClick={onClose}>

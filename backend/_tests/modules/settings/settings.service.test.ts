@@ -26,6 +26,7 @@ describe("settings service", () => {
     const whenFileContentIsRead = await whenReadingFile(givenSettingsFilePath);
 
     thenFileContainsVaultPath(whenFileContentIsRead);
+    thenFileContainsColorMode(whenFileContentIsRead, "colorMode: dark");
   });
 
   it("reads settings from markdown content", async () => {

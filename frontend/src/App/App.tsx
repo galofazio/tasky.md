@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AssistantPanel } from "../features/assistant";
 import { SettingsModal, useSettingsWorkspace } from "../features/settings";
 import { BrowseTasksView, CalendarView, Next7DaysView, TaskModal, useTaskWorkspace, type Task } from "../features/tasks";
@@ -18,6 +18,19 @@ export default function App() {
   const settings = useSettingsWorkspace(toast.notify);
   const error = tasks.error || settings.error || (activeView === "browse" ? tasks.browser.error : "");
   const loading = tasks.loading || settings.loading;
+  const lastToastedError = useRef("");
+
+  useEffect(() => {
+    if (!error) {
+      lastToastedError.current = "";
+      return;
+    }
+
+    if (lastToastedError.current !== error) {
+      lastToastedError.current = error;
+      toast.notify("error", error);
+    }
+  }, [error, toast.notify]);
 
   const matchesFilters = (task: Task) =>
     (!filters.status || (task.effectiveStatus ?? task.status) === filters.status) &&
@@ -106,8 +119,6 @@ export default function App() {
           onChange={handleFiltersChange}
         />
       ) : null}
-
-      {error ? <div className="panel error-banner">{error}</div> : null}
 
       <main className={`main-layout main-layout-${activeView}`}>
         <section className="content-column">

@@ -12,7 +12,7 @@ import "./App.css";
 export default function App() {
   const [activeView, setActiveView] = useState<"week" | "calendar" | "browse" | "assistant">("week");
   const [weekLayout, setWeekLayout] = useState<"grid" | "column">("grid");
-  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<TaskFilters>({ status: "", priority: "", tag: "" });
   const toast = useToasts();

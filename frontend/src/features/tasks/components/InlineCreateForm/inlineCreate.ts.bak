@@ -1,0 +1,83 @@
+import type { InlineTaskDraft, TaskPriority } from "../../types/task.types";
+
+export type InlineCreateTag = {
+  title: string;
+  hex: string;
+};
+
+export type ActiveTagToken = {
+  start: number;
+  query: string;
+};
+
+export function findActiveTagToken(title: string): ActiveTagToken | null {
+  const match = /(^|\s)#([^#]*)$/.exec(title);
+  if (!match || match.index === undefined) {
+    return null;
+  }
+
+  return {
+    start: match.index + match[1].length,
+    query: match[2]
+  };
+}
+
+export function getMatchingTags(tags: InlineCreateTag[], query: string): InlineCreateTag[] {
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedQuery) {
+    return tags;
+  }
+
+  return tags.filter((tag) => tag.title.trim().toLowerCase().includes(normalizedQuery));
+}
+
+function escapeRegularExpression(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function hasTagToken(title: string, tag: InlineCreateTag): boolean {
+  const pattern = new RegExp(`(^|\\s)#${escapeRegularExpression(tag.title.trim())}(?=\\s|$)`, "i");
+  return pattern.test(title);
+}
+
+function removeTagToken(title: string, tag: InlineCreateTag): string | null {
+  if (!hasTagToken(title, tag)) {
+    return null;
+  }
+
+  const pattern = new RegExp(`(^|\\s)#${escapeRegularExpression(tag.title.trim())}(?=\\s|$)`, "i");
+  return title.replace(pattern, " ").replace(/\s+/g, " ").trim();
+}
+
+export function prepareInlineTask(
+  title: string,
+  priority: TaskPriority,
+  tags: InlineCreateTag[],
+  selectedTag?: InlineCreateTag
+): InlineTaskDraft {
+  if (selectedTag) {
+    const titleWithoutSelectedTag = removeTagToken(title, selectedTag);
+    if (titleWithoutSelectedTag !== null) {
+      return {
+        title: titleWithoutSelectedTag,
+        priority,
+        tag: selectedTag.title
+      };
+    }
+  }
+
+  const activeToken = findActiveTagToken(title);
+  const matchedTag = activeToken
+    ? tags.find((tag) => tag.title.trim().toLowerCase() === activeToken.query.trim().toLowerCase())
+    : undefined;
+
+  if (!activeToken || !matchedTag) {
+    return { title: title.trim(), priority };
+  }
+
+  return {
+    title: title.slice(0, activeToken.start).trim(),
+    priority,
+    tag: matchedTag.title
+  };
+}

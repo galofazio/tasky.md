@@ -138,6 +138,7 @@ export default function App() {
             <Next7DaysView
               data={filteredWeekData}
               completedTasksByDate={filteredWeekCompletedByDate}
+              tags={settings.settings.tags}
               selectedTaskId={tasks.selectedTask?.id}
               getTagColor={settings.getTagColor}
               onSelectTask={tasks.openTaskModal}
@@ -146,7 +147,7 @@ export default function App() {
               inlineCreateDate={tasks.inlineCreateDate}
               onCreateForDate={tasks.setInlineCreateDate}
               onCancelInlineCreate={() => tasks.setInlineCreateDate(null)}
-              onSubmitInlineCreate={(date, title) => void tasks.handleCreateInlineTask(date, title)}
+              onSubmitInlineCreate={(date, draft) => void tasks.handleCreateInlineTask(date, draft)}
             />
           ) : null}
 
@@ -156,6 +157,7 @@ export default function App() {
               year={tasks.currentYear}
               month={tasks.currentMonth}
               tasksByDate={filteredMonthPendingByDate}
+              tags={settings.settings.tags}
               selectedTaskId={tasks.selectedTask?.id}
               getTagColor={settings.getTagColor}
               onSelectTask={tasks.openTaskModal}
@@ -163,7 +165,7 @@ export default function App() {
               inlineCreateDate={tasks.inlineCreateDate}
               onCreateForDate={tasks.setInlineCreateDate}
               onCancelInlineCreate={() => tasks.setInlineCreateDate(null)}
-              onSubmitInlineCreate={(date, title) => void tasks.handleCreateInlineTask(date, title)}
+              onSubmitInlineCreate={(date, draft) => void tasks.handleCreateInlineTask(date, draft)}
             />
           ) : null}
 

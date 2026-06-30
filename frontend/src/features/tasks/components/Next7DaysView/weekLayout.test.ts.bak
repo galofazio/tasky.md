@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { groupDaysIntoColumns } from "./weekLayout";
+
+describe("groupDaysIntoColumns", () => {
+  const days = [1, 2, 3, 4, 5, 6];
+
+  it("uses three day boxes per column when both columns fit", () => {
+    expect(groupDaysIntoColumns(days, 332, () => 100)).toEqual([
+      [1, 2, 3],
+      [4, 5, 6]
+    ]);
+  });
+
+  it("uses two day boxes per column when a third box does not fit", () => {
+    expect(groupDaysIntoColumns(days, 250, () => 100)).toEqual([
+      [1, 2],
+      [3, 4],
+      [5, 6]
+    ]);
+  });
+
+  it("never creates a one-box remainder", () => {
+    const columns = groupDaysIntoColumns([1, 2, 3, 4, 5], 250, () => 100);
+
+    expect(columns.map((column) => column.length)).toEqual([3, 2]);
+  });
+});

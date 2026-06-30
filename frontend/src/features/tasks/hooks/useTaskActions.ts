@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { tasksApi } from "../api/tasksApi";
-import type { Task, TaskInput, TaskPriority, TaskStatus } from "../types/task.types";
+import type { InlineTaskDraft, Task, TaskInput, TaskPriority, TaskStatus } from "../types/task.types";
 import { calculateNextOccurrenceDate } from "../utils/recurrence";
 import { validateTaskInput } from "../utils/taskValidation";
 import { feedbackMessages } from "../../../shared/feedback/messages";
@@ -138,8 +138,13 @@ export function useTaskActions({
     }, feedbackMessages.taskMoved);
   }
 
-  async function handleCreateInlineTask(date: string, title: string): Promise<void> {
-    await handleCreateTask({ date, title: title.trim() });
+  async function handleCreateInlineTask(date: string, draft: InlineTaskDraft): Promise<void> {
+    await handleCreateTask({
+      date,
+      title: draft.title.trim(),
+      priority: draft.priority,
+      tag: draft.tag
+    });
   }
 
   async function handleSaveFromTaskModal(

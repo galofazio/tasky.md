@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Task } from "../../types/task.types";
+import type { InlineTaskDraft, Task } from "../../types/task.types";
+import type { InlineCreateTag } from "../InlineCreateForm/inlineCreate";
 import { buildCalendarDays } from "../../utils/taskDates";
 import { CalendarDayCell } from "./CalendarDayCell/CalendarDayCell";
 import "./CalendarView.css";
@@ -8,6 +9,7 @@ type CalendarViewProps = {
   year: number;
   month: number;
   tasksByDate: Record<string, Task[]>;
+  tags: InlineCreateTag[];
   selectedTaskId?: string;
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
@@ -15,7 +17,7 @@ type CalendarViewProps = {
   inlineCreateDate: string | null;
   onCreateForDate: (date: string) => void;
   onCancelInlineCreate: () => void;
-  onSubmitInlineCreate: (date: string, title: string) => void;
+  onSubmitInlineCreate: (date: string, draft: InlineTaskDraft) => void;
 };
 
 const weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -25,6 +27,7 @@ export function CalendarView({
   year,
   month,
   tasksByDate,
+  tags,
   selectedTaskId,
   getTagColor,
   onSelectTask,
@@ -100,6 +103,7 @@ export function CalendarView({
             isInlineCreateOpen={inlineCreateDate === day.date}
             inlineCreateRef={inlineCreateRef}
             draftTitle={inlineCreateDate === day.date ? draftTitle : undefined}
+            tags={tags}
             getTagColor={getTagColor}
             onSelectTask={onSelectTask}
             onDragTaskStart={handleDragTaskStart}

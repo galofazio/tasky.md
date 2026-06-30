@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type RefObject } from "react";
 import type { Task } from "../../../types/task.types";
 import { CalendarTaskCard } from "./CalendarTaskCard/CalendarTaskCard";
+import { useResizeAnimation } from "../../../../../shared/hooks/useResizeAnimation";
 
 type CalendarDayCellProps = {
   date: string | null;
@@ -39,6 +40,7 @@ function CalendarDayCellComponent({
 }: CalendarDayCellProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const dragDepthRef = useRef(0);
+  const resizeRef = useResizeAnimation<HTMLElement>(300);
 
   useEffect(() => {
     const resetDragState = () => {
@@ -54,7 +56,7 @@ function CalendarDayCellComponent({
   }, []);
 
   if (!date) {
-    return <article className="calendar-cell empty" />;
+    return <article ref={resizeRef} className="calendar-cell empty" />;
   }
 
   function handleDraftInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -90,6 +92,7 @@ function CalendarDayCellComponent({
 
   return (
     <article
+      ref={resizeRef}
       className={`calendar-cell ${isDragOver ? "drop-target-active" : ""}`}
       onDragOver={handleDragOver}
       onDrop={handleDrop}

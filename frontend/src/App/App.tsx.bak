@@ -20,7 +20,7 @@ export default function App() {
   const error = tasks.error || settings.error || (activeView === "browse" ? tasks.browser.error : "");
   const loading = tasks.loading || settings.loading;
   const lastToastedError = useRef("");
-  const visibleFilters = usePresence(filtersOpen && activeView !== "assistant" ? true : null, 300);
+  const visibleFilters = usePresence(filtersOpen && activeView !== "assistant" ? true : null, 320);
   const visibleTask = usePresence(tasks.selectedTask);
   const visibleSettings = usePresence(settings.showSettings ? true : null);
   const visibleTaskAnchorRect = useRef<DOMRect | null>(null);

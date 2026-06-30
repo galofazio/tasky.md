@@ -1,5 +1,7 @@
-import { memo, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type RefObject } from "react";
-import type { Task } from "../../../types/task.types";
+import { memo, useEffect, useRef, useState, type DragEvent, type RefObject } from "react";
+import type { InlineTaskDraft, Task } from "../../../types/task.types";
+import { InlineCreateForm } from "../../InlineCreateForm/InlineCreateForm";
+import type { InlineCreateTag } from "../../InlineCreateForm/inlineCreate";
 import { CalendarTaskCard } from "./CalendarTaskCard/CalendarTaskCard";
 import { useResizeAnimation } from "../../../../../shared/hooks/useResizeAnimation";
 
@@ -10,6 +12,7 @@ type CalendarDayCellProps = {
   isInlineCreateOpen: boolean;
   inlineCreateRef: RefObject<HTMLFormElement | null>;
   draftTitle?: string;
+  tags: InlineCreateTag[];
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   onDragTaskStart: (task: Task) => void;
@@ -18,7 +21,7 @@ type CalendarDayCellProps = {
   onCreateForDate: (date: string) => void;
   onCancelInlineCreate: () => void;
   onDraftTitleChange: (title: string) => void;
-  onSubmitInlineCreate: (date: string, title: string) => void;
+  onSubmitInlineCreate: (date: string, draft: InlineTaskDraft) => void;
 };
 
 function CalendarDayCellComponent({
@@ -28,6 +31,7 @@ function CalendarDayCellComponent({
   isInlineCreateOpen,
   inlineCreateRef,
   draftTitle,
+  tags,
   getTagColor,
   onSelectTask,
   onDragTaskStart,
@@ -57,12 +61,6 @@ function CalendarDayCellComponent({
 
   if (!date) {
     return <article ref={resizeRef} className="calendar-cell empty" />;
-  }
-
-  function handleDraftInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Escape") {
-      onCancelInlineCreate();
-    }
   }
 
   function handleDragOver(event: DragEvent<HTMLElement>) {
@@ -107,23 +105,16 @@ function CalendarDayCellComponent({
       </header>
       <div className="calendar-task-list">
         {isInlineCreateOpen ? (
-          <form
-            ref={inlineCreateRef}
-            className="task-compact-item calendar-inline-create-card"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onSubmitInlineCreate(date, draftTitle ?? "");
-            }}
-          >
-            <input
-              className="calendar-inline-create-input"
-              value={draftTitle ?? ""}
-              onChange={(event) => onDraftTitleChange(event.target.value)}
-              onKeyDown={handleDraftInputKeyDown}
-              placeholder="Task title..."
-              autoFocus
-            />
-          </form>
+          <InlineCreateForm
+            date={date}
+            title={draftTitle ?? ""}
+            tags={tags}
+            variant="calendar"
+            formRef={inlineCreateRef}
+            onTitleChange={onDraftTitleChange}
+            onCancel={onCancelInlineCreate}
+            onSubmit={onSubmitInlineCreate}
+          />
         ) : null}
         {tasks.map((task) => (
           <CalendarTaskCard
@@ -150,6 +141,7 @@ export const CalendarDayCell = memo(CalendarDayCellComponent, (previousProps, ne
     previousProps.tasks === nextProps.tasks &&
     previousProps.selectedTaskId === nextProps.selectedTaskId &&
     previousProps.isInlineCreateOpen === nextProps.isInlineCreateOpen &&
-    previousProps.draftTitle === nextProps.draftTitle
+    previousProps.draftTitle === nextProps.draftTitle &&
+    previousProps.tags === nextProps.tags
   );
 });

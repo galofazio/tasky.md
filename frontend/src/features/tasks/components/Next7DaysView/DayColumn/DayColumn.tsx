@@ -1,9 +1,10 @@
 import { memo, useEffect, useRef, useState, type DragEvent, type RefObject } from "react";
 import { formatDateLabel } from "../../../../../shared/utils/dateLabels";
-import type { Task } from "../../../types/task.types";
+import type { InlineTaskDraft, Task } from "../../../types/task.types";
 import { TaskCard } from "../TaskCard/TaskCard";
 import { CompletedGroup } from "../CompletedGroup/CompletedGroup";
-import { InlineCreateForm } from "../InlineCreateForm/InlineCreateForm";
+import { InlineCreateForm } from "../../InlineCreateForm/InlineCreateForm";
+import type { InlineCreateTag } from "../../InlineCreateForm/inlineCreate";
 import { useResizeAnimation } from "../../../../../shared/hooks/useResizeAnimation";
 
 type DayColumnProps = {
@@ -15,6 +16,7 @@ type DayColumnProps = {
   inlineCreateDate: string | null;
   inlineCreateRef: RefObject<HTMLFormElement | null>;
   draftTitle: string;
+  tags: InlineCreateTag[];
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   onToggleTask: (task: Task) => void;
@@ -24,7 +26,7 @@ type DayColumnProps = {
   onCreateForDate: (date: string) => void;
   onCancelInlineCreate: () => void;
   onSetDraftTitle: (title: string) => void;
-  onSubmitInlineCreate: (date: string, title: string) => void;
+  onSubmitInlineCreate: (date: string, draft: InlineTaskDraft) => void;
 };
 
 function DayColumnComponent({
@@ -36,6 +38,7 @@ function DayColumnComponent({
   inlineCreateDate,
   inlineCreateRef,
   draftTitle,
+  tags,
   getTagColor,
   onSelectTask,
   onToggleTask,
@@ -108,6 +111,8 @@ function DayColumnComponent({
         <InlineCreateForm
           date={date}
           title={draftTitle}
+          tags={tags}
+          variant="week"
           formRef={inlineCreateRef}
           onTitleChange={onSetDraftTitle}
           onCancel={onCancelInlineCreate}

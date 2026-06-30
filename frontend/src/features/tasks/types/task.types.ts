@@ -33,6 +33,12 @@ export type TaskInput = {
   notePath?: string;
 };
 
+export type InlineTaskDraft = {
+  title: string;
+  priority: TaskPriority;
+  tag?: string;
+};
+
 export type WeekResponse = {
   overdue: Task[];
   days: Array<{ date: string; tasks: Task[] }>;

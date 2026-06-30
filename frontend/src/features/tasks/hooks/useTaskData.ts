@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { tasksApi } from "../api/tasksApi";
 import type { Task, WeekResponse } from "../types/task.types";
+import { buildCalendarDays } from "../utils/taskDates";
 
 function toLocalDateString(date: Date): string {
   const year = date.getFullYear();
@@ -26,6 +27,10 @@ export function useTaskData(currentYear: number, currentMonth: number) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const weekDates = useMemo(() => buildNext7Dates(), [todayKey]);
+  const visibleCalendarDates = useMemo(
+    () => buildCalendarDays(currentYear, currentMonth).map((day) => day.date),
+    [currentMonth, currentYear]
+  );
 
   useEffect(() => {
     let timer = 0;
@@ -84,20 +89,20 @@ export function useTaskData(currentYear: number, currentMonth: number) {
   }, [refreshOverdue, refreshWeekDates, weekDates]);
 
   const refreshMonth = useCallback(async () => {
-    const response = await tasksApi.getMonthTasks(currentYear, currentMonth);
+    const response = await tasksApi.getAllTasks({
+      dateFrom: visibleCalendarDates[0],
+      dateTo: visibleCalendarDates.at(-1)
+    });
     setMonthPendingByDate(
-      response.tasks.reduce<Record<string, Task[]>>((tasksByDate, task) => {
+      response.pending.reduce<Record<string, Task[]>>((tasksByDate, task) => {
         (tasksByDate[task.date] ??= []).push(task);
         return tasksByDate;
       }, {})
     );
-  }, [currentMonth, currentYear]);
+  }, [visibleCalendarDates]);
 
   const isDateInVisibleWeek = useCallback((date: string) => weekDates.includes(date), [weekDates]);
-  const isDateInCurrentMonth = useCallback(
-    (date: string) => date.startsWith(`${currentYear}-${String(currentMonth).padStart(2, "0")}`),
-    [currentMonth, currentYear]
-  );
+  const isDateInVisibleCalendar = useCallback((date: string) => visibleCalendarDates.includes(date), [visibleCalendarDates]);
 
   const refreshAfterTaskMutation = useCallback(
     async (previousDate: string, nextDate?: string) => {
@@ -110,11 +115,11 @@ export function useTaskData(currentYear: number, currentMonth: number) {
 
       await refreshOverdue();
 
-      if (affectedDates.some(isDateInCurrentMonth)) {
+      if (affectedDates.some(isDateInVisibleCalendar)) {
         await refreshMonth();
       }
     },
-    [isDateInCurrentMonth, isDateInVisibleWeek, refreshMonth, refreshOverdue, refreshWeekDates]
+    [isDateInVisibleCalendar, isDateInVisibleWeek, refreshMonth, refreshOverdue, refreshWeekDates]
   );
 
   const refreshAfterAssistantTaskMutation = useCallback(async () => {

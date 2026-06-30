@@ -6,7 +6,9 @@ import { CalendarTaskCard } from "./CalendarTaskCard/CalendarTaskCard";
 import { useResizeAnimation } from "../../../../../shared/hooks/useResizeAnimation";
 
 type CalendarDayCellProps = {
-  date: string | null;
+  date: string;
+  isOutsideMonth: boolean;
+  isToday: boolean;
   tasks: Task[];
   selectedTaskId?: string;
   isInlineCreateOpen: boolean;
@@ -26,6 +28,8 @@ type CalendarDayCellProps = {
 
 function CalendarDayCellComponent({
   date,
+  isOutsideMonth,
+  isToday,
   tasks,
   selectedTaskId,
   isInlineCreateOpen,
@@ -59,10 +63,6 @@ function CalendarDayCellComponent({
     };
   }, []);
 
-  if (!date) {
-    return <article ref={resizeRef} className="calendar-cell empty" />;
-  }
-
   function handleDragOver(event: DragEvent<HTMLElement>) {
     event.preventDefault();
   }
@@ -91,7 +91,7 @@ function CalendarDayCellComponent({
   return (
     <article
       ref={resizeRef}
-      className={`calendar-cell ${isDragOver ? "drop-target-active" : ""}`}
+      className={`calendar-cell ${isOutsideMonth ? "outside-month" : ""} ${isToday ? "today" : ""} ${isDragOver ? "drop-target-active" : ""}`}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
       onDragEnter={handleDragEnter}
@@ -138,6 +138,8 @@ function CalendarDayCellComponent({
 export const CalendarDayCell = memo(CalendarDayCellComponent, (previousProps, nextProps) => {
   return (
     previousProps.date === nextProps.date &&
+    previousProps.isOutsideMonth === nextProps.isOutsideMonth &&
+    previousProps.isToday === nextProps.isToday &&
     previousProps.tasks === nextProps.tasks &&
     previousProps.selectedTaskId === nextProps.selectedTaskId &&
     previousProps.isInlineCreateOpen === nextProps.isInlineCreateOpen &&

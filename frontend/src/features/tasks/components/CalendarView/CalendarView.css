@@ -15,7 +15,6 @@
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 10px;
 }
 
 .calendar-weekdays {
@@ -29,22 +28,32 @@
   flex: 1;
   min-height: 0;
   grid-auto-rows: minmax(0, 1fr);
-  transition: gap var(--motion-medium) var(--ease-standard);
+  border: 1px solid var(--calendar-tile-border);
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .calendar-cell {
   min-height: 0;
   overflow: auto;
   scrollbar-width: none;
-  border-radius: 10px;
   background: var(--surface-3);
-  padding: 10px;
-  border: 1px solid var(--calendar-tile-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+  padding: 6px;
+  border: 0;
+  border-right: 1px solid var(--calendar-tile-border);
+  border-bottom: 1px solid var(--calendar-tile-border);
   transition: height var(--motion-medium) var(--ease-standard), min-height var(--motion-medium) var(--ease-standard), padding var(--motion-medium) var(--ease-standard), background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, transform var(--motion-fast) ease;
   animation: calendar-cell-in var(--motion-slow) var(--ease-out-quart) both;
   transform-origin: top left;
   will-change: transform;
+}
+
+.calendar-cell:nth-child(7n) {
+  border-right: 0;
+}
+
+.calendar-cell:nth-last-child(-n + 7) {
+  border-bottom: 0;
 }
 
 .calendar-cell::-webkit-scrollbar {
@@ -59,17 +68,25 @@
 .calendar-cell:nth-child(7n + 7) { animation-delay: 108ms; }
 
 .calendar-cell.drop-target-active {
-  border-color: var(--nav-accent-bright);
+  box-shadow: inset 0 0 0 2px var(--nav-accent-bright);
   background: color-mix(in srgb, var(--nav-accent) 14%, var(--background-3));
 }
 
-.calendar-cell.empty {
+.calendar-cell.outside-month {
   background: color-mix(in srgb, var(--surface-3) 45%, transparent);
-  opacity: 0.7;
+}
+
+.calendar-cell.outside-month .calendar-cell-header {
+  color: var(--main-text-2);
+}
+
+.calendar-cell.today .calendar-cell-header,
+.calendar-cell.today .calendar-add-button {
+  color: var(--nav-accent-bright);
 }
 
 .calendar-cell-header {
-  margin-bottom: 8px;
+  margin-bottom: 5px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -91,7 +108,7 @@
 .calendar-task-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 @media (max-width: 760px) {

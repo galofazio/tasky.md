@@ -41,6 +41,8 @@ export function CalendarView({
   const inlineCreateRef = useRef<HTMLFormElement | null>(null);
   const draggedTaskRef = useRef<Task | null>(null);
   const days = buildCalendarDays(year, month);
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
   useEffect(() => {
     setDraftTitle("");
@@ -98,7 +100,9 @@ export function CalendarView({
           <CalendarDayCell
             key={day.key}
             date={day.date}
-            tasks={day.date ? (tasksByDate[day.date] ?? emptyTasks) : emptyTasks}
+            isOutsideMonth={!day.isCurrentMonth}
+            isToday={day.date === today}
+            tasks={tasksByDate[day.date] ?? emptyTasks}
             selectedTaskId={selectedTaskId}
             isInlineCreateOpen={inlineCreateDate === day.date}
             inlineCreateRef={inlineCreateRef}

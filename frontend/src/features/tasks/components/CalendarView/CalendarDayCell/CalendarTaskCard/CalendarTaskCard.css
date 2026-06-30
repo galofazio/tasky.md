@@ -2,13 +2,14 @@
   width: 100%;
   border: 1px solid var(--task-accent, var(--border-1));
   background: color-mix(in srgb, var(--task-accent, var(--main-text-2)) 10%, transparent);
-  border-radius: 8px;
+  border-radius: 6px;
   text-align: left;
-  padding: 4px 8px 4px 11px;
-  min-height: 30px;
+  padding: 2px 4px 2px 4px;
+  min-height: 20px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 3px;
+  font-size: 0.85rem;
   position: relative;
 }
 
@@ -46,7 +47,7 @@
   flex: 1;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   word-break: break-all;
   color: var(--main-text-1);
 }

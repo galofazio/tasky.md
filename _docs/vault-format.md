@@ -60,6 +60,7 @@ Completed tasks remain in `completedTasks.md`. Tasks completed before the curren
 ```md
 vaultPath: D:/Documents/Tasky/vault
 colorMode: dark
+accentColor: #2F8F69
 
 tags:
 - Work | #B8D8BD

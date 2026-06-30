@@ -16,6 +16,7 @@ const DEFAULT_LM_STUDIO_MODEL = "qwen3-coder-30b";
 const DEFAULT_LM_STUDIO_API_KEY = "lm-studio";
 const DEFAULT_OPENAI_MODEL = "gpt-4.1-mini";
 const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-6";
+const DEFAULT_ACCENT_COLOR = "#2F8F69";
 
 function getNonEmptyTrimmedLines(content: string): string[] {
   return content
@@ -33,6 +34,10 @@ function parseColorModeLine(line: string): Settings["colorMode"] | null {
     return null;
   }
   return line.slice("colorMode:".length).trim() === "dark" ? "dark" : "light";
+}
+
+function parseAccentColorLine(line: string): string | null {
+  return line.startsWith("accentColor:") ? line.slice("accentColor:".length).trim() : null;
 }
 
 function normalizeAssistantProvider(provider: string | undefined): AssistantSettingsProvider {
@@ -107,6 +112,7 @@ function parseTagFromLine(line: string): TagSetting | null {
 function parseSettingsContent(content: string): Settings {
   let vaultPath = "";
   let colorMode: Settings["colorMode"] = "dark";
+  let accentColor: string | null = null;
   const assistant = createDefaultAssistantSettings();
   const tags: TagSetting[] = [];
   let isInsideTagsSection = false;
@@ -124,6 +130,14 @@ function parseSettingsContent(content: string): Settings {
     const parsedColorMode = parseColorModeLine(line);
     if (parsedColorMode !== null) {
       colorMode = parsedColorMode;
+      isInsideTagsSection = false;
+      isInsideAssistantSection = false;
+      continue;
+    }
+
+    const parsedAccentColor = parseAccentColorLine(line);
+    if (parsedAccentColor !== null) {
+      accentColor = parsedAccentColor;
       isInsideTagsSection = false;
       isInsideAssistantSection = false;
       continue;
@@ -154,13 +168,20 @@ function parseSettingsContent(content: string): Settings {
     }
   }
 
-  return settingsSchema.parse({ vaultPath, colorMode, assistant, tags });
+  return settingsSchema.parse({
+    vaultPath,
+    colorMode,
+    accentColor: accentColor ?? DEFAULT_ACCENT_COLOR,
+    assistant,
+    tags
+  });
 }
 
 function serializeSettings(settings: Settings): string {
   const lines = [
     `vaultPath: ${settings.vaultPath}`,
     `colorMode: ${settings.colorMode}`,
+    `accentColor: ${settings.accentColor}`,
     "",
     "assistant:",
     `provider: ${settings.assistant.provider}`,
@@ -179,6 +200,7 @@ function createDefaultSettings(): Settings {
   return {
     vaultPath: getDefaultVaultPath().replace(/\\/g, "/"),
     colorMode: "dark",
+    accentColor: DEFAULT_ACCENT_COLOR,
     assistant: createDefaultAssistantSettings(),
     tags: [
       { title: "work", hex: "#B8D8BA" },

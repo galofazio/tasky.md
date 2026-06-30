@@ -19,7 +19,7 @@
 .settings-column {
   min-width: 0;
   display: grid;
-  grid-template-rows: auto 59px 59px auto;
+  grid-template-rows: auto 59px 59px 59px auto;
   align-content: start;
   gap: 12px;
   padding: 14px;
@@ -91,6 +91,40 @@
   font-size: 0.76rem;
   font-weight: 650;
   letter-spacing: 0.02em;
+}
+
+.settings-accent-palette {
+  height: 38px;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-accent-palette button {
+  position: relative;
+  width: 100%;
+  height: 28px;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--accent-option) 36%, var(--input-border));
+  border-radius: 8px;
+  background: var(--accent-option);
+  transition: transform var(--motion-fast) var(--ease-out-quart), border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+}
+
+.settings-accent-palette button:hover {
+  transform: translateY(-1px);
+}
+
+.settings-accent-palette button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background-3), 0 0 0 3px var(--main-text-1);
+}
+
+.settings-accent-palette button.active {
+  border-color: var(--main-text-1);
+  box-shadow: 0 0 0 2px var(--background-3), 0 0 0 3px var(--accent-option);
 }
 
 .settings-form input,

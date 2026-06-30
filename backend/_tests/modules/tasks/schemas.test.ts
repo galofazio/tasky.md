@@ -19,6 +19,16 @@ describe("validatorsUtil", () => {
     thenSettingsValidationThrows(whenSettingsValidationRuns);
   });
 
+  it("rejects malformed accent colors", () => {
+    expect(() => settingsSchema.parse({
+      vaultPath: "vault",
+      colorMode: "light",
+      accentColor: "green",
+      assistant: { provider: "lmstudio", model: "qwen3-coder-30b", apiKey: "lm-studio" },
+      tags: []
+    })).toThrow();
+  });
+
   it("rejects invalid recurrence in task input", () => {
     const givenTaskInput = givenTaskInputWithRecurrence("weekly(0,MO)");
 

@@ -13,5 +13,6 @@ export type Settings = {
   vaultPath: string;
   tags: TagSetting[];
   colorMode: ColorMode;
+  accentColor: string;
   assistant: AssistantSettings;
 };

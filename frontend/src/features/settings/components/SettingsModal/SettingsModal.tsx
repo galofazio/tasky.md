@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { feedbackMessages } from "../../../../shared/feedback/messages";
 import { ModalShell } from "../../../../shared/ui/ModalShell/ModalShell";
 import { usePresence } from "../../../../shared/hooks/usePresence";
 import type { AssistantProvider, Settings } from "../../types/settings.types";
 import { parseSettingsForm } from "../../utils/settingsValidation";
+import { accentColorOptions } from "./accentColors";
 import "./SettingsModal.css";
 
 type SettingsModalProps = {
@@ -116,6 +117,7 @@ function AssistantSectionIcon() {
 export function SettingsModal({ settings, onClose, onSubmit, onValidationError, onNotice }: SettingsModalProps) {
   const [vaultPath, setVaultPath] = useState(settings.vaultPath);
   const [colorMode, setColorMode] = useState(settings.colorMode);
+  const [accentColor, setAccentColor] = useState(settings.accentColor);
   const [tagsText, setTagsText] = useState(settings.tags.map((tag) => `${tag.title} | ${tag.hex}`).join("\n"));
   const [assistantProvider, setAssistantProvider] = useState<AssistantProvider>(availableAssistantProvider);
   const [assistantModel, setAssistantModel] = useState(getOpenAiModel(settings));
@@ -125,6 +127,7 @@ export function SettingsModal({ settings, onClose, onSubmit, onValidationError, 
   useEffect(() => {
     setVaultPath(settings.vaultPath);
     setColorMode(settings.colorMode);
+    setAccentColor(settings.accentColor);
     setTagsText(settings.tags.map((tag) => `${tag.title} | ${tag.hex}`).join("\n"));
     setAssistantProvider(availableAssistantProvider);
     setAssistantModel(getOpenAiModel(settings));
@@ -151,7 +154,7 @@ export function SettingsModal({ settings, onClose, onSubmit, onValidationError, 
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = parseSettingsForm(vaultPath, colorMode, tagsText, assistantProvider, assistantModel, assistantApiKey);
+    const result = parseSettingsForm(vaultPath, colorMode, accentColor, tagsText, assistantProvider, assistantModel, assistantApiKey);
     if (result.error) {
       onValidationError(result.error);
       return;
@@ -184,6 +187,23 @@ export function SettingsModal({ settings, onClose, onSubmit, onValidationError, 
                 </button>
               </div>
             </label>
+            <div className="settings-field">
+              <span className="settings-label">Accent color</span>
+              <div className="settings-accent-palette" role="group" aria-label="Accent color">
+                {accentColorOptions.map((option) => (
+                  <button
+                    key={option.hex}
+                    type="button"
+                    className={accentColor.toUpperCase() === option.hex ? "active" : ""}
+                    style={{ "--accent-option": option.hex } as CSSProperties}
+                    aria-label={`${option.name} (${option.hex})`}
+                    aria-pressed={accentColor.toUpperCase() === option.hex}
+                    title={`${option.name} ${option.hex}`}
+                    onClick={() => setAccentColor(option.hex)}
+                  />
+                ))}
+              </div>
+            </div>
             <label className="settings-field">
               <span className="settings-label">Vault path</span>
               <input value={vaultPath} onChange={(event) => setVaultPath(event.target.value)} />

@@ -4,9 +4,19 @@ import type { Settings } from "../types/settings.types";
 import type { Notify } from "../../../shared/ui/Toast/toast.types";
 import { feedbackMessages } from "../../../shared/feedback/messages";
 
+const DEFAULT_ACCENT_COLOR = "#2F8F69";
+
+function withAccentColor(settings: Settings): Settings {
+  return {
+    ...settings,
+    accentColor: settings.accentColor || DEFAULT_ACCENT_COLOR
+  };
+}
+
 const initialSettings: Settings = {
   vaultPath: "",
   colorMode: "dark",
+  accentColor: DEFAULT_ACCENT_COLOR,
   assistant: {
     provider: "lmstudio",
     model: "qwen3-coder-30b",
@@ -22,7 +32,7 @@ export function useSettingsWorkspace(notify: Notify) {
   const [error, setError] = useState("");
 
   const refreshSettings = useCallback(async () => {
-    setSettings(await settingsApi.getSettings());
+    setSettings(withAccentColor(await settingsApi.getSettings()));
   }, []);
 
   useEffect(() => {
@@ -37,10 +47,15 @@ export function useSettingsWorkspace(notify: Notify) {
     document.documentElement.dataset.theme = settings.colorMode;
   }, [settings.colorMode]);
 
+  useEffect(() => {
+    document.documentElement.style.setProperty("--nav-accent", settings.accentColor);
+    document.documentElement.style.setProperty("--nav-accent-bright", settings.accentColor);
+  }, [settings.accentColor]);
+
   async function handleSaveSettings(nextSettings: Settings): Promise<void> {
     try {
       const previousVaultPath = settings.vaultPath.trim();
-      const updatedSettings = await settingsApi.updateSettings(nextSettings);
+      const updatedSettings = withAccentColor(await settingsApi.updateSettings(nextSettings));
       const didChangeVaultPath = previousVaultPath !== updatedSettings.vaultPath.trim();
       setShowSettings(false);
       setSettings(updatedSettings);

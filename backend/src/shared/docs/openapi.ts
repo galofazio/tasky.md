@@ -314,10 +314,11 @@ export const openApiDocument = {
       },
       Settings: {
         type: "object",
-        required: ["vaultPath", "colorMode", "assistant", "tags"],
+        required: ["vaultPath", "colorMode", "accentColor", "assistant", "tags"],
         properties: {
           vaultPath: { type: "string" },
           colorMode: { type: "string", enum: ["light", "dark"] },
+          accentColor: { type: "string", pattern: "^#(?:[0-9a-fA-F]{3}){1,2}$" },
           assistant: {
             type: "object",
             required: ["provider", "model", "apiKey"],

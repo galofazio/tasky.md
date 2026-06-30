@@ -9,6 +9,7 @@ export type SettingsFormResult =
 export function parseSettingsForm(
   vaultPath: string,
   colorMode: ColorMode,
+  accentColor: string,
   tagsText: string,
   assistantProvider: AssistantProvider,
   assistantModel: string,
@@ -17,6 +18,11 @@ export function parseSettingsForm(
   const normalizedVaultPath = vaultPath.trim();
   if (!normalizedVaultPath) {
     return { settings: null, error: "Vault path is required" };
+  }
+
+  const normalizedAccentColor = accentColor.trim();
+  if (!HEX_COLOR_PATTERN.test(normalizedAccentColor)) {
+    return { settings: null, error: "Accent color must use #RGB or #RRGGBB" };
   }
 
   const normalizedAssistantModel = assistantModel.trim();
@@ -40,6 +46,7 @@ export function parseSettingsForm(
     settings: {
       vaultPath: normalizedVaultPath,
       colorMode,
+      accentColor: normalizedAccentColor,
       assistant: {
         provider: assistantProvider,
         model: normalizedAssistantModel,

@@ -252,11 +252,23 @@
   padding: 7px;
 }
 
-.assistant-send-button {
-
+.primary-button.assistant-send-button {
   right: 6px;
   bottom: 6px;
   padding: 6px 10px;
+  border-color: var(--nav-accent);
+  background: var(--nav-accent);
+  color: var(--accent-text-2);
+}
+
+.primary-button.assistant-send-button:hover:not(:disabled) {
+  background: var(--nav-accent-bright);
+  filter: none;
+}
+
+.primary-button.assistant-send-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .assistant-form textarea:focus,

@@ -2,14 +2,21 @@
   width: 100%;
   border: 1px solid var(--border-1);
   background: var(--surface-1);
-  border-radius: 10px;
+  border-radius: 9px;
   text-align: left;
-  padding: 10px;
+  padding: 11px 12px 11px 20px;
   position: relative;
+  box-shadow: inset 6px 0 0 var(--task-accent, var(--accent-2)), inset 0 1px 0 rgba(255, 255, 255, 0.025);
 }
 
-.task-card.drop-target-active {
-  border-color: var(--accent-border);
+.task-card:hover {
+  background: var(--surface-hover);
+  border-color: color-mix(in srgb, var(--border-1) 75%, var(--main-text-1));
+}
+
+.task-card.selected-task {
+  background: color-mix(in srgb, var(--nav-accent-bright) 10%, var(--surface-1));
+  border-color: color-mix(in srgb, var(--nav-accent-bright) 28%, var(--border-1));
 }
 
 .task-card.drop-before::before {
@@ -18,7 +25,7 @@
   left: 8px;
   right: 8px;
   top: -5px;
-  border-top: 2px solid var(--accent-1);
+  border-top: 2px solid var(--nav-accent-bright);
   pointer-events: none;
 }
 
@@ -28,7 +35,7 @@
   left: 8px;
   right: 8px;
   bottom: -5px;
-  border-top: 2px solid var(--accent-1);
+  border-top: 2px solid var(--nav-accent-bright);
   pointer-events: none;
 }
 
@@ -39,25 +46,32 @@
 
 .task-card-layout {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  column-gap: 10px;
+  grid-template-columns: 18px minmax(0, 1fr);
+  column-gap: 12px;
   row-gap: 6px;
+  align-items: start;
+  justify-items: stretch;
 }
 
-.task-card-left {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.task-card-layout .status-checkbox {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: center;
+  align-self: center;
+  margin: 0;
 }
 
-.task-card-right {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
+.task-card-priority-icon {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: center;
+  align-self: center;
+  margin: 0;
 }
 
 .task-card-title {
+  grid-column: 2;
+  grid-row: 1;
   display: block;
   font-size: 1rem;
   line-height: 1.25;
@@ -65,20 +79,21 @@
   min-width: 0;
 }
 
-.task-tag-marker {
-  width: 16px;
-  flex: 1;
-  min-height: 20px;
-  border-radius: 4px;
-  background: var(--accent-weak);
-}
-
 .task-card-meta-text {
+  grid-column: 2;
+  grid-row: 2;
   min-width: 0;
   color: var(--main-text-2);
+  font-size: 0.8rem;
+  line-height: 1.25;
 }
 
 .disabled-task {
   opacity: 0.5;
   background: var(--surface-disabled);
+}
+
+.task-card.dragging-task {
+  opacity: 0.42;
+  filter: saturate(0.35);
 }

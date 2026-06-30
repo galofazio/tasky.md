@@ -2,61 +2,71 @@
   font-family: "Space Grotesk", sans-serif;
   line-height: 1.4;
   font-weight: 400;
-  --border-1: #808080;
-  --main-text-1: #10201b;
-  --main-text-2: #53625d;
-  --modal-top-text: #0d1613;
-  --accent-text-1: #134834;
+  --border-1: rgba(62, 54, 43, 0.2);
+  --main-text-1: #2f2a23;
+  --main-text-2: #746b5f;
+  --modal-top-text: #3d352c;
+  --accent-text-1: #3d3b34;
   --accent-text-2: #ffffff;
-  --background-1: #dbebe1;
-  --background-2: #f4f1e8;
-  --background-3: #fffcf5;
-  --surface-1: rgba(255, 255, 255, 0.85);
-  --surface-2: rgba(255, 255, 255, 0.72);
-  --surface-3: rgba(255, 255, 255, 0.2);
-  --calendar-task-untagged-bg: #ececec;
-  --calendar-task-text: #10201b;
-  --surface-disabled: rgba(255, 255, 255, 0.55);
-  --overlay-1: rgba(11, 20, 16, 0.4);
-  --accent-1: #1d6b50;
-  --accent-weak: rgba(29, 107, 80, 0.12);
-  --accent-border: rgba(29, 107, 80, 0.2);
-  --danger-1: #a6403b;
-  --danger-border: rgba(166, 64, 59, 0.2);
-  --error-1: #7f231f;
-  --shadow-1: 0 12px 32px rgba(16, 32, 27, 0.1);
-  --panel-border: rgba(16, 32, 27, 0.1);
-  --input-border: rgba(16, 32, 27, 0.12);
-  --calendar-tile-border: rgba(16, 32, 27, 0.07);
+  --background-1: #ded8cd;
+  --background-2: #d2cabd;
+  --background-3: #ebe5da;
+  --surface-1: rgba(246, 241, 232, 0.78);
+  --surface-2: rgba(235, 228, 216, 0.78);
+  --surface-3: rgba(83, 73, 59, 0.055);
+  --calendar-task-untagged-bg: #d6cec1;
+  --calendar-task-text: #2f2a23;
+  --surface-disabled: rgba(232, 225, 213, 0.58);
+  --overlay-1: rgba(47, 42, 35, 0.34);
+  --nav-accent: #2c7659;
+  --nav-accent-bright: #3c936e;
+  --accent-1: #6a6459;
+  --accent-2: #5a5348;
+  --accent-weak: rgba(90, 83, 72, 0.1);
+  --accent-border: rgba(90, 83, 72, 0.22);
+  --danger-1: #9b453d;
+  --danger-border: rgba(155, 69, 61, 0.2);
+  --error-1: #7d2d27;
+  --shadow-1: 0 12px 32px rgba(54, 46, 35, 0.12);
+  --panel-border: rgba(62, 54, 43, 0.14);
+  --input-border: rgba(62, 54, 43, 0.18);
+  --calendar-tile-border: rgba(62, 54, 43, 0.12);
+  --header-bg: rgba(226, 219, 207, 0.92);
+  --surface-hover: rgba(250, 246, 239, 0.86);
 }
 
 :root[data-theme="dark"] {
-  --border-1: #505050;
-  --main-text-1: #e7ebe8;
-  --main-text-2: #a8b4af;
-  --modal-top-text: #6a7e77;
-  --accent-text-1: #dbf2e7;
+  --border-1: rgba(190, 190, 190, 0.26);
+  --main-text-1: #f2f2f2;
+  --main-text-2: #999999;
+  --modal-top-text: #858585;
+  --accent-text-1: #e3e7e5;
   --accent-text-2: #ffffff;
-  --background-1: #191919;
-  --background-2: #191919;
-  --background-3: #222222;
-  --surface-1: #222222;
-  --surface-2: #222222;
-  --surface-3: #222222;
+  --background-1: #0c0c0c;
+  --background-2: #111111;
+  --background-3: #1a1a1a;
+  --surface-1: rgba(32, 32, 32, 0.9);
+  --surface-2: rgba(26, 26, 26, 0.86);
+  --surface-3: rgba(255, 255, 255, 0.035);
   --calendar-task-untagged-bg: #9b9b9b;
   --calendar-task-text: var(--background-3);
   --surface-disabled: rgba(34, 34, 34, 0.6);
   --overlay-1: rgba(0, 0, 0, 0.45);
-  --accent-1: #2a8a68;
-  --accent-weak: rgba(42, 138, 104, 0.12);
-  --accent-border: rgba(42, 138, 104, 0.26);
+  --nav-accent: #2f8f69;
+  --nav-accent-bright: #56b489;
+  --accent-1: #6c7470;
+  --accent-2: #a7afab;
+  --accent-weak: rgba(168, 178, 173, 0.1);
+  --accent-border: rgba(168, 178, 173, 0.24);
   --danger-1: #db7f78;
   --danger-border: rgba(219, 127, 120, 0.28);
   --error-1: #db7f78;
   --shadow-1: 0 16px 36px rgba(0, 0, 0, 0.28);
-  --panel-border: rgba(255, 255, 255, 0.08);
-  --input-border: rgba(255, 255, 255, 0.14);
-  --calendar-tile-border: rgba(255, 255, 255, 0.08);
+  --panel-border: rgba(200, 200, 200, 0.16);
+  --input-border: rgba(200, 200, 200, 0.21);
+  --calendar-tile-border: rgba(200, 200, 200, 0.14);
+  --header-bg: rgba(17, 17, 17, 0.94);
+  --surface-hover: rgba(43, 43, 43, 0.96);
 }
 
 * {
@@ -78,8 +88,25 @@ body {
   min-height: 100vh;
   color: var(--main-text-1);
   background:
-    radial-gradient(circle at top left, color-mix(in srgb, var(--background-1) 80%, transparent) 0%, transparent 35%),
+    radial-gradient(circle at 10% 0%, color-mix(in srgb, var(--accent-1) 7%, transparent) 0%, transparent 32%),
+    radial-gradient(circle at 85% 100%, color-mix(in srgb, var(--accent-1) 4%, transparent) 0%, transparent 35%),
     linear-gradient(135deg, var(--background-2) 0%, var(--background-1) 100%);
+  background-attachment: fixed;
+}
+
+button,
+input,
+textarea,
+select {
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
 }
 
 button,
@@ -92,23 +119,90 @@ button {
   cursor: pointer;
 }
 
+*,
 .custom-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: var(--border-1) transparent;
 }
 
+*::-webkit-scrollbar,
 .custom-scrollbar::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
+*::-webkit-scrollbar-track,
 .custom-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
 
+*::-webkit-scrollbar-thumb,
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: var(--border-1);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
+}
+
+.priority-icon {
+  --priority-color: var(--main-text-2);
+  position: relative;
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+.priority-icon::before,
+.priority-icon::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  width: 9px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--priority-color);
+}
+
+.priority-icon::before {
+  left: 1px;
+}
+
+.priority-icon::after {
+  right: 1px;
+}
+
+.priority-icon.priority-high,
+.priority-icon.priority-medium {
+  transform: translateY(1px);
+}
+
+.priority-icon.priority-high::before,
+.priority-icon.priority-medium::before {
+  transform: rotate(-42deg);
+}
+
+.priority-icon.priority-high::after,
+.priority-icon.priority-medium::after {
+  transform: rotate(42deg);
+}
+
+.priority-icon.priority-low::before {
+  transform: rotate(42deg);
+}
+
+.priority-icon.priority-low::after {
+  transform: rotate(-42deg);
+}
+
+.priority-icon.priority-high {
+  --priority-color: #e05a52;
+}
+
+.priority-icon.priority-medium {
+  --priority-color: #e0b84c;
+}
+
+.priority-icon.priority-low {
+  --priority-color: #5c9ee8;
 }

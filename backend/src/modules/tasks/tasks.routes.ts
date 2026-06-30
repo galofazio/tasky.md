@@ -9,6 +9,7 @@ import {
   listTasks,
   listWeekTasks,
   reopenTaskHandler,
+  updateCompletedTaskHandler,
   updateTaskHandler
 } from "./tasks.controller.js";
 import { asyncHandler } from "../../shared/http/asyncHandler.js";
@@ -22,6 +23,7 @@ tasksRouter.get("/day", asyncHandler(listDayTasks));
 tasksRouter.get("/month", asyncHandler(listMonthTasks));
 tasksRouter.post("/", asyncHandler(createTaskHandler));
 tasksRouter.put("/:id", asyncHandler(updateTaskHandler));
+tasksRouter.put("/:id/completed", asyncHandler(updateCompletedTaskHandler));
 tasksRouter.delete("/:id", asyncHandler(deleteTaskHandler));
 tasksRouter.post("/:id/complete", asyncHandler(completeTaskHandler));
 tasksRouter.post("/:id/reopen", asyncHandler(reopenTaskHandler));

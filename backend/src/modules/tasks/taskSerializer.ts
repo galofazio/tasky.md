@@ -36,6 +36,7 @@ export function serializeTask(task: Task): string {
 
     if (key === "date") {
       parts.push(getSerializedStatus(task));
+      parts.push(`priority=${task.priority ?? "medium"}`);
       const serializedOrder = getSerializedOrder(task);
       if (serializedOrder) {
         parts.push(serializedOrder);

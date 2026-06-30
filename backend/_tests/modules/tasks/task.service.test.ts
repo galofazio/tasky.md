@@ -18,6 +18,7 @@ import {
   getTasksForDate,
   propagateTaskTagRenames,
   reopenTask,
+  updateCompletedTask,
   updateTask
 } from "../../../src/modules/tasks/task.service.js";
 import { appendTaskAuditEvents } from "../../../src/modules/tasks/taskAudit.repository.js";
@@ -43,7 +44,7 @@ describe("task service", () => {
     thenPendingTasksWereWritten(writePendingTasks);
   });
 
-  it("filters pending and completed tasks by date", async () => {
+  it("filters pending tasks and hides archived completions by date", async () => {
     vi.mocked(readPendingTasks).mockResolvedValue(givenPendingTasks());
     vi.mocked(readCompletedTasks).mockResolvedValue(givenCompletedTasks());
 
@@ -76,6 +77,20 @@ describe("task service", () => {
     const whenTaskIsUpdated = await whenUpdatingTask("task_1", givenInput);
 
     thenUpdatedTaskHasExpectedTitle(whenTaskIsUpdated.title, "Updated title");
+  });
+
+  it("updates completed task priority without changing completedAt", async () => {
+    const completedTask = givenCompletedTasks()[0];
+    vi.mocked(readCompletedTasks).mockResolvedValue([completedTask]);
+
+    const updated = await updateCompletedTask(completedTask.id, {
+      date: completedTask.date,
+      title: completedTask.title,
+      priority: "high"
+    });
+
+    expect(updated).toMatchObject({ priority: "high", completedAt: completedTask.completedAt, status: "completed" });
+    expect(writeCompletedTasks).toHaveBeenCalled();
   });
 
   it("completes recurring task and creates next occurrence from scheduled date", async () => {
@@ -243,7 +258,7 @@ function thenPendingTasksWereWritten(writeSpy: typeof writePendingTasks): void {
 
 function thenDateSliceContainsExpectedCounts(pendingCount: number, completedCount: number): void {
   expect(pendingCount).toBe(1);
-  expect(completedCount).toBe(1);
+  expect(completedCount).toBe(0);
 }
 
 function thenTaskIsCompleted(status: string): void {

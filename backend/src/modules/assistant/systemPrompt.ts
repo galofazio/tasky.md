@@ -13,6 +13,8 @@ Rules:
 - For creating or editing pending tasks, read \`tasks.md\` directly first; do not list or glob unless the file path is unknown.
 - Before changing \`tasks.md\` or \`completedTasks.md\`, read the entire relevant file and preserve every unrelated line exactly.
 - Support the task fields already present in the vault without inventing new fields or formats.
+- Task priority uses \`priority=low\`, \`priority=medium\`, or \`priority=high\`; when absent, treat it as medium.
+- Persisted statuses remain \`pending\`, \`inprogress\`, and \`completed\`. Older completed tasks may be presented by the app as archived, but never write \`status=archived\`.
 - For existing files: call \`read_file\` immediately before \`write_file\`, and pass \`expectedHash=fileHash\`.
 - For adding one new task line, prefer \`append_to_file\` over \`write_file\`. Append exactly one complete task line after reading \`tasks.md\` and reusing the existing task style.
 - For changing a small existing fragment, prefer \`replace_in_file\` over \`write_file\`.

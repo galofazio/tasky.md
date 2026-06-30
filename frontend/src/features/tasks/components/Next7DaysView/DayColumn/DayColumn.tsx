@@ -1,4 +1,4 @@
-import { memo, useState, type DragEvent, type RefObject } from "react";
+import { memo, useEffect, useRef, useState, type DragEvent, type RefObject } from "react";
 import { formatDateLabel } from "../../../../../shared/utils/dateLabels";
 import type { Task } from "../../../types/task.types";
 import { TaskCard } from "../TaskCard/TaskCard";
@@ -10,6 +10,7 @@ type DayColumnProps = {
   index: number;
   tasks: Task[];
   completedTasks: Task[];
+  selectedTaskId?: string;
   inlineCreateDate: string | null;
   inlineCreateRef: RefObject<HTMLFormElement | null>;
   draftTitle: string;
@@ -30,6 +31,7 @@ function DayColumnComponent({
   index,
   tasks,
   completedTasks,
+  selectedTaskId,
   inlineCreateDate,
   inlineCreateRef,
   draftTitle,
@@ -45,6 +47,20 @@ function DayColumnComponent({
   onSubmitInlineCreate
 }: DayColumnProps) {
   const [isDragOver, setIsDragOver] = useState(false);
+  const dragDepthRef = useRef(0);
+
+  useEffect(() => {
+    const resetDragState = () => {
+      dragDepthRef.current = 0;
+      setIsDragOver(false);
+    };
+    document.addEventListener("dragend", resetDragState, true);
+    document.addEventListener("drop", resetDragState, true);
+    return () => {
+      document.removeEventListener("dragend", resetDragState, true);
+      document.removeEventListener("drop", resetDragState, true);
+    };
+  }, []);
 
   function handleDragOver(event: DragEvent<HTMLElement>) {
     event.preventDefault();
@@ -52,8 +68,23 @@ function DayColumnComponent({
 
   function handleDrop(event: DragEvent<HTMLElement>) {
     event.preventDefault();
+    dragDepthRef.current = 0;
     setIsDragOver(false);
     onDropTaskForDate(date, tasks.length + 1);
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLElement>) {
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    const nextTarget = event.relatedTarget;
+    if (dragDepthRef.current > 0 || (nextTarget instanceof Node && event.currentTarget.contains(nextTarget))) {
+      return;
+    }
+    setIsDragOver(false);
+  }
+
+  function handleDragEnter() {
+    dragDepthRef.current += 1;
+    setIsDragOver(true);
   }
 
   return (
@@ -61,8 +92,8 @@ function DayColumnComponent({
       className={`day-column ${isDragOver ? "drop-target-active" : ""}`}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      onDragEnter={() => setIsDragOver(true)}
-      onDragLeave={() => setIsDragOver(false)}
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
     >
       <header className="day-column-header">
         <h2>{index === 0 ? `${formatDateLabel(date)} (Today)` : formatDateLabel(date)}</h2>
@@ -86,6 +117,7 @@ function DayColumnComponent({
             <TaskCard
               key={task.id}
               task={task}
+              selected={task.id === selectedTaskId}
               tagColor={getTagColor(task.tag)}
               onClick={onSelectTask}
               onToggle={onToggleTask}
@@ -99,7 +131,7 @@ function DayColumnComponent({
         ) : (
           <p className="muted">No tasks.</p>
         )}
-        <CompletedGroup tasks={completedTasks} getTagColor={getTagColor} onSelectTask={onSelectTask} onToggleTask={onToggleTask} />
+        <CompletedGroup tasks={completedTasks} selectedTaskId={selectedTaskId} getTagColor={getTagColor} onSelectTask={onSelectTask} onToggleTask={onToggleTask} />
       </div>
     </article>
   );

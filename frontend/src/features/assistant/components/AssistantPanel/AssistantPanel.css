@@ -3,8 +3,8 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 12px;
+  gap: 16px;
+  padding: 16px;
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -49,6 +49,8 @@
 .assistant-title-button span:first-child {
   min-width: 0;
   overflow: hidden;
+  background: var(--surface-3);
+  box-shadow: none;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -77,7 +79,7 @@
   overflow: auto;
   border: 1px solid var(--panel-border);
   border-radius: 8px;
-  background: var(--background-2);
+  background: var(--background-3);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
   padding: 6px;
   display: flex;
@@ -170,8 +172,8 @@
 
 .assistant-message {
   max-width: 92%;
-  border-radius: 10px;
-  padding: 8px 10px;
+  border-radius: 12px;
+  padding: 10px 12px;
   border: 1px solid var(--panel-border);
 }
 
@@ -195,7 +197,7 @@
 
 .assistant-message-assistant {
   align-self: flex-start;
-  background: var(--background-3);
+  background: var(--surface-1);
 }
 
 .assistant-loading {
@@ -234,9 +236,9 @@
   justify-content: center !important;
   align-items: center !important;
   border: 1px solid var(--input-border);
-  background: var(--background-3);
-  border-radius: 8px;
-  padding: 5px;
+  background: var(--surface-1);
+  border-radius: 10px;
+  padding: 7px;
 }
 
 .assistant-send-button {

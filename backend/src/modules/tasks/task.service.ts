@@ -1,11 +1,13 @@
 import type { TaskTagDefinition } from "./task-tag-definition.type.js";
 import type { TaskInput } from "./task-input.type.js";
 import type { Task } from "./task.type.js";
+import type { TaskQuery } from "./task-query.type.js";
 import type { TaskAuditEventInput } from "./task-audit.type.js";
 import { NotFoundError } from "../../shared/http/httpError.js";
 import { toLocalDateString } from "./dateUtil.js";
 import { calculateNextOccurrenceDate, parseRecurrenceString } from "./recurrenceUtil.js";
 import { taskInputSchema } from "./task.schema.js";
+import { countTasksByEffectiveStatus, getEffectiveTaskStatus, queryTasks } from "./taskQuery.js";
 import { appendTaskAuditEvents } from "./taskAudit.repository.js";
 import {
   readCompletedTasks,
@@ -62,7 +64,8 @@ function normalizeTask(task: Task): Task {
     id: task.id,
     date: task.date,
     title: task.title,
-    status: task.status
+    status: task.status,
+    priority: task.priority ?? "medium"
   };
 
   if (Number.isInteger(task.order) && (task.order ?? 0) > 0) {
@@ -220,11 +223,21 @@ async function getPendingAndCompletedTasks(): Promise<{ pending: Task[]; complet
   return { pending, completed };
 }
 
-export async function getAllTasks(): Promise<{ pending: Task[]; completed: Task[] }> {
+export async function getAllTasks(query: TaskQuery = {}, now = new Date()): Promise<{
+  tasks: Task[];
+  pending: Task[];
+  completed: Task[];
+  archived: Task[];
+  counts: ReturnType<typeof countTasksByEffectiveStatus>;
+}> {
   const { pending, completed } = await getPendingAndCompletedTasks();
+  const tasks = queryTasks([...pending, ...completed].map(normalizeTask), query, now);
   return {
-    pending: normalizeAndSortPendingTasks(pending),
-    completed: normalizeAndSortCompletedTasks(completed)
+    tasks,
+    pending: tasks.filter((task) => task.effectiveStatus === "pending" || task.effectiveStatus === "inprogress"),
+    completed: tasks.filter((task) => task.effectiveStatus === "completed"),
+    archived: tasks.filter((task) => task.effectiveStatus === "archived"),
+    counts: countTasksByEffectiveStatus(tasks)
   };
 }
 
@@ -259,7 +272,9 @@ export async function getTasksForDate(date: string): Promise<{ date: string; pen
   return {
     date,
     pending: getPendingTasksForDate(normalizedPendingTasks, date),
-    completed: getCompletedTasksForDate(normalizedCompletedTasks, date)
+    completed: getCompletedTasksForDate(normalizedCompletedTasks, date).filter(
+      (task) => getEffectiveTaskStatus(task) === "completed"
+    )
   };
 }
 
@@ -325,6 +340,30 @@ export async function updateTask(id: string, input: TaskInput): Promise<Task> {
     }
   ]);
 
+  return normalizedUpdatedTask;
+}
+
+export async function updateCompletedTask(id: string, input: TaskInput): Promise<Task> {
+  const validInput = taskInputSchema.parse(input);
+  const completedTasks = await readCompletedTasks();
+  const taskIndex = completedTasks.findIndex((task) => task.id === id);
+  ensureCompletedTaskIndex(taskIndex);
+
+  const currentTask = completedTasks[taskIndex];
+  const updatedTask: Task = {
+    ...currentTask,
+    ...validInput,
+    id,
+    status: "completed",
+    completedAt: currentTask.completedAt,
+    priority: validInput.priority ?? currentTask.priority ?? "medium"
+  };
+  completedTasks[taskIndex] = updatedTask;
+  await writeCompletedTasks(completedTasks.sort(compareCompletedByTime));
+
+  const normalizedCurrentTask = normalizeTask(currentTask);
+  const normalizedUpdatedTask = normalizeTask(updatedTask);
+  await appendTaskAuditEvents([{ action: "updated", taskId: id, before: normalizedCurrentTask, after: normalizedUpdatedTask }]);
   return normalizedUpdatedTask;
 }
 

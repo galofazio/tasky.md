@@ -1,10 +1,11 @@
-import { memo, useState, type DragEvent, type KeyboardEvent, type RefObject } from "react";
+import { memo, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type RefObject } from "react";
 import type { Task } from "../../../types/task.types";
 import { CalendarTaskCard } from "./CalendarTaskCard/CalendarTaskCard";
 
 type CalendarDayCellProps = {
   date: string | null;
   tasks: Task[];
+  selectedTaskId?: string;
   isInlineCreateOpen: boolean;
   inlineCreateRef: RefObject<HTMLFormElement | null>;
   draftTitle?: string;
@@ -22,6 +23,7 @@ type CalendarDayCellProps = {
 function CalendarDayCellComponent({
   date,
   tasks,
+  selectedTaskId,
   isInlineCreateOpen,
   inlineCreateRef,
   draftTitle,
@@ -36,6 +38,20 @@ function CalendarDayCellComponent({
   onSubmitInlineCreate
 }: CalendarDayCellProps) {
   const [isDragOver, setIsDragOver] = useState(false);
+  const dragDepthRef = useRef(0);
+
+  useEffect(() => {
+    const resetDragState = () => {
+      dragDepthRef.current = 0;
+      setIsDragOver(false);
+    };
+    document.addEventListener("dragend", resetDragState, true);
+    document.addEventListener("drop", resetDragState, true);
+    return () => {
+      document.removeEventListener("dragend", resetDragState, true);
+      document.removeEventListener("drop", resetDragState, true);
+    };
+  }, []);
 
   if (!date) {
     return <article className="calendar-cell empty" />;
@@ -53,8 +69,23 @@ function CalendarDayCellComponent({
 
   function handleDrop(event: DragEvent<HTMLElement>) {
     event.preventDefault();
+    dragDepthRef.current = 0;
     setIsDragOver(false);
     onDropTaskForDate(date, tasks.length + 1);
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLElement>) {
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    const nextTarget = event.relatedTarget;
+    if (dragDepthRef.current > 0 || (nextTarget instanceof Node && event.currentTarget.contains(nextTarget))) {
+      return;
+    }
+    setIsDragOver(false);
+  }
+
+  function handleDragEnter() {
+    dragDepthRef.current += 1;
+    setIsDragOver(true);
   }
 
   return (
@@ -62,8 +93,8 @@ function CalendarDayCellComponent({
       className={`calendar-cell ${isDragOver ? "drop-target-active" : ""}`}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      onDragEnter={() => setIsDragOver(true)}
-      onDragLeave={() => setIsDragOver(false)}
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
     >
       <header className="calendar-cell-header">
         <span>{Number(date.slice(-2))}</span>
@@ -95,6 +126,7 @@ function CalendarDayCellComponent({
           <CalendarTaskCard
             key={task.id}
             task={task}
+            selected={task.id === selectedTaskId}
             tagColor={getTagColor(task.tag)}
             onClick={onSelectTask}
             onDragStart={onDragTaskStart}
@@ -113,6 +145,7 @@ export const CalendarDayCell = memo(CalendarDayCellComponent, (previousProps, ne
   return (
     previousProps.date === nextProps.date &&
     previousProps.tasks === nextProps.tasks &&
+    previousProps.selectedTaskId === nextProps.selectedTaskId &&
     previousProps.isInlineCreateOpen === nextProps.isInlineCreateOpen &&
     previousProps.draftTitle === nextProps.draftTitle
   );

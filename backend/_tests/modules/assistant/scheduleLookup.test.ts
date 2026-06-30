@@ -59,7 +59,7 @@ describe("standardized schedule formatting", () => {
       ]
     });
 
-    expect(reply).toBe("Mark all done (Fri, March 13): pending\n- Description: -\n- Tag: -");
+    expect(reply).toBe("Mark all done (Fri, March 13): pending\n- Description: -\n- Tag: -\n- Priority: medium");
   });
 
   it("formats multi-task answers as list lines", () => {

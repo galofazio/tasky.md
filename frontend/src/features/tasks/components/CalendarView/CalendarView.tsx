@@ -8,6 +8,7 @@ type CalendarViewProps = {
   year: number;
   month: number;
   tasksByDate: Record<string, Task[]>;
+  selectedTaskId?: string;
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
   onMoveTaskToDate: (task: Task, date: string, order?: number) => void;
@@ -24,6 +25,7 @@ export function CalendarView({
   year,
   month,
   tasksByDate,
+  selectedTaskId,
   getTagColor,
   onSelectTask,
   onMoveTaskToDate,
@@ -94,6 +96,7 @@ export function CalendarView({
             key={day.key}
             date={day.date}
             tasks={day.date ? (tasksByDate[day.date] ?? emptyTasks) : emptyTasks}
+            selectedTaskId={selectedTaskId}
             isInlineCreateOpen={inlineCreateDate === day.date}
             inlineCreateRef={inlineCreateRef}
             draftTitle={inlineCreateDate === day.date ? draftTitle : undefined}

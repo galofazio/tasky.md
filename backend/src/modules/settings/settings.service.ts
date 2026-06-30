@@ -106,7 +106,7 @@ function parseTagFromLine(line: string): TagSetting | null {
 
 function parseSettingsContent(content: string): Settings {
   let vaultPath = "";
-  let colorMode: Settings["colorMode"] = "light";
+  let colorMode: Settings["colorMode"] = "dark";
   const assistant = createDefaultAssistantSettings();
   const tags: TagSetting[] = [];
   let isInsideTagsSection = false;
@@ -178,7 +178,7 @@ function serializeSettings(settings: Settings): string {
 function createDefaultSettings(): Settings {
   return {
     vaultPath: getDefaultVaultPath().replace(/\\/g, "/"),
-    colorMode: "light",
+    colorMode: "dark",
     assistant: createDefaultAssistantSettings(),
     tags: [
       { title: "work", hex: "#B8D8BA" },

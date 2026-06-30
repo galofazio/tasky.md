@@ -59,7 +59,7 @@ function buildTask(seedDate: string, order: number, title: string, extra?: Parti
 }
 
 function buildSettingsContent(vaultPath: string): string {
-  const lines = [`vaultPath: ${vaultPath.replace(/\\/g, "/")}`, "colorMode: light", "", "tags:"];
+  const lines = [`vaultPath: ${vaultPath.replace(/\\/g, "/")}`, "colorMode: dark", "", "tags:"];
   for (const tag of seedTags) {
     lines.push(`- ${tag.title} | ${tag.hex}`);
   }

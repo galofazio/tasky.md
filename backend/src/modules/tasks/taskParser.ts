@@ -78,6 +78,11 @@ function parseStatusValue(entries: Map<string, string>): TaskStatus | undefined 
   return undefined;
 }
 
+function parsePriorityValue(entries: Map<string, string>): Task["priority"] {
+  const priority = entries.get("priority");
+  return priority === "low" || priority === "high" || priority === "medium" ? priority : "medium";
+}
+
 function resolveTaskStatus(
   checkboxStatus: TaskStatus,
   parsedStatus: TaskStatus | undefined
@@ -143,7 +148,8 @@ export function parseTaskLine(line: string): Task | null {
     id,
     date,
     title,
-    status: resolveTaskStatus(normalized.status, parseStatusValue(entries))
+    status: resolveTaskStatus(normalized.status, parseStatusValue(entries)),
+    priority: parsePriorityValue(entries)
   };
 
   const order = parseOrderValue(entries);

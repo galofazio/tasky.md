@@ -28,7 +28,20 @@ export const openApiDocument = {
     "/api/tasks": {
       get: {
         tags: ["Tasks"],
-        summary: "List pending and completed tasks",
+        summary: "Search, filter, and sort tasks",
+        parameters: [
+          { name: "q", in: "query", schema: { type: "string" } },
+          { name: "status", in: "query", schema: { type: "array", items: { $ref: "#/components/schemas/EffectiveTaskStatus" } }, style: "form", explode: true },
+          { name: "priority", in: "query", schema: { type: "array", items: { $ref: "#/components/schemas/TaskPriority" } }, style: "form", explode: true },
+          { name: "tag", in: "query", schema: { type: "array", items: { type: "string" } }, style: "form", explode: true },
+          { name: "date", in: "query", schema: { type: "string", format: "date" } },
+          { name: "year", in: "query", schema: { type: "integer" } },
+          { name: "month", in: "query", schema: { type: "integer", minimum: 1, maximum: 12 } },
+          { name: "dateFrom", in: "query", schema: { type: "string", format: "date" } },
+          { name: "dateTo", in: "query", schema: { type: "string", format: "date" } },
+          { name: "sort", in: "query", schema: { type: "string", enum: ["date", "priority", "status", "tag"] } },
+          { name: "direction", in: "query", schema: { type: "string", enum: ["asc", "desc"] } }
+        ],
         responses: { "200": { description: "Task collections", content: { "application/json": { schema: { $ref: "#/components/schemas/AllTasksResponse" } } } } }
       },
       post: {
@@ -109,6 +122,19 @@ export const openApiDocument = {
         parameters: [{ $ref: "#/components/parameters/TaskId" }],
         responses: {
           "200": { description: "Completed task", content: { "application/json": { schema: { $ref: "#/components/schemas/Task" } } } },
+          "404": { $ref: "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/tasks/{id}/completed": {
+      put: {
+        tags: ["Tasks"],
+        summary: "Update a completed task without changing completedAt",
+        parameters: [{ $ref: "#/components/parameters/TaskId" }],
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/TaskInput" } } } },
+        responses: {
+          "200": { description: "Updated completed task", content: { "application/json": { schema: { $ref: "#/components/schemas/Task" } } } },
+          "400": { $ref: "#/components/responses/BadRequest" },
           "404": { $ref: "#/components/responses/NotFound" }
         }
       }
@@ -200,6 +226,8 @@ export const openApiDocument = {
         properties: { ok: { type: "boolean" }, settingsFile: { type: "string" } }
       },
       TaskStatus: { type: "string", enum: ["pending", "inprogress", "completed"] },
+      EffectiveTaskStatus: { type: "string", enum: ["pending", "inprogress", "completed", "archived"] },
+      TaskPriority: { type: "string", enum: ["low", "medium", "high"] },
       TaskInput: {
         type: "object",
         required: ["date", "title"],
@@ -207,6 +235,7 @@ export const openApiDocument = {
           date: { type: "string", format: "date" },
           title: { type: "string", minLength: 1 },
           status: { $ref: "#/components/schemas/TaskStatus" },
+          priority: { $ref: "#/components/schemas/TaskPriority" },
           order: { type: "integer", minimum: 1 },
           time: { type: "string", pattern: "^(?:[01]\\d|2[0-3]):[0-5]\\d$" },
           description: { type: "string" },
@@ -225,7 +254,8 @@ export const openApiDocument = {
             properties: {
               id: { type: "string" },
               status: { $ref: "#/components/schemas/TaskStatus" },
-              completedAt: { type: "string", format: "date-time" }
+              completedAt: { type: "string", format: "date-time" },
+              effectiveStatus: { $ref: "#/components/schemas/EffectiveTaskStatus" }
             }
           }
         ]
@@ -233,8 +263,16 @@ export const openApiDocument = {
       AllTasksResponse: {
         type: "object",
         properties: {
+          tasks: { type: "array", items: { $ref: "#/components/schemas/Task" } },
           pending: { type: "array", items: { $ref: "#/components/schemas/Task" } },
-          completed: { type: "array", items: { $ref: "#/components/schemas/Task" } }
+          completed: { type: "array", items: { $ref: "#/components/schemas/Task" } },
+          archived: { type: "array", items: { $ref: "#/components/schemas/Task" } },
+          counts: {
+            type: "object",
+            properties: {
+              pending: { type: "integer" }, inprogress: { type: "integer" }, completed: { type: "integer" }, archived: { type: "integer" }
+            }
+          }
         }
       },
       DayResponse: {

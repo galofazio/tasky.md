@@ -11,10 +11,11 @@ vi.mock("../../../src/modules/tasks/task.service.js", () => ({
   getTasksForDate: vi.fn(),
   getWeekTasks: vi.fn(),
   reopenTask: vi.fn(),
+  updateCompletedTask: vi.fn(),
   updateTask: vi.fn()
 }));
 
-import { getTasksForDate } from "../../../src/modules/tasks/task.service.js";
+import { getAllTasks, getTasksForDate } from "../../../src/modules/tasks/task.service.js";
 import { tasksRouter } from "../../../src/modules/tasks/tasks.routes.js";
 
 describe("tasks routes", () => {
@@ -39,6 +40,13 @@ describe("tasks routes", () => {
     await whenCallingRouteHandler(givenHandler, givenContext);
 
     thenNextWasCalledWithError(givenContext.next);
+  });
+
+  it("parses combinable filters on GET /", async () => {
+    vi.mocked(getAllTasks).mockResolvedValue({ tasks: [], pending: [], completed: [], archived: [], counts: { pending: 0, inprogress: 0, completed: 0, archived: 0 } });
+    const context = givenExpressContext({ query: { status: ["pending", "archived"], priority: "high", year: "2026", month: "6" } });
+    await whenCallingRouteHandler(givenRouteHandler("/", "get"), context);
+    expect(getAllTasks).toHaveBeenCalledWith(expect.objectContaining({ statuses: ["pending", "archived"], priorities: ["high"], year: 2026, month: 6 }));
   });
 });
 

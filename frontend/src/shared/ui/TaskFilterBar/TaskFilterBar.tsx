@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { usePresence } from "../../hooks/usePresence";
 import "./TaskFilterBar.css";
 
 type EffectiveTaskStatus = "pending" | "inprogress" | "completed" | "archived";
@@ -87,6 +88,7 @@ function buildCalendarDays(year: number, month: number): Array<Date | null> {
 
 function FilterSelect({ id, label, value, options, open, onToggle, onChange }: FilterSelectProps) {
   const selectedLabel = options.find((option) => option.value === value)?.label ?? label;
+  const menuPresence = usePresence(open ? true : null, 200);
 
   return (
     <div className="task-filter-select">
@@ -101,8 +103,8 @@ function FilterSelect({ id, label, value, options, open, onToggle, onChange }: F
         <span>{selectedLabel}</span>
         <span className="task-filter-select-chevron" aria-hidden="true" />
       </button>
-      {open ? (
-        <div className="task-filter-select-menu custom-scrollbar" role="listbox" aria-label={label}>
+      {menuPresence.value ? (
+        <div className="task-filter-select-menu custom-scrollbar" data-presence={menuPresence.state} role="listbox" aria-label={label}>
           {options.map((option) => (
             <button
               key={option.value || `${id}-all`}
@@ -126,6 +128,7 @@ function DateFilter({ label, value, open, onToggle, onChange }: DateFilterProps)
   const [viewDate, setViewDate] = useState(selectedDate);
   const calendarDays = useMemo(() => buildCalendarDays(viewDate.getFullYear(), viewDate.getMonth()), [viewDate]);
   const monthLabel = viewDate.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+  const menuPresence = usePresence(open ? true : null, 200);
 
   useEffect(() => {
     if (open) setViewDate(selectedDate);
@@ -138,8 +141,8 @@ function DateFilter({ label, value, open, onToggle, onChange }: DateFilterProps)
         <strong>{value || "mm/dd/yyyy"}</strong>
         <span className="task-filter-select-chevron" aria-hidden="true" />
       </button>
-      {open ? (
-        <div className="task-filter-calendar-menu">
+      {menuPresence.value ? (
+        <div className="task-filter-calendar-menu" data-presence={menuPresence.state}>
           <div className="task-filter-calendar-nav">
             <button type="button" onClick={() => setViewDate((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}>‹</button>
             <span>{monthLabel}</span>
@@ -186,6 +189,7 @@ export function TaskFilterBar({
   const [searchDraft, setSearchDraft] = useState(browseQuery.q ?? "");
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const filterBarRef = useRef<HTMLElement | null>(null);
+  const advancedPresence = usePresence(showAdvanced && advanced ? true : null, 320);
 
   useEffect(() => setSearchDraft(browseQuery.q ?? ""), [browseQuery.q]);
   useEffect(() => {
@@ -236,8 +240,8 @@ export function TaskFilterBar({
             <span aria-hidden="true" />
           </button>
         ) : null}
-        {showAdvanced && advanced ? (
-          <div className="task-filter-extra-controls">
+        {advancedPresence.value ? (
+          <div className="task-filter-extra-controls" data-presence={advancedPresence.state}>
             <label className="task-filter-search-shell">
               <span className="sr-only">Search</span>
               <input

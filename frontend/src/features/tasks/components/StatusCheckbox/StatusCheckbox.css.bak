@@ -1,0 +1,50 @@
+@property --status-fill-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.status-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  flex: 0 0 auto;
+  border: 1px solid var(--main-text-2);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+  --status-fill-angle: 0deg;
+  transition: transform var(--motion-medium) var(--ease-out-quart), --status-fill-angle 300ms var(--ease-standard), border-color var(--motion-medium) ease;
+}
+
+.status-checkbox:active { transform: scale(0.78); }
+
+.status-checkbox::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from -45deg, var(--main-text-1) 0deg var(--status-fill-angle), transparent var(--status-fill-angle) 360deg);
+}
+
+.status-checkbox.inprogress { --status-fill-angle: 180deg; }
+.status-checkbox.completed { --status-fill-angle: 360deg; }
+
+.status-checkbox.completed::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border-right: 2px solid var(--background-1);
+  border-bottom: 2px solid var(--background-1);
+  transform: rotate(45deg);
+  animation: checkbox-check 220ms var(--ease-out-quart) 80ms both;
+}
+
+@keyframes checkbox-check { from { opacity: 0; transform: rotate(25deg) scale(0.5); } to { opacity: 1; transform: rotate(45deg) scale(1); } }

@@ -15,7 +15,7 @@ function MonthNavigatorComponent({ year, month, onPrevious, onNext }: MonthNavig
       <button className="secondary-button" onClick={onPrevious} aria-label="Previous month">
         {"<"}
       </button>
-      <h2>{formatMonthLabel(year, month)}</h2>
+      <h2 key={`${year}-${month}`}>{formatMonthLabel(year, month)}</h2>
       <button className="secondary-button" onClick={onNext} aria-label="Next month">
         {">"}
       </button>

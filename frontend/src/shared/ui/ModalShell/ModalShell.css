@@ -6,6 +6,8 @@
   align-items: center;
   justify-content: center;
   padding: 12px;
+  opacity: 1;
+  transition: opacity var(--motion-medium) ease;
 }
 
 .modal-card {
@@ -18,6 +20,9 @@
   padding: 16px;
   box-shadow: var(--shadow-1);
   backdrop-filter: blur(18px);
+  transform: translateY(0) scale(1);
+  transform-origin: center;
+  transition: transform var(--motion-medium) var(--ease-out-quart), background-color var(--motion-slow) ease, border-color var(--motion-slow) ease;
 }
 
 .modal-header,

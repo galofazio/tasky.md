@@ -18,7 +18,18 @@
   color: var(--main-text-1);
   text-align: left;
   pointer-events: auto;
-  animation: toast-enter 160ms ease-out;
+  animation: toast-enter var(--motion-medium) var(--ease-out-quart);
+  transition: opacity 180ms ease, transform 180ms var(--ease-standard), max-height 180ms ease, padding 180ms ease, margin 180ms ease;
+  max-height: 120px;
+}
+
+.toast.toast-exiting {
+  opacity: 0;
+  transform: translateX(32px) scale(0.98);
+  max-height: 0;
+  padding-block: 0;
+  margin-block: -4px;
+  pointer-events: none;
 }
 
 .toast-success {
@@ -41,10 +52,10 @@
 @keyframes toast-enter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateX(32px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateX(0) scale(1);
   }
 }

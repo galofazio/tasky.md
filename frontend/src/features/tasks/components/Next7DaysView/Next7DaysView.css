@@ -14,6 +14,7 @@
   width: 286px;
   min-width: 286px;
   height: 100%;
+  transition: width var(--motion-medium) var(--ease-standard), flex-basis var(--motion-medium) var(--ease-standard);
 }
 
 .week-fixed-column > .day-column {
@@ -39,6 +40,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  transition: width var(--motion-medium) var(--ease-standard), flex-basis var(--motion-medium) var(--ease-standard), gap var(--motion-medium) ease;
 }
 
 .day-column {
@@ -52,6 +54,9 @@
   border-radius: 10px;
   background: var(--surface-3);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+  transition: height var(--motion-medium) var(--ease-standard), flex-grow var(--motion-medium) var(--ease-standard), flex-basis var(--motion-medium) var(--ease-standard), min-height var(--motion-medium) var(--ease-standard), padding var(--motion-medium) var(--ease-standard), background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+  transform-origin: top left;
+  will-change: transform;
 }
 
 .week-flow-column > .day-column {

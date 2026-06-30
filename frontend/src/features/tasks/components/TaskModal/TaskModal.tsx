@@ -9,6 +9,7 @@ import {
   type WeekdayToken
 } from "../../utils/recurrence";
 import { StatusCheckbox } from "../StatusCheckbox/StatusCheckbox";
+import { usePresence } from "../../../../shared/hooks/usePresence";
 import { validateTaskInput } from "../../utils/taskValidation";
 import "./TaskModal.css";
 
@@ -151,6 +152,7 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
   const [time, setTime] = useState(task.time ?? "");
   const [tag, setTag] = useState(task.tag ?? "");
   const [priority, setPriority] = useState<TaskPriority>(task.priority ?? "medium");
+  const [departingPriority, setDepartingPriority] = useState<TaskPriority | null>(null);
   const [scheduleEditorOpen, setScheduleEditorOpen] = useState(false);
   const [timeMenuOpen, setTimeMenuOpen] = useState(false);
   const [recurrenceUnitMenuOpen, setRecurrenceUnitMenuOpen] = useState(false);
@@ -166,6 +168,13 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
   const titleRef = useRef<HTMLTextAreaElement | null>(null);
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
   const modalRef = useRef<HTMLElement | null>(null);
+  const priorityAnimationTimerRef = useRef<number | null>(null);
+  const schedulePresence = usePresence(scheduleEditorOpen ? true : null, 200);
+  const timeMenuPresence = usePresence(timeMenuOpen ? true : null, 180);
+  const unitMenuPresence = usePresence(recurrenceUnitMenuOpen ? true : null, 180);
+  const repeatPresence = usePresence(repeatEnabled ? true : null, 200);
+  const customWeekdaysPresence = usePresence(repeatUnit === "custom" ? true : null, 220);
+  const tagMenuPresence = usePresence(tagEditorOpen ? true : null, 180);
 
   const recurrenceValue = useMemo(
     () =>
@@ -182,6 +191,7 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
   const isPluralRecurrenceUnit = recurrenceInterval > 1;
   const recurrenceUnitLabel = recurrenceUnit === "custom" ? "custom" : isPluralRecurrenceUnit ? `${recurrenceUnit}s` : recurrenceUnit;
   const priorityLabel = priorityOptions.find((option) => option.value === priority)?.label ?? "Medium priority";
+  const departingPriorityLabel = priorityOptions.find((option) => option.value === departingPriority)?.label;
   const selectedTagColor = useMemo(
     () => tags.find((tagOption) => tagOption.title.trim().toLowerCase() === tag.trim().toLowerCase())?.hex,
     [tag, tags]
@@ -318,16 +328,16 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
   }
 
   function cyclePriority(): void {
-    setPriority((current) => {
-      if (current === "low") {
-        return "medium";
-      }
-      if (current === "medium") {
-        return "high";
-      }
-      return "low";
-    });
+    const nextPriority = priority === "low" ? "medium" : priority === "medium" ? "high" : "low";
+    setDepartingPriority(priority);
+    setPriority(nextPriority);
+    if (priorityAnimationTimerRef.current !== null) window.clearTimeout(priorityAnimationTimerRef.current);
+    priorityAnimationTimerRef.current = window.setTimeout(() => setDepartingPriority(null), 300);
   }
+
+  useEffect(() => () => {
+    if (priorityAnimationTimerRef.current !== null) window.clearTimeout(priorityAnimationTimerRef.current);
+  }, []);
 
   useEffect(() => {
     if (!titleRef.current) {
@@ -366,6 +376,7 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
             />
             <button
               className="task-floating-topline-button"
+              aria-expanded={scheduleEditorOpen}
               onClick={(event) => {
                 event.stopPropagation();
                 setTagEditorOpen(false);
@@ -389,8 +400,8 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
             </button>
           </div>
         </header>
-        {scheduleEditorOpen ? (
-          <div className="task-top-editor-popover task-schedule-editor" onClick={(event) => event.stopPropagation()}>
+        {schedulePresence.value ? (
+          <div className="task-top-editor-popover task-schedule-editor" data-presence={schedulePresence.state} onClick={(event) => event.stopPropagation()}>
             <div className="task-schedule-calendar">
               <div className="task-date-nav">
                 <button type="button" onClick={() => moveScheduleMonth(-1)} aria-label="Previous month">
@@ -431,12 +442,12 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
 
             <div className="task-schedule-section task-time-dropdown">
               <span className="task-schedule-section-title">Time</span>
-              <button type="button" className="task-time-dropdown-trigger" onClick={() => setTimeMenuOpen((current) => !current)}>
+              <button type="button" className="task-time-dropdown-trigger" aria-expanded={timeMenuOpen} onClick={() => setTimeMenuOpen((current) => !current)}>
                 <span>{time || "No time"}</span>
                 <span className="task-time-dropdown-chevron" aria-hidden="true" />
               </button>
-              {timeMenuOpen ? (
-                <div className="task-time-dropdown-menu custom-scrollbar">
+              {timeMenuPresence.value ? (
+                <div className="task-time-dropdown-menu custom-scrollbar" data-presence={timeMenuPresence.state}>
                   <button
                     type="button"
                     className={`task-time-option ${time ? "" : "is-selected"}`}
@@ -477,8 +488,8 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
                   <span className="task-repeat-switch-thumb" />
                 </button>
               </label>
-              {repeatEnabled ? (
-                <div className="task-recurrence-editor">
+              {repeatPresence.value ? (
+                <div className="task-recurrence-editor" data-presence={repeatPresence.state}>
                   <div className="task-recurrence-interval-row">
                     <span>Every</span>
                     <input
@@ -493,13 +504,14 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
                       <button
                         type="button"
                         className="task-unit-dropdown-trigger"
+                        aria-expanded={recurrenceUnitMenuOpen}
                         onClick={() => setRecurrenceUnitMenuOpen((current) => !current)}
                       >
                         <span>{recurrenceUnitLabel}</span>
                         <span className="task-time-dropdown-chevron" aria-hidden="true" />
                       </button>
-                      {recurrenceUnitMenuOpen ? (
-                        <div className="task-unit-dropdown-menu">
+                      {unitMenuPresence.value ? (
+                        <div className="task-unit-dropdown-menu" data-presence={unitMenuPresence.state}>
                           {recurrenceUnitOptions.map((unitOption) => {
                             const unitLabel = unitOption === "custom" ? "custom" : recurrenceInterval > 1 ? `${unitOption}s` : unitOption;
 
@@ -525,8 +537,8 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
                       ) : null}
                     </div>
                   </div>
-                  {repeatUnit === "custom" ? (
-                    <div className="task-recurrence-weekdays">
+                  {customWeekdaysPresence.value ? (
+                    <div className="task-recurrence-weekdays" data-presence={customWeekdaysPresence.state}>
                       {weekdayOrder.map((weekday) => (
                         <button
                           key={weekday}
@@ -562,8 +574,16 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
         />
         <footer className="task-bottom-meta" onClick={(event) => event.stopPropagation()}>
           <button type="button" className={`task-priority-cycle priority-${priority}`} onClick={cyclePriority} aria-label="Cycle priority">
-            <span className={`priority-icon priority-${priority}`} aria-hidden="true" />
-            {priorityLabel}
+            {departingPriority && departingPriorityLabel ? (
+              <span key={`departing-${departingPriority}`} className="task-priority-cycle-option is-exiting" aria-hidden="true">
+                <span className={`priority-icon priority-${departingPriority}`} />
+                {departingPriorityLabel}
+              </span>
+            ) : null}
+            <span key={priority} className="task-priority-cycle-option is-entering">
+              <span className={`priority-icon priority-${priority}`} aria-hidden="true" />
+              {priorityLabel}
+            </span>
           </button>
           <button
             type="button"
@@ -576,8 +596,8 @@ export function TaskModal({ task, tags, anchorRect, onCancel, onSave, onDelete, 
           >
             {tag || "No tag"}
           </button>
-          {tagEditorOpen ? (
-            <div className="task-tag-dropdown-menu">
+          {tagMenuPresence.value ? (
+            <div className="task-tag-dropdown-menu" data-presence={tagMenuPresence.state}>
               <button
                 type="button"
                 className={`task-tag-option ${tag ? "" : "is-selected"}`}

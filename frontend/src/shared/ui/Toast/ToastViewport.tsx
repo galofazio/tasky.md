@@ -13,7 +13,7 @@ export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
         <button
           key={toast.id}
           type="button"
-          className={`toast toast-${toast.kind}`}
+          className={`toast toast-${toast.kind} ${toast.exiting ? "toast-exiting" : ""}`}
           onClick={() => onDismiss(toast.id)}
         >
           {toast.message}
@@ -22,4 +22,3 @@ export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
     </div>
   );
 }
-

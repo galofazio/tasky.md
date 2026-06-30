@@ -209,7 +209,10 @@
   border-bottom: 1px solid currentColor;
   color: var(--main-text-2);
   transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--motion-medium) var(--ease-out-quart);
 }
+
+.settings-select-button[aria-expanded="true"] .settings-select-chevron { transform: translateY(2px) rotate(225deg); }
 
 .settings-select-menu {
   position: absolute;
@@ -228,6 +231,15 @@
   border-radius: 8px;
   background: var(--background-3);
   box-shadow: var(--shadow-1);
+  transform-origin: top;
+  transition: opacity 180ms ease, transform 180ms var(--ease-standard);
+}
+
+.settings-select-menu[data-presence="entering"],
+.settings-select-menu[data-presence="exiting"] {
+  opacity: 0;
+  transform: translateY(-5px) scaleY(0.96);
+  pointer-events: none;
 }
 
 .settings-select-menu button {
@@ -271,7 +283,10 @@
   font: inherit;
   font-size: 0.9rem;
   cursor: pointer;
+  transition: color var(--motion-medium) ease, background-color var(--motion-medium) ease, transform var(--motion-fast) var(--ease-out-quart);
 }
+
+.settings-mode-toggle button:active { transform: scale(0.94); }
 
 .settings-mode-toggle button:hover {
   color: var(--main-text-1);

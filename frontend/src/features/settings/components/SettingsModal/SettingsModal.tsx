@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { feedbackMessages } from "../../../../shared/feedback/messages";
 import { ModalShell } from "../../../../shared/ui/ModalShell/ModalShell";
+import { usePresence } from "../../../../shared/hooks/usePresence";
 import type { AssistantProvider, Settings } from "../../types/settings.types";
 import { parseSettingsForm } from "../../utils/settingsValidation";
 import "./SettingsModal.css";
@@ -36,6 +37,53 @@ function getOpenAiModel(settings: Settings): string {
   return settings.assistant.provider === availableAssistantProvider
     ? settings.assistant.model
     : modelOptionsByProvider[availableAssistantProvider][0];
+}
+
+type SettingsSelectProps = {
+  id: "provider" | "model";
+  label: string;
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  isOpen: boolean;
+  onToggle: () => void;
+  onChange: (value: string) => void;
+};
+
+function SettingsSelect({ id, label, value, options, isOpen, onToggle, onChange }: SettingsSelectProps) {
+  const selectedLabel = options.find((option) => option.value === value)?.label ?? value;
+  const menuPresence = usePresence(isOpen ? true : null, 200);
+
+  return (
+    <div className="settings-select">
+      <button
+        type="button"
+        className="settings-select-button"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        onClick={onToggle}
+      >
+        <span>{selectedLabel}</span>
+        <span className="settings-select-chevron" aria-hidden="true" />
+      </button>
+      {menuPresence.value ? (
+        <div className="settings-select-menu" data-presence={menuPresence.state} role="listbox" aria-label={label}>
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={option.value === value ? "active" : ""}
+              role="option"
+              aria-selected={option.value === value}
+              onClick={() => onChange(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 function SettingsTitleIcon() {
@@ -111,52 +159,6 @@ export function SettingsModal({ settings, onClose, onSubmit, onValidationError, 
     await onSubmit(result.settings);
   }
 
-  function renderSettingsSelect<T extends string>(
-    id: "provider" | "model",
-    label: string,
-    value: T,
-    options: Array<{ value: T; label: string }>,
-    onChange: (value: T) => void
-  ): ReactNode {
-    const selectedLabel = options.find((option) => option.value === value)?.label ?? value;
-    const isOpen = openSelect === id;
-
-    return (
-      <div className="settings-select">
-        <button
-          type="button"
-          className="settings-select-button"
-          aria-label={label}
-          aria-haspopup="listbox"
-          aria-expanded={isOpen}
-          onClick={() => setOpenSelect((current) => (current === id ? null : id))}
-        >
-          <span>{selectedLabel}</span>
-          <span className="settings-select-chevron" aria-hidden="true" />
-        </button>
-        {isOpen ? (
-          <div className="settings-select-menu" role="listbox" aria-label={label}>
-            {options.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className={option.value === value ? "active" : ""}
-                role="option"
-                aria-selected={option.value === value}
-                onClick={() => {
-                  onChange(option.value);
-                  setOpenSelect(null);
-                }}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-    );
-  }
-
   return (
     <ModalShell title="Settings" titleIcon={<SettingsTitleIcon />} onClose={onClose}>
       <form className="settings-form" onSubmit={handleSubmit}>
@@ -204,23 +206,33 @@ export function SettingsModal({ settings, onClose, onSubmit, onValidationError, 
             </div>
             <label className="settings-field">
               <span className="settings-label">Provider</span>
-              {renderSettingsSelect(
-                "provider",
-                "Provider",
-                assistantProvider,
-                Object.entries(providerLabels).map(([provider, label]) => ({ value: provider as AssistantProvider, label })),
-                handleAssistantProviderChange
-              )}
+              <SettingsSelect
+                id="provider"
+                label="Provider"
+                value={assistantProvider}
+                options={Object.entries(providerLabels).map(([provider, label]) => ({ value: provider, label }))}
+                isOpen={openSelect === "provider"}
+                onToggle={() => setOpenSelect((current) => current === "provider" ? null : "provider")}
+                onChange={(value) => {
+                  handleAssistantProviderChange(value as AssistantProvider);
+                  setOpenSelect(null);
+                }}
+              />
             </label>
             <label className="settings-field">
               <span className="settings-label">Model</span>
-              {renderSettingsSelect(
-                "model",
-                "Model",
-                assistantModel,
-                getModelOptions(assistantProvider, assistantModel).map((model) => ({ value: model, label: model })),
-                setAssistantModel
-              )}
+              <SettingsSelect
+                id="model"
+                label="Model"
+                value={assistantModel}
+                options={getModelOptions(assistantProvider, assistantModel).map((model) => ({ value: model, label: model }))}
+                isOpen={openSelect === "model"}
+                onToggle={() => setOpenSelect((current) => current === "model" ? null : "model")}
+                onChange={(value) => {
+                  setAssistantModel(value);
+                  setOpenSelect(null);
+                }}
+              />
             </label>
             <label className="settings-field">
               <span className="settings-label">API key</span>

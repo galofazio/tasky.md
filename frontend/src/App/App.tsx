@@ -3,6 +3,7 @@ import { AssistantPanel } from "../features/assistant";
 import { SettingsModal, useSettingsWorkspace } from "../features/settings";
 import { BrowseTasksView, CalendarView, Next7DaysView, TaskModal, useTaskWorkspace, type Task } from "../features/tasks";
 import { Header } from "../shared/ui/Header/Header";
+import { usePresence } from "../shared/hooks/usePresence";
 import { TaskFilterBar, type TaskFilters } from "../shared/ui/TaskFilterBar/TaskFilterBar";
 import { ToastViewport } from "../shared/ui/Toast/ToastViewport";
 import { useToasts } from "../shared/ui/Toast/useToasts";
@@ -19,6 +20,11 @@ export default function App() {
   const error = tasks.error || settings.error || (activeView === "browse" ? tasks.browser.error : "");
   const loading = tasks.loading || settings.loading;
   const lastToastedError = useRef("");
+  const visibleFilters = usePresence(filtersOpen && activeView !== "assistant" ? true : null, 320);
+  const visibleTask = usePresence(tasks.selectedTask);
+  const visibleSettings = usePresence(settings.showSettings ? true : null);
+  const visibleTaskAnchorRect = useRef<DOMRect | null>(null);
+  if (tasks.selectedTask) visibleTaskAnchorRect.current = tasks.selectedTaskAnchorRect;
 
   useEffect(() => {
     if (!error) {
@@ -105,23 +111,25 @@ export default function App() {
         onNextMonth={tasks.handleNextMonth}
       />
 
-      {filtersOpen && activeView !== "assistant" ? (
-        <TaskFilterBar
-          filters={filters}
-          tags={settings.settings.tags}
-          advanced={advancedFiltersOpen}
-          showAdvanced={activeView === "browse"}
-          browseQuery={tasks.browser.query}
-          groupBy={tasks.browser.groupBy}
-          onToggleAdvanced={() => setAdvancedFiltersOpen((current) => !current)}
-          onUpdateBrowseQuery={tasks.browser.updateQuery}
-          onGroupByChange={tasks.browser.setGroupBy}
-          onChange={handleFiltersChange}
-        />
+      {visibleFilters.value ? (
+        <div className="filter-presence" data-presence={visibleFilters.state}>
+          <TaskFilterBar
+            filters={filters}
+            tags={settings.settings.tags}
+            advanced={advancedFiltersOpen}
+            showAdvanced={activeView === "browse"}
+            browseQuery={tasks.browser.query}
+            groupBy={tasks.browser.groupBy}
+            onToggleAdvanced={() => setAdvancedFiltersOpen((current) => !current)}
+            onUpdateBrowseQuery={tasks.browser.updateQuery}
+            onGroupByChange={tasks.browser.setGroupBy}
+            onChange={handleFiltersChange}
+          />
+        </div>
       ) : null}
 
       <main className={`main-layout main-layout-${activeView}`}>
-        <section className="content-column">
+        <section className="content-column" data-view={activeView}>
           {loading && activeView !== "assistant" ? (
             <div className="panel empty-state">Loading...</div>
           ) : null}
@@ -144,6 +152,7 @@ export default function App() {
 
           {!loading && activeView === "calendar" ? (
             <CalendarView
+              key={`${tasks.currentYear}-${tasks.currentMonth}`}
               year={tasks.currentYear}
               month={tasks.currentMonth}
               tasksByDate={filteredMonthPendingByDate}
@@ -176,6 +185,7 @@ export default function App() {
           ) : null}
 
           <section
+            className={`assistant-view ${activeView === "assistant" ? "is-active" : ""}`}
             style={{
               display: activeView === "assistant" ? "block" : "none",
               height: "100%",
@@ -191,27 +201,31 @@ export default function App() {
         </section>
       </main>
 
-      {tasks.selectedTask ? (
-        <TaskModal
-          key={tasks.selectedTask.id}
-          task={tasks.selectedTask}
-          tags={settings.settings.tags}
-          anchorRect={tasks.selectedTaskAnchorRect}
-          onCancel={tasks.closeTaskModal}
-          onSave={(task, updates, options) => void tasks.handleSaveFromTaskModal(task, updates, options)}
-          onDelete={(task) => void tasks.handleDeleteTask(task)}
-          onValidationError={(message) => toast.notify("error", message)}
-        />
+      {visibleTask.value ? (
+        <div className="modal-presence task-modal-presence" data-presence={visibleTask.state}>
+          <TaskModal
+            key={visibleTask.value.id}
+            task={visibleTask.value}
+            tags={settings.settings.tags}
+            anchorRect={visibleTaskAnchorRect.current}
+            onCancel={tasks.closeTaskModal}
+            onSave={(task, updates, options) => void tasks.handleSaveFromTaskModal(task, updates, options)}
+            onDelete={(task) => void tasks.handleDeleteTask(task)}
+            onValidationError={(message) => toast.notify("error", message)}
+          />
+        </div>
       ) : null}
 
-      {settings.showSettings ? (
-        <SettingsModal
-          settings={settings.settings}
-          onClose={() => settings.setShowSettings(false)}
-          onSubmit={settings.handleSaveSettings}
-          onValidationError={(message) => toast.notify("error", message)}
-          onNotice={(message) => toast.notify("warning", message)}
-        />
+      {visibleSettings.value ? (
+        <div className="modal-presence settings-modal-presence" data-presence={visibleSettings.state}>
+          <SettingsModal
+            settings={settings.settings}
+            onClose={() => settings.setShowSettings(false)}
+            onSubmit={settings.handleSaveSettings}
+            onValidationError={(message) => toast.notify("error", message)}
+            onNotice={(message) => toast.notify("warning", message)}
+          />
+        </div>
       ) : null}
       <ToastViewport toasts={toast.toasts} onDismiss={toast.dismissToast} />
     </div>

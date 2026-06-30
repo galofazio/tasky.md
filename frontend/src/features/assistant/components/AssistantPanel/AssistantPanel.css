@@ -85,6 +85,15 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  transform-origin: top left;
+  transition: opacity 180ms ease, transform 180ms var(--ease-standard);
+}
+
+.assistant-history-menu[data-presence="entering"],
+.assistant-history-menu[data-presence="exiting"] {
+  opacity: 0;
+  transform: translateY(-5px) scaleY(0.96);
+  pointer-events: none;
 }
 
 .assistant-history-empty {
@@ -175,6 +184,7 @@
   border-radius: 12px;
   padding: 10px 12px;
   border: 1px solid var(--panel-border);
+  animation: assistant-message-in var(--motion-medium) var(--ease-out-quart) both;
 }
 
 .assistant-message p {
@@ -202,6 +212,7 @@
 
 .assistant-loading {
   font-size: 0.9rem;
+  animation: assistant-pulse 1.2s ease-in-out infinite;
 }
 
 .assistant-error {
@@ -264,3 +275,10 @@
     max-width: 58vw;
   }
 }
+
+@keyframes assistant-message-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes assistant-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }

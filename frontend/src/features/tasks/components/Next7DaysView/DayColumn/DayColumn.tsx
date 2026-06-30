@@ -4,6 +4,7 @@ import type { Task } from "../../../types/task.types";
 import { TaskCard } from "../TaskCard/TaskCard";
 import { CompletedGroup } from "../CompletedGroup/CompletedGroup";
 import { InlineCreateForm } from "../InlineCreateForm/InlineCreateForm";
+import { useResizeAnimation } from "../../../../../shared/hooks/useResizeAnimation";
 
 type DayColumnProps = {
   date: string;
@@ -48,6 +49,7 @@ function DayColumnComponent({
 }: DayColumnProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const dragDepthRef = useRef(0);
+  const resizeRef = useResizeAnimation<HTMLElement>(300);
 
   useEffect(() => {
     const resetDragState = () => {
@@ -89,6 +91,7 @@ function DayColumnComponent({
 
   return (
     <article
+      ref={resizeRef}
       className={`day-column ${isDragOver ? "drop-target-active" : ""}`}
       onDragOver={handleDragOver}
       onDrop={handleDrop}

@@ -2,9 +2,10 @@ import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { feedbackMessages } from "../../../../shared/feedback/messages";
 import { ModalShell } from "../../../../shared/ui/ModalShell/ModalShell";
 import { usePresence } from "../../../../shared/hooks/usePresence";
-import type { AssistantProvider, Settings } from "../../types/settings.types";
+import type { AssistantProvider, Settings, TagSetting } from "../../types/settings.types";
 import { parseSettingsForm } from "../../utils/settingsValidation";
 import { accentColorOptions } from "./accentColors";
+import { TagColorPicker } from "./TagColorPicker";
 import "./SettingsModal.css";
 
 type SettingsModalProps = {
@@ -16,6 +17,7 @@ type SettingsModalProps = {
 };
 
 const availableAssistantProvider: AssistantProvider = "openai";
+const defaultNewTagColor = "#B8D8BA";
 
 const modelOptionsByProvider: Record<AssistantProvider, string[]> = {
   lmstudio: ["qwen3-coder-30b"],
@@ -118,7 +120,7 @@ export function SettingsModal({ settings, onClose, onSubmit, onValidationError, 
   const [vaultPath, setVaultPath] = useState(settings.vaultPath);
   const [colorMode, setColorMode] = useState(settings.colorMode);
   const [accentColor, setAccentColor] = useState(settings.accentColor);
-  const [tagsText, setTagsText] = useState(settings.tags.map((tag) => `${tag.title} | ${tag.hex}`).join("\n"));
+  const [tags, setTags] = useState<TagSetting[]>(settings.tags);
   const [assistantProvider, setAssistantProvider] = useState<AssistantProvider>(availableAssistantProvider);
   const [assistantModel, setAssistantModel] = useState(getOpenAiModel(settings));
   const [assistantApiKey, setAssistantApiKey] = useState(settings.assistant.apiKey);
@@ -128,7 +130,7 @@ export function SettingsModal({ settings, onClose, onSubmit, onValidationError, 
     setVaultPath(settings.vaultPath);
     setColorMode(settings.colorMode);
     setAccentColor(settings.accentColor);
-    setTagsText(settings.tags.map((tag) => `${tag.title} | ${tag.hex}`).join("\n"));
+    setTags(settings.tags);
     setAssistantProvider(availableAssistantProvider);
     setAssistantModel(getOpenAiModel(settings));
     setAssistantApiKey(settings.assistant.apiKey);
@@ -152,8 +154,21 @@ export function SettingsModal({ settings, onClose, onSubmit, onValidationError, 
     }
   }
 
+  function updateTag(index: number, updates: Partial<TagSetting>): void {
+    setTags((currentTags) => currentTags.map((tag, tagIndex) => tagIndex === index ? { ...tag, ...updates } : tag));
+  }
+
+  function deleteTag(index: number): void {
+    setTags((currentTags) => currentTags.filter((_, tagIndex) => tagIndex !== index));
+  }
+
+  function addTag(): void {
+    setTags((currentTags) => [...currentTags, { title: "", hex: defaultNewTagColor }]);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const tagsText = tags.map((tag) => `${tag.title} | ${tag.hex}`).join("\n");
     const result = parseSettingsForm(vaultPath, colorMode, accentColor, tagsText, assistantProvider, assistantModel, assistantApiKey);
     if (result.error) {
       onValidationError(result.error);
@@ -208,10 +223,41 @@ export function SettingsModal({ settings, onClose, onSubmit, onValidationError, 
               <span className="settings-label">Vault path</span>
               <input value={vaultPath} onChange={(event) => setVaultPath(event.target.value)} />
             </label>
-            <label className="settings-field settings-tags-field">
+            <div className="settings-field settings-tags-field">
               <span className="settings-label">Allowed tags</span>
-              <textarea value={tagsText} onChange={(event) => setTagsText(event.target.value)} rows={6} />
-            </label>
+              <div className="settings-tags-editor">
+                <div className="settings-tags-list" role="list" aria-label="Allowed tags">
+                  {tags.length ? tags.map((tag, index) => (
+                    <div className="settings-tag-row" role="listitem" key={index}>
+                      <input
+                        className="settings-tag-title-input"
+                        value={tag.title}
+                        onChange={(event) => updateTag(index, { title: event.target.value })}
+                        aria-label={`Tag ${index + 1} name`}
+                        placeholder="Tag name"
+                      />
+                      <TagColorPicker
+                        value={tag.hex}
+                        onChange={(hex) => updateTag(index, { hex })}
+                        label={`Tag ${index + 1} color`}
+                      />
+                      <button
+                        className="settings-tag-delete-button"
+                        type="button"
+                        onClick={() => deleteTag(index)}
+                        aria-label={`Delete ${tag.title || `tag ${index + 1}`}`}
+                      >
+                        &times;
+                      </button>
+                    </div>
+                  )) : <p className="settings-tags-empty">No tags yet.</p>}
+                </div>
+                <button className="settings-add-tag-button" type="button" onClick={addTag}>
+                  <span aria-hidden="true">+</span>
+                  Add tag
+                </button>
+              </div>
+            </div>
           </section>
 
           <section className="settings-column" aria-labelledby="settings-assistant-title">

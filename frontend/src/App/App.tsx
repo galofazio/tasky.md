@@ -154,8 +154,10 @@ export default function App() {
               query={tasks.browser.query}
               groupBy={tasks.browser.groupBy}
               tags={settings.settings.tags}
+              filters={filters}
               selectedTaskId={tasks.selectedTask?.id}
               onUpdateQuery={tasks.browser.updateQuery}
+              onChangeFilters={handleFiltersChange}
               onGroupByChange={tasks.browser.setGroupBy}
               onSelectTask={tasks.openTaskModal}
               onToggleTask={(task) => void tasks.handleToggleTask(task)}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Task, WeekResponse } from "../../types/task.types";
 import { DayColumn } from "./DayColumn/DayColumn";
 import { OverdueColumn } from "./OverdueColumn/OverdueColumn";
@@ -32,12 +32,31 @@ export function Next7DaysView({
   onSubmitInlineCreate
 }: Next7DaysViewProps) {
   const [draftTitle, setDraftTitle] = useState("");
+  const [flowHeight, setFlowHeight] = useState(760);
+  const flowRef = useRef<HTMLDivElement | null>(null);
   const inlineCreateRef = useRef<HTMLFormElement | null>(null);
   const draggedTaskRef = useRef<Task | null>(null);
 
   useEffect(() => {
     setDraftTitle("");
   }, [inlineCreateDate]);
+
+  useEffect(() => {
+    if (!flowRef.current) {
+      return;
+    }
+
+    const updateHeight = () => {
+      if (flowRef.current) {
+        setFlowHeight(flowRef.current.clientHeight || 760);
+      }
+    };
+    updateHeight();
+
+    const resizeObserver = new ResizeObserver(updateHeight);
+    resizeObserver.observe(flowRef.current);
+    return () => resizeObserver.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!inlineCreateDate) {
@@ -84,10 +103,48 @@ export function Next7DaysView({
   }
 
   const [today, ...upcomingDays] = data.days;
-  const upcomingDayColumns = [];
-  for (let index = 0; index < upcomingDays.length; index += 3) {
-    upcomingDayColumns.push(upcomingDays.slice(index, index + 3));
-  }
+  const upcomingDayColumns = useMemo(() => {
+    const columns: Array<typeof upcomingDays> = [];
+    let currentColumn: typeof upcomingDays = [];
+    let currentHeight = 0;
+    const columnGap = 16;
+    const estimateDayHeight = (day: WeekResponse["days"][number]) => {
+      const pendingCount = day.tasks.length;
+      const completedCount = completedTasksByDate[day.date]?.length ?? 0;
+      const taskHeight = 78;
+      const taskGap = 8;
+      const shellHeight = 44;
+      const taskListHeight = pendingCount
+        ? pendingCount * taskHeight + Math.max(0, pendingCount - 1) * taskGap
+        : 68;
+      const completedHeight = completedCount
+        ? 24 + completedCount * taskHeight + completedCount * taskGap
+        : 0;
+      return shellHeight + taskListHeight + completedHeight;
+    };
+
+    for (const day of upcomingDays) {
+      const dayHeight = estimateDayHeight(day);
+      const nextHeight = currentHeight + (currentColumn.length ? columnGap : 0) + dayHeight;
+      const wouldExceedMaxCount = currentColumn.length >= 3;
+      const wouldExceedHeight = currentColumn.length > 0 && nextHeight > flowHeight;
+
+      if (wouldExceedMaxCount || wouldExceedHeight) {
+        columns.push(currentColumn);
+        currentColumn = [];
+        currentHeight = 0;
+      }
+
+      currentColumn.push(day);
+      currentHeight += (currentColumn.length > 1 ? columnGap : 0) + dayHeight;
+    }
+
+    if (currentColumn.length) {
+      columns.push(currentColumn);
+    }
+
+    return columns;
+  }, [completedTasksByDate, flowHeight, upcomingDays]);
 
   const renderDay = (day: WeekResponse["days"][number], index: number) => (
     <DayColumn
@@ -130,7 +187,7 @@ export function Next7DaysView({
         </div>
       ) : null}
       {today ? <div className="week-fixed-column">{renderDay(today, 0)}</div> : null}
-      <div className="week-flowing-days">
+      <div className="week-flowing-days" ref={flowRef}>
         {upcomingDayColumns.map((days, columnIndex) => (
           <div className="week-flow-column" key={days.map((day) => day.date).join("|")}>
             {days.map((day, dayIndex) => renderDay(day, columnIndex * 3 + dayIndex + 1))}

@@ -6,6 +6,7 @@ type EffectiveTaskStatus = "pending" | "inprogress" | "completed" | "archived";
 type TaskPriority = "low" | "medium" | "high";
 type TaskGroupBy = "none" | "tag" | "status";
 type TaskSort = "date" | "priority" | "status" | "tag";
+type WeekLayoutMode = "grid" | "column";
 type TaskQuery = {
   q?: string;
   date?: string;
@@ -31,9 +32,12 @@ type TaskFilterBarProps = {
   showAdvanced: boolean;
   browseQuery: TaskQuery;
   groupBy: TaskGroupBy;
+  showWeekLayout: boolean;
+  weekLayout: WeekLayoutMode;
   onToggleAdvanced: () => void;
   onUpdateBrowseQuery: (updates: Partial<TaskQuery>) => void;
   onGroupByChange: (groupBy: TaskGroupBy) => void;
+  onWeekLayoutChange: (layout: WeekLayoutMode) => void;
   onChange: (filters: TaskFilters) => void;
 };
 
@@ -181,9 +185,12 @@ export function TaskFilterBar({
   showAdvanced,
   browseQuery,
   groupBy,
+  showWeekLayout,
+  weekLayout,
   onToggleAdvanced,
   onUpdateBrowseQuery,
   onGroupByChange,
+  onWeekLayoutChange,
   onChange
 }: TaskFilterBarProps) {
   const [searchDraft, setSearchDraft] = useState(browseQuery.q ?? "");
@@ -271,6 +278,20 @@ export function TaskFilterBar({
           </div>
         ) : null}
         <div className="task-filter-main-group">
+          {showWeekLayout ? (
+            <FilterSelect
+              id="week-layout"
+              label="View"
+              value={weekLayout}
+              open={openMenu === "week-layout"}
+              onToggle={() => toggleMenu("week-layout")}
+              onChange={selectValue((value) => onWeekLayoutChange(value as WeekLayoutMode))}
+              options={[
+                { value: "grid", label: "Grid" },
+                { value: "column", label: "Column" }
+              ]}
+            />
+          ) : null}
           <FilterSelect id="status" label="Status" value={filters.status} open={openMenu === "status"} onToggle={() => toggleMenu("status")} onChange={selectValue((value) => onChange({ ...filters, status: value as TaskFilters["status"] }))} options={[{ value: "", label: "Status" }, { value: "pending", label: "Todo" }, { value: "inprogress", label: "In progress" }, { value: "completed", label: "Completed" }, { value: "archived", label: "Archived" }]} />
           <FilterSelect id="priority" label="Priority" value={filters.priority} open={openMenu === "priority"} onToggle={() => toggleMenu("priority")} onChange={selectValue((value) => onChange({ ...filters, priority: value as TaskFilters["priority"] }))} options={[{ value: "", label: "Priority" }, { value: "high", label: "High" }, { value: "medium", label: "Medium" }, { value: "low", label: "Low" }]} />
           <FilterSelect id="tags" label="Tags" value={filters.tag} open={openMenu === "tags"} onToggle={() => toggleMenu("tags")} onChange={selectValue((value) => onChange({ ...filters, tag: value }))} options={[{ value: "", label: "Tags" }, ...tags.map((tag) => ({ value: tag.title, label: tag.title }))]} />

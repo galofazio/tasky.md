@@ -34,7 +34,7 @@
 .content-column[data-view="week"] > .week-grid,
 .content-column[data-view="browse"] > .browse-tasks-view,
 .assistant-view.is-active {
-  animation: view-enter var(--motion-slow) var(--ease-out-quart) both;
+  animation: view-enter var(--motion-slow) var(--ease-out-quart) backwards;
 }
 
 .filter-presence {

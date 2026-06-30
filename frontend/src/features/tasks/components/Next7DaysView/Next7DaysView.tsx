@@ -3,11 +3,12 @@ import type { InlineTaskDraft, Task, WeekResponse } from "../../types/task.types
 import type { InlineCreateTag } from "../InlineCreateForm/inlineCreate";
 import { DayColumn } from "./DayColumn/DayColumn";
 import { OverdueColumn } from "./OverdueColumn/OverdueColumn";
-import { groupDaysIntoColumns } from "./weekLayout";
+import { layoutDaysIntoColumns, type WeekLayoutMode } from "./weekLayout";
 import "./Next7DaysView.css";
 
 type Next7DaysViewProps = {
   data: WeekResponse | null;
+  layout: WeekLayoutMode;
   completedTasksByDate: Record<string, Task[]>;
   tags: InlineCreateTag[];
   selectedTaskId?: string;
@@ -23,6 +24,7 @@ type Next7DaysViewProps = {
 
 export function Next7DaysView({
   data,
+  layout,
   completedTasksByDate,
   tags,
   selectedTaskId,
@@ -120,8 +122,8 @@ export function Next7DaysView({
       return shellHeight + taskListHeight + completedHeight;
     };
 
-    return groupDaysIntoColumns(upcomingDays, flowHeight, estimateDayHeight);
-  }, [completedTasksByDate, data?.days, flowHeight]);
+    return layoutDaysIntoColumns(upcomingDays, layout, flowHeight, estimateDayHeight);
+  }, [completedTasksByDate, data?.days, flowHeight, layout]);
 
   if (!data) {
     return <div className="panel empty-state">Loading weekly tasks...</div>;

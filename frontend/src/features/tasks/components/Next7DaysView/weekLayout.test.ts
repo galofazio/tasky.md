@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupDaysIntoColumns } from "./weekLayout";
+import { groupDaysIntoColumns, layoutDaysIntoColumns } from "./weekLayout";
 
 describe("groupDaysIntoColumns", () => {
   const days = [1, 2, 3, 4, 5, 6];
@@ -30,6 +30,23 @@ describe("groupDaysIntoColumns", () => {
 
   it("keeps two boxes together instead of leaving an avoidable remainder", () => {
     expect(groupDaysIntoColumns([1, 2, 3, 4], 332, () => 100)).toEqual([
+      [1, 2],
+      [3, 4]
+    ]);
+  });
+});
+
+describe("layoutDaysIntoColumns", () => {
+  it("places each day in its own column in column mode", () => {
+    expect(layoutDaysIntoColumns([1, 2, 3], "column", 332, () => 100)).toEqual([
+      [1],
+      [2],
+      [3]
+    ]);
+  });
+
+  it("keeps the adaptive grouping in grid mode", () => {
+    expect(layoutDaysIntoColumns([1, 2, 3, 4], "grid", 332, () => 100)).toEqual([
       [1, 2],
       [3, 4]
     ]);

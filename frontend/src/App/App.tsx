@@ -11,6 +11,7 @@ import "./App.css";
 
 export default function App() {
   const [activeView, setActiveView] = useState<"week" | "calendar" | "browse" | "assistant">("week");
+  const [weekLayout, setWeekLayout] = useState<"grid" | "column">("grid");
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<TaskFilters>({ status: "", priority: "", tag: "" });
@@ -120,9 +121,12 @@ export default function App() {
             showAdvanced={activeView === "browse"}
             browseQuery={tasks.browser.query}
             groupBy={tasks.browser.groupBy}
+            showWeekLayout={activeView === "week"}
+            weekLayout={weekLayout}
             onToggleAdvanced={() => setAdvancedFiltersOpen((current) => !current)}
             onUpdateBrowseQuery={tasks.browser.updateQuery}
             onGroupByChange={tasks.browser.setGroupBy}
+            onWeekLayoutChange={setWeekLayout}
             onChange={handleFiltersChange}
           />
         </div>
@@ -137,6 +141,7 @@ export default function App() {
           {!loading && activeView === "week" ? (
             <Next7DaysView
               data={filteredWeekData}
+              layout={weekLayout}
               completedTasksByDate={filteredWeekCompletedByDate}
               tags={settings.settings.tags}
               selectedTaskId={tasks.selectedTask?.id}

@@ -1,3 +1,5 @@
+export type WeekLayoutMode = "grid" | "column";
+
 export function groupDaysIntoColumns<T>(
   days: T[],
   availableHeight: number,
@@ -30,4 +32,18 @@ export function groupDaysIntoColumns<T>(
   }
 
   return columns;
+}
+
+export function layoutDaysIntoColumns<T>(
+  days: T[],
+  mode: WeekLayoutMode,
+  availableHeight: number,
+  estimateHeight: (day: T) => number,
+  gap = 16
+): T[][] {
+  if (mode === "column") {
+    return days.map((day) => [day]);
+  }
+
+  return groupDaysIntoColumns(days, availableHeight, estimateHeight, gap);
 }

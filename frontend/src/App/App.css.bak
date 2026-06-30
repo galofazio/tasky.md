@@ -38,16 +38,16 @@
 }
 
 .filter-presence {
-  max-height: 96px;
+  max-height: 72px;
   opacity: 1;
   overflow: visible;
-  transition: max-height 300ms var(--ease-standard), opacity 220ms ease;
+  transition: max-height 420ms var(--ease-standard), opacity 300ms ease;
 }
 
 .filter-presence > * { min-height: 0; }
 .filter-presence[data-presence="entering"],
 .filter-presence[data-presence="exiting"] { max-height: 0; opacity: 0; overflow: hidden; }
-.filter-presence[data-presence="exiting"] { pointer-events: none; }
+.filter-presence[data-presence="exiting"] { pointer-events: none; transition-duration: 300ms, 220ms; }
 
 .modal-presence[data-presence="exiting"] { pointer-events: none; }
 .modal-presence[data-presence="entering"] .modal-backdrop,

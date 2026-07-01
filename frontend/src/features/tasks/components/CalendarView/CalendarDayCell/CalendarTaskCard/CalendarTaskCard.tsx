@@ -108,6 +108,7 @@ export function CalendarTaskCard({
     <div
       className={`task-compact-item ${selected ? "selected-task" : ""} ${isDragging ? "dragging-task" : ""} ${isDragOver ? "drop-target-active" : ""} ${dropPosition === "before" ? "drop-before" : ""} ${dropPosition === "after" ? "drop-after" : ""}`}
       data-task-open-target="true"
+      data-task-id={task.id}
       style={{ "--task-accent": tagColor || priorityAccent } as CSSProperties}
       onClick={(event) => onClick(task, new DOMRect(event.clientX, event.clientY, 0, 0))}
       onKeyDown={handleKeyDown}

@@ -1,0 +1,66 @@
+.task-context-menu {
+  position: fixed;
+  z-index: 1000;
+  width: 172px;
+  padding: 6px;
+  border: 1px solid var(--border-1);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-1) 94%, var(--background-3));
+  box-shadow: var(--shadow-1);
+  backdrop-filter: blur(16px);
+  animation: task-context-menu-in var(--motion-fast) var(--ease-out-quart) both;
+}
+
+.task-context-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--main-text-1);
+  background: transparent;
+  text-align: left;
+}
+
+.task-context-menu button:hover,
+.task-context-menu button:focus-visible {
+  background: var(--surface-hover);
+}
+
+.task-context-menu button:disabled {
+  cursor: default;
+  opacity: 0.42;
+}
+
+.task-context-menu button:disabled:hover {
+  background: transparent;
+}
+
+.task-context-menu button > span {
+  width: 10px;
+  color: var(--main-text-2);
+  font-size: 1.15em;
+  line-height: 1;
+}
+
+.task-context-menu-separator {
+  height: 1px;
+  margin: 5px 4px;
+  background: var(--border-1);
+}
+
+.task-context-menu .task-context-menu-delete {
+  color: var(--danger-1);
+}
+
+.task-context-menu .task-context-menu-delete:hover,
+.task-context-menu .task-context-menu-delete:focus-visible {
+  background: color-mix(in srgb, var(--danger-1) 10%, transparent);
+}
+
+@keyframes task-context-menu-in {
+  from { opacity: 0; transform: translateY(-3px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

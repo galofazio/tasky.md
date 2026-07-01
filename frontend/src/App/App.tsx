@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { AssistantPanel } from "../features/assistant";
 import { SettingsModal, useSettingsWorkspace } from "../features/settings";
 import { BrowseTasksView, CalendarView, Next7DaysView, TaskModal, useTaskWorkspace, type Task } from "../features/tasks";
@@ -7,6 +7,7 @@ import { usePresence } from "../shared/hooks/usePresence";
 import { TaskFilterBar, type TaskFilters } from "../shared/ui/TaskFilterBar/TaskFilterBar";
 import { ToastViewport } from "../shared/ui/Toast/ToastViewport";
 import { useToasts } from "../shared/ui/Toast/useToasts";
+import { TaskContextMenu } from "../features/tasks/components/TaskContextMenu/TaskContextMenu";
 import "./App.css";
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<TaskFilters>({ status: "", priority: "", tag: "" });
+  const [taskContextMenu, setTaskContextMenu] = useState<{ task: Task; x: number; y: number } | null>(null);
   const toast = useToasts();
   const tasks = useTaskWorkspace(toast.notify);
   const settings = useSettingsWorkspace(toast.notify);
@@ -88,6 +90,31 @@ export default function App() {
     Object.entries(tasks.monthPendingByDate).map(([date, dateTasks]) => [date, sortTasks(dateTasks.filter(matchesFilters))])
   ), [tasks.monthPendingByDate, filters, tasks.browser.query.sort, tasks.browser.query.direction, tasks.browser.groupBy, settings.settings.tags]);
 
+  const tasksById = useMemo(() => {
+    const allTasks = [
+      ...(tasks.weekData?.overdue ?? []),
+      ...(tasks.weekData?.days.flatMap((day) => day.tasks) ?? []),
+      ...Object.values(tasks.weekCompletedByDate).flat(),
+      ...Object.values(tasks.monthPendingByDate).flat(),
+      ...(tasks.browser.data?.tasks ?? [])
+    ];
+    return new Map(allTasks.map((task) => [task.id, task]));
+  }, [tasks.weekData, tasks.weekCompletedByDate, tasks.monthPendingByDate, tasks.browser.data]);
+
+  const closeTaskContextMenu = useCallback(() => setTaskContextMenu(null), []);
+
+  function handleTaskContextMenu(event: MouseEvent<HTMLElement>) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+
+    const taskElement = target.closest<HTMLElement>("[data-task-id]");
+    const task = taskElement?.dataset.taskId ? tasksById.get(taskElement.dataset.taskId) : undefined;
+    if (!task) return;
+
+    event.preventDefault();
+    setTaskContextMenu({ task, x: event.clientX, y: event.clientY });
+  }
+
   function handleFiltersChange(nextFilters: TaskFilters) {
     setFilters(nextFilters);
     tasks.browser.updateQuery({
@@ -133,7 +160,7 @@ export default function App() {
       ) : null}
 
       <main className={`main-layout main-layout-${activeView}`}>
-        <section className="content-column" data-view={activeView}>
+        <section className="content-column" data-view={activeView} onContextMenu={handleTaskContextMenu}>
           {loading && activeView !== "assistant" ? (
             <div className="panel empty-state">Loading...</div>
           ) : null}
@@ -235,6 +262,16 @@ export default function App() {
         </div>
       ) : null}
       <ToastViewport toasts={toast.toasts} onDismiss={toast.dismissToast} />
+      {taskContextMenu ? (
+        <TaskContextMenu
+          task={taskContextMenu.task}
+          x={taskContextMenu.x}
+          y={taskContextMenu.y}
+          onMove={(task, date) => void tasks.handleMoveTaskToDate(task, date)}
+          onDelete={(task) => void tasks.handleDeleteTask(task)}
+          onClose={closeTaskContextMenu}
+        />
+      ) : null}
     </div>
   );
 }

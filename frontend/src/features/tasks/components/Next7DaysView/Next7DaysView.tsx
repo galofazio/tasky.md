@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Task, WeekResponse } from "../../types/task.types";
+import type { InlineTaskDraft, Task, WeekResponse } from "../../types/task.types";
+import type { InlineCreateTag } from "../InlineCreateForm/inlineCreate";
 import { DayColumn } from "./DayColumn/DayColumn";
 import { OverdueColumn } from "./OverdueColumn/OverdueColumn";
+import { layoutDaysIntoColumns, type WeekLayoutMode } from "./weekLayout";
 import "./Next7DaysView.css";
 
 type Next7DaysViewProps = {
   data: WeekResponse | null;
+  layout: WeekLayoutMode;
   completedTasksByDate: Record<string, Task[]>;
+  tags: InlineCreateTag[];
   selectedTaskId?: string;
   getTagColor: (tag?: string) => string | undefined;
   onSelectTask: (task: Task, anchorRect: DOMRect) => void;
@@ -15,12 +19,14 @@ type Next7DaysViewProps = {
   inlineCreateDate: string | null;
   onCreateForDate: (date: string) => void;
   onCancelInlineCreate: () => void;
-  onSubmitInlineCreate: (date: string, title: string) => void;
+  onSubmitInlineCreate: (date: string, draft: InlineTaskDraft) => void;
 };
 
 export function Next7DaysView({
   data,
+  layout,
   completedTasksByDate,
+  tags,
   selectedTaskId,
   getTagColor,
   onSelectTask,
@@ -98,16 +104,9 @@ export function Next7DaysView({
     draggedTaskRef.current = null;
   }
 
-  if (!data) {
-    return <div className="panel empty-state">Loading weekly tasks...</div>;
-  }
-
-  const [today, ...upcomingDays] = data.days;
+  const today = data?.days[0];
   const upcomingDayColumns = useMemo(() => {
-    const columns: Array<typeof upcomingDays> = [];
-    let currentColumn: typeof upcomingDays = [];
-    let currentHeight = 0;
-    const columnGap = 16;
+    const upcomingDays = data?.days.slice(1) ?? [];
     const estimateDayHeight = (day: WeekResponse["days"][number]) => {
       const pendingCount = day.tasks.length;
       const completedCount = completedTasksByDate[day.date]?.length ?? 0;
@@ -123,28 +122,12 @@ export function Next7DaysView({
       return shellHeight + taskListHeight + completedHeight;
     };
 
-    for (const day of upcomingDays) {
-      const dayHeight = estimateDayHeight(day);
-      const nextHeight = currentHeight + (currentColumn.length ? columnGap : 0) + dayHeight;
-      const wouldExceedMaxCount = currentColumn.length >= 3;
-      const wouldExceedHeight = currentColumn.length > 0 && nextHeight > flowHeight;
+    return layoutDaysIntoColumns(upcomingDays, layout, flowHeight, estimateDayHeight);
+  }, [completedTasksByDate, data?.days, flowHeight, layout]);
 
-      if (wouldExceedMaxCount || wouldExceedHeight) {
-        columns.push(currentColumn);
-        currentColumn = [];
-        currentHeight = 0;
-      }
-
-      currentColumn.push(day);
-      currentHeight += (currentColumn.length > 1 ? columnGap : 0) + dayHeight;
-    }
-
-    if (currentColumn.length) {
-      columns.push(currentColumn);
-    }
-
-    return columns;
-  }, [completedTasksByDate, flowHeight, upcomingDays]);
+  if (!data) {
+    return <div className="panel empty-state">Loading weekly tasks...</div>;
+  }
 
   const renderDay = (day: WeekResponse["days"][number], index: number) => (
     <DayColumn
@@ -157,6 +140,7 @@ export function Next7DaysView({
       inlineCreateDate={inlineCreateDate}
       inlineCreateRef={inlineCreateRef}
       draftTitle={draftTitle}
+      tags={tags}
       getTagColor={getTagColor}
       onSelectTask={onSelectTask}
       onToggleTask={onToggleTask}

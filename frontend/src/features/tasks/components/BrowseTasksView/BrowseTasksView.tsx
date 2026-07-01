@@ -127,6 +127,7 @@ export function BrowseTasksView({
         onClick={(event) => onSelectTask(task, new DOMRect(event.clientX, event.clientY, 0, 0))}
         onKeyDown={(event) => handleRowKeyDown(event, task, onSelectTask)}
         data-task-open-target="true"
+        data-task-id={task.id}
       >
         <span className="browse-task-flap" aria-hidden="true" />
         <StatusCheckbox status={task.status} onCycleStatus={() => onToggleTask(task)} label={`Change ${task.title} status to ${getNextStatusLabel(task)}`} />

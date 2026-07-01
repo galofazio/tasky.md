@@ -27,6 +27,7 @@ describe("settings service", () => {
 
     thenFileContainsVaultPath(whenFileContentIsRead);
     thenFileContainsColorMode(whenFileContentIsRead, "colorMode: dark");
+    thenFileContainsAccentColor(whenFileContentIsRead, "accentColor: #2F8F69");
   });
 
   it("reads settings from markdown content", async () => {
@@ -37,6 +38,7 @@ describe("settings service", () => {
     const whenSettingsAreRead = await whenGettingSettings(givenService.getSettings);
 
     thenSettingsHaveExpectedMode(whenSettingsAreRead.colorMode, "dark");
+    thenSettingsHaveExpectedAccent(whenSettingsAreRead.accentColor, "#2F8F69");
   });
 
   it("updates settings and writes vault settings file", async () => {
@@ -51,6 +53,7 @@ describe("settings service", () => {
     const whenVaultSettingsContentIsRead = await whenReadingFile(path.join(givenVaultPath, "settings.md"));
 
     thenFileContainsColorMode(whenVaultSettingsContentIsRead, "colorMode: light");
+    thenFileContainsAccentColor(whenVaultSettingsContentIsRead, "accentColor: #8844CC");
   });
 
   it("creates required vault files when changing to a new local vault path", async () => {
@@ -81,6 +84,7 @@ function givenUpdatedSettings(vaultPath: string) {
   return {
     vaultPath,
     colorMode: "light" as const,
+    accentColor: "#8844CC",
     assistant: { provider: "openai" as const, model: "gpt-4o-mini", apiKey: "test-key" },
     tags: [{ title: "work", hex: "#B8D8BA" }]
   };
@@ -94,7 +98,7 @@ async function whenEnsuringDefaultSettings(ensureDefaultSettings: () => Promise<
   await ensureDefaultSettings();
 }
 
-async function whenGettingSettings(getSettings: () => Promise<{ colorMode: string }>) {
+async function whenGettingSettings(getSettings: () => Promise<{ colorMode: string; accentColor: string }>) {
   return getSettings();
 }
 
@@ -132,6 +136,14 @@ function thenSettingsHaveExpectedMode(actualMode: string, expectedMode: string):
   expect(actualMode).toBe(expectedMode);
 }
 
+function thenSettingsHaveExpectedAccent(actualAccent: string, expectedAccent: string): void {
+  expect(actualAccent).toBe(expectedAccent);
+}
+
 function thenFileContainsColorMode(content: string, expectedToken: string): void {
+  expect(content).toContain(expectedToken);
+}
+
+function thenFileContainsAccentColor(content: string, expectedToken: string): void {
   expect(content).toContain(expectedToken);
 }

@@ -1,0 +1,32 @@
+.header-month-navigator {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-month-navigator h2 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+  animation: month-label-in var(--motion-medium) var(--ease-out-quart) both;
+}
+
+.header-month-navigator .secondary-button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: var(--surface-3);
+}
+
+.header-month-navigator .secondary-button:active { transform: scale(0.88); }
+
+@keyframes month-label-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 720px) {
+  .header-month-navigator {
+    justify-content: center;
+  }
+}

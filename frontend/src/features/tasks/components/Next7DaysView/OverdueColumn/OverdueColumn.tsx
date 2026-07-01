@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState, type DragEvent } from "react";
 import type { Task } from "../../../types/task.types";
 import { TaskCard } from "../TaskCard/TaskCard";
+import { useResizeAnimation } from "../../../../../shared/hooks/useResizeAnimation";
 
 type OverdueColumnProps = {
   tasks: Task[];
@@ -25,6 +26,7 @@ function OverdueColumnComponent({
 }: OverdueColumnProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const dragDepthRef = useRef(0);
+  const resizeRef = useResizeAnimation<HTMLElement>(300);
 
   useEffect(() => {
     const resetDragState = () => {
@@ -67,6 +69,7 @@ function OverdueColumnComponent({
 
   return (
     <article
+      ref={resizeRef}
       className={`day-column ${isDragOver ? "drop-target-active" : ""}`}
       onDragOver={handleDragOver}
       onDragEnter={handleDragEnter}

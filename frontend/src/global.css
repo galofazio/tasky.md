@@ -33,6 +33,11 @@
   --calendar-tile-border: rgba(62, 54, 43, 0.12);
   --header-bg: rgba(226, 219, 207, 0.92);
   --surface-hover: rgba(250, 246, 239, 0.86);
+  --motion-fast: 150ms;
+  --motion-medium: 220ms;
+  --motion-slow: 300ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 :root[data-theme="dark"] {
@@ -92,6 +97,13 @@ body {
     radial-gradient(circle at 85% 100%, color-mix(in srgb, var(--accent-1) 4%, transparent) 0%, transparent 35%),
     linear-gradient(135deg, var(--background-2) 0%, var(--background-1) 100%);
   background-attachment: fixed;
+  transition: color var(--motion-slow) var(--ease-standard), background var(--motion-slow) var(--ease-standard);
+}
+
+body *, body *::before, body *::after {
+  transition-property: background-color, border-color, color, box-shadow;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--ease-standard);
 }
 
 button,
@@ -151,6 +163,7 @@ button {
   width: 16px;
   height: 16px;
   flex: 0 0 16px;
+  transition: transform var(--motion-medium) var(--ease-out-quart);
 }
 
 .priority-icon::before,
@@ -162,6 +175,16 @@ button {
   height: 2px;
   border-radius: 999px;
   background: var(--priority-color);
+  transition: transform var(--motion-medium) var(--ease-out-quart), background-color var(--motion-fast) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
 }
 
 .priority-icon::before {

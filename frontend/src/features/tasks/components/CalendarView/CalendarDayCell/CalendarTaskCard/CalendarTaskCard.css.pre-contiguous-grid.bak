@@ -1,0 +1,74 @@
+.task-compact-item {
+  width: 100%;
+  border: 1px solid var(--task-accent, var(--border-1));
+  background: color-mix(in srgb, var(--task-accent, var(--main-text-2)) 10%, transparent);
+  border-radius: 8px;
+  text-align: left;
+  padding: 4px 8px 4px 11px;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+}
+
+.task-compact-item:hover {
+  background: color-mix(in srgb, var(--task-accent, var(--main-text-2)) 38%, transparent);
+}
+
+.task-compact-item.selected-task {
+  background: color-mix(in srgb, var(--nav-accent-bright) 14%, var(--task-accent, var(--main-text-2)) 10%);
+  border-color: color-mix(in srgb, var(--nav-accent-bright) 40%, var(--task-accent, var(--border-1)));
+}
+
+.task-compact-item.drop-before::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: -5px;
+  border-top: 2px solid var(--nav-accent-bright);
+  pointer-events: none;
+}
+
+.task-compact-item.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: -5px;
+  border-top: 2px solid var(--nav-accent-bright);
+  pointer-events: none;
+}
+
+.task-compact-title {
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-all;
+  color: var(--main-text-1);
+}
+
+.task-compact-time {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  color: var(--main-text-2);
+}
+
+.task-compact-priority {
+  flex: 0 0 auto;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  color: var(--main-text-2);
+}
+
+.task-compact-priority.priority-high {
+  color: var(--danger-1);
+}
+
+.task-compact-item.dragging-task {
+  opacity: 0.42;
+  filter: saturate(0.35);
+}

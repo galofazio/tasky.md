@@ -1,0 +1,70 @@
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.modal-card {
+  width: min(720px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  background: color-mix(in srgb, var(--background-3) 96%, transparent);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: var(--shadow-1);
+  backdrop-filter: blur(18px);
+}
+
+.modal-header,
+.modal-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-header {
+  margin-bottom: 14px;
+}
+
+.modal-header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--main-text-1);
+}
+
+.modal-title-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--nav-accent-bright);
+}
+
+.modal-title-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.modal-header button {
+  border: 0;
+  background: transparent;
+  color: var(--main-text-1);
+  font-size: 1.5rem;
+  line-height: 1;
+  padding: 0;
+}
+
+.modal-header button:focus,
+.modal-header button:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

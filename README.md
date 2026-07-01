@@ -113,6 +113,7 @@ npm run build
 - [API and Swagger](_docs/api.md)
 - [Docker workflow](_docs/docker.md)
 - [Development guide](_docs/development.md)
+- [Interface behavior](_docs/interface.md)
 - [Vault data format](_docs/vault-format.md)
 - [Assistant design](_docs/assistant.md)
 

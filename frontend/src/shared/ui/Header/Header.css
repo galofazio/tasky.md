@@ -70,6 +70,9 @@
   height: 2px;
   border-radius: 2px 2px 0 0;
   background: transparent;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform var(--motion-medium) var(--ease-out-quart), background-color var(--motion-fast) ease;
 }
 
 .header-navigation button.active {
@@ -79,6 +82,7 @@
 .header-navigation button.active::after {
   background: var(--nav-accent-bright);
   box-shadow: 0 0 10px color-mix(in srgb, var(--nav-accent-bright) 45%, transparent);
+  transform: scaleX(1);
 }
 
 .header-context {
@@ -146,7 +150,11 @@
 .header-settings-icon {
   font-size: 1.25rem;
   line-height: 1;
+  transition: transform var(--motion-medium) var(--ease-out-quart);
 }
+
+.header-settings-button:hover .header-settings-icon,
+.header-settings-button.active .header-settings-icon { transform: rotate(45deg); }
 
 @media (max-width: 900px) {
   .header {

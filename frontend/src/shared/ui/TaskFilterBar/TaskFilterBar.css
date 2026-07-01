@@ -1,4 +1,6 @@
 .task-filter-bar {
+  position: relative;
+  z-index: 19;
   display: flex;
   align-items: center;
   padding: 16px 16px 0;
@@ -31,8 +33,23 @@
 }
 
 .task-filter-extra-controls {
-  flex: 1 1 auto;
+  flex: 1 1 520px;
   justify-content: flex-start;
+  max-width: 100%;
+  opacity: 1;
+  transform: translateX(0);
+  overflow: visible;
+  transition: flex-basis 300ms var(--ease-standard), max-width 300ms var(--ease-standard), opacity 220ms ease, transform 300ms var(--ease-out-quart);
+}
+
+.task-filter-extra-controls[data-presence="entering"],
+.task-filter-extra-controls[data-presence="exiting"] {
+  flex-basis: 0;
+  max-width: 0;
+  opacity: 0;
+  transform: translateX(8px);
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .task-filter-extra-controls > .task-filter-search-shell {
@@ -96,7 +113,10 @@
   border-right: 1px solid currentColor;
   border-bottom: 1px solid currentColor;
   transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--motion-medium) var(--ease-out-quart);
 }
+
+[aria-expanded="true"] > .task-filter-select-chevron { transform: translateY(2px) rotate(225deg); }
 
 .task-filter-select-menu {
   position: absolute;
@@ -115,7 +135,14 @@
   border-radius: 8px;
   background: var(--background-3);
   box-shadow: var(--shadow-1);
+  transform-origin: top left;
+  transition: opacity 180ms ease, transform 180ms var(--ease-standard);
 }
+
+.task-filter-select-menu[data-presence="entering"],
+.task-filter-select-menu[data-presence="exiting"],
+.task-filter-calendar-menu[data-presence="entering"],
+.task-filter-calendar-menu[data-presence="exiting"] { opacity: 0; transform: translateY(-5px) scaleY(0.96); pointer-events: none; }
 
 .task-filter-select-menu button {
   width: 100%;
@@ -174,6 +201,10 @@
   min-width: 132px;
 }
 
+.task-filter-date-select:has(.task-filter-date-button[aria-expanded="true"]) {
+  z-index: 210;
+}
+
 .task-filter-date-button {
   height: 34px;
   width: 100%;
@@ -201,7 +232,7 @@
 
 .task-filter-calendar-menu {
   position: absolute;
-  z-index: 50;
+  z-index: 220;
   top: calc(100% + 6px);
   left: 0;
   width: 250px;
@@ -212,6 +243,8 @@
   border-radius: 8px;
   background: var(--background-3);
   box-shadow: var(--shadow-1);
+  transform-origin: top left;
+  transition: opacity 180ms ease, transform 180ms var(--ease-standard);
 }
 
 .task-filter-calendar-nav {
@@ -327,9 +360,11 @@
 
 @media (max-width: 720px) {
   .task-filter-bar { padding: 16px 16px 0; }
-  .task-filter-controls { gap: 6px; overflow-x: auto; overflow-y: visible; padding-bottom: 2px; }
-  .task-filter-main-group,
-  .task-filter-extra-controls { flex: 0 0 auto; gap: 6px; }
+  .task-filter-controls { justify-content: flex-start; gap: 6px; overflow-x: auto; overflow-y: visible; padding-bottom: 2px; }
+  .task-filter-main-group { flex: 0 0 auto; gap: 6px; }
+  .task-filter-extra-controls { flex: 0 0 470px; width: 470px; gap: 6px; }
+  .task-filter-extra-controls[data-presence="entering"],
+  .task-filter-extra-controls[data-presence="exiting"] { flex-basis: 0; width: 0; }
   .task-filter-select-button { min-width: 92px; }
   .task-filter-search { width: 130px; }
 }

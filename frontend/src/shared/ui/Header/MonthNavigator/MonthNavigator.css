@@ -1,20 +1,52 @@
 .header-month-navigator {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 
 .header-month-navigator h2 {
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.25;
+  min-width: 132px;
+  color: var(--main-text-1);
+  font-size: 1.03rem;
+  line-height: 1.2;
+  font-weight: 400;
+  text-align: center;
+  animation: month-label-in var(--motion-medium) var(--ease-out-quart) both;
 }
 
-.header-month-navigator .secondary-button {
-  width: 30px;
-  height: 30px;
+.header-month-button {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 7px;
   padding: 0;
+  background: transparent;
+  color: var(--main-text-1);
+}
+
+.header-month-button:hover {
   background: var(--surface-3);
+}
+
+.header-month-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.header-month-button:active { transform: scale(0.88); }
+
+@keyframes month-label-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (max-width: 720px) {

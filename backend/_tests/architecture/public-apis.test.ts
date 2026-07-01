@@ -25,6 +25,7 @@ function givenBarrelSampleValues(): {
     settings: {
       vaultPath: "vault",
       colorMode: "light",
+      accentColor: "#8844CC",
       assistant: { provider: "lmstudio", model: "qwen3-coder-30b", apiKey: "lm-studio" },
       tags: []
     },

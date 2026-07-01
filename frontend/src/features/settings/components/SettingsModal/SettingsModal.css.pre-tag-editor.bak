@@ -1,0 +1,362 @@
+.modal-card:has(.settings-form) {
+  width: min(860px, calc(100vw - 24px));
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--background-3) 94%, transparent);
+}
+
+.settings-form {
+  display: grid;
+  gap: 14px;
+}
+
+.settings-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.82fr);
+  gap: 12px;
+}
+
+.settings-column {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 59px 59px 59px auto;
+  align-content: start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-hover) 32%, transparent);
+}
+
+.settings-section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+
+.settings-section-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--nav-accent-bright) 36%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--nav-accent-bright) 10%, transparent);
+  color: var(--nav-accent-bright);
+}
+
+.settings-section-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.settings-section-icon path,
+.modal-title-icon path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.settings-section-kicker {
+  display: block;
+  color: var(--main-text-2);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.settings-column h3 {
+  margin: 0;
+  color: var(--main-text-1);
+  font-size: 1.02rem;
+  line-height: 1.2;
+  font-weight: 650;
+}
+
+.settings-field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.settings-label {
+  color: var(--main-text-2);
+  font-size: 0.76rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.settings-accent-palette {
+  height: 38px;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-accent-palette button {
+  position: relative;
+  width: 100%;
+  height: 28px;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--accent-option) 36%, var(--input-border));
+  border-radius: 8px;
+  background: var(--accent-option);
+  transition: transform var(--motion-fast) var(--ease-out-quart), border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+}
+
+.settings-accent-palette button:hover {
+  transform: translateY(-1px);
+}
+
+.settings-accent-palette button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background-3), 0 0 0 3px var(--main-text-1);
+}
+
+.settings-accent-palette button.active {
+  border-color: var(--main-text-1);
+  box-shadow: 0 0 0 2px var(--background-3), 0 0 0 3px var(--accent-option);
+}
+
+.settings-form input,
+.settings-form textarea,
+.settings-form select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--background-3) 72%, transparent);
+  color: var(--main-text-1);
+  font: inherit;
+  font-size: 0.92rem;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.settings-form input,
+.settings-form select {
+  height: 38px;
+  min-height: 38px;
+  padding: 8px 11px;
+}
+
+.settings-form textarea {
+  min-height: 154px;
+  resize: vertical;
+  padding: 10px 11px;
+  line-height: 1.45;
+}
+
+.settings-form input:hover,
+.settings-form textarea:hover,
+.settings-form select:hover {
+  background-color: var(--surface-3);
+}
+
+.settings-form input:focus,
+.settings-form input:focus-visible,
+.settings-form textarea:focus,
+.settings-form textarea:focus-visible,
+.settings-form select:focus,
+.settings-form select:focus-visible,
+.settings-select-button:focus,
+.settings-select-button:focus-visible,
+.settings-mode-toggle button:focus,
+.settings-mode-toggle button:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.settings-form input:focus,
+.settings-form textarea:focus,
+.settings-form select:focus {
+  border-color: var(--accent-border);
+}
+
+.settings-form select {
+  appearance: none;
+  padding-right: 34px;
+  border-color: var(--input-border);
+  color: var(--main-text-1);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--main-text-2) 50%),
+    linear-gradient(135deg, var(--main-text-2) 50%, transparent 50%);
+  background-position:
+    calc(100% - 17px) 50%,
+    calc(100% - 12px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.settings-form select option {
+  color: var(--main-text-1);
+  background: var(--background-3);
+}
+
+.settings-select {
+  position: relative;
+  min-width: 0;
+}
+
+.settings-select-button {
+  width: 100%;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
+  padding: 0 11px;
+  background: var(--surface-1);
+  color: var(--main-text-1);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  overflow: hidden;
+}
+
+.settings-select-button:hover {
+  background: var(--surface-3);
+}
+
+.settings-select-button span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-select-chevron {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  color: var(--main-text-2);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--motion-medium) var(--ease-out-quart);
+}
+
+.settings-select-button[aria-expanded="true"] .settings-select-chevron { transform: translateY(2px) rotate(225deg); }
+
+.settings-select-menu {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: 260px;
+  max-height: 280px;
+  overflow: auto;
+  display: grid;
+  gap: 3px;
+  padding: 6px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--background-3);
+  box-shadow: var(--shadow-1);
+  transform-origin: top;
+  transition: opacity 180ms ease, transform 180ms var(--ease-standard);
+}
+
+.settings-select-menu[data-presence="entering"],
+.settings-select-menu[data-presence="exiting"] {
+  opacity: 0;
+  transform: translateY(-5px) scaleY(0.96);
+  pointer-events: none;
+}
+
+.settings-select-menu button {
+  width: 100%;
+  min-height: 32px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 5px 9px;
+  background: transparent;
+  color: var(--main-text-2);
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.settings-select-menu button:hover,
+.settings-select-menu button.active {
+  border-color: var(--panel-border);
+  background: var(--surface-1);
+  color: var(--main-text-1);
+}
+
+.settings-mode-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  height: 38px;
+  padding: 3px;
+  border: 1px solid var(--input-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--background-3) 58%, transparent);
+}
+
+.settings-mode-toggle button {
+  min-height: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--main-text-2);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: color var(--motion-medium) ease, background-color var(--motion-medium) ease, transform var(--motion-fast) var(--ease-out-quart);
+}
+
+.settings-mode-toggle button:active { transform: scale(0.94); }
+
+.settings-mode-toggle button:hover {
+  color: var(--main-text-1);
+  background: var(--surface-3);
+}
+
+.settings-mode-toggle .active {
+  background: color-mix(in srgb, var(--nav-accent-bright) 18%, transparent);
+  color: var(--main-text-1);
+}
+
+.settings-mode-toggle .active:hover {
+  background: color-mix(in srgb, var(--nav-accent-bright) 18%, transparent);
+}
+
+.settings-tags-field {
+  align-self: stretch;
+}
+
+.settings-form .modal-actions {
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
+.settings-form .primary-button {
+  background: var(--nav-accent);
+  border-color: color-mix(in srgb, var(--nav-accent-bright) 40%, transparent);
+  color: var(--accent-text-2);
+}
+
+.settings-form .primary-button:hover:not(:disabled) {
+  background: var(--nav-accent-bright);
+}
+
+@media (max-width: 720px) {
+  .settings-columns {
+    grid-template-columns: 1fr;
+  }
+}

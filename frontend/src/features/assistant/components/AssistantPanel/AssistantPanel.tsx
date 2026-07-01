@@ -1,6 +1,7 @@
 import type { FormEvent, MouseEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { feedbackMessages } from "../../../../shared/feedback/messages";
+import { usePresence } from "../../../../shared/hooks/usePresence";
 import { assistantApi } from "../../api/assistantApi";
 import type { AssistantChatResponse, AssistantChatSummary } from "../../types/assistant.types";
 import "./AssistantPanel.css";
@@ -57,6 +58,7 @@ export function AssistantPanel({ onTasksMutated, onChatDeleted }: AssistantPanel
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const historyMenuRef = useRef<HTMLDivElement | null>(null);
+  const historyPresence = usePresence(historyOpen ? true : null, 200);
 
   useEffect(() => {
     if (!messagesContainerRef.current) {
@@ -259,8 +261,8 @@ export function AssistantPanel({ onTasksMutated, onChatDeleted }: AssistantPanel
             <span className="assistant-title-chevron" aria-hidden="true" />
           </button>
 
-          {historyOpen ? (
-            <div className="assistant-history-menu custom-scrollbar" role="menu">
+          {historyPresence.value ? (
+            <div className="assistant-history-menu custom-scrollbar" data-presence={historyPresence.state} role="menu">
               {loadingChats ? <p className="assistant-history-empty muted">Loading chats...</p> : null}
               {!loadingChats && !chats.length ? <p className="assistant-history-empty muted">No chats yet.</p> : null}
               {chats.map((chat) => (

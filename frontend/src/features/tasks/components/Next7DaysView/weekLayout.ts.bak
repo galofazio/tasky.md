@@ -1,0 +1,52 @@
+export function groupDaysIntoColumns<T>(
+  days: T[],
+  availableHeight: number,
+  estimateHeight: (day: T) => number,
+  gap = 16
+): T[][] {
+  if (days.length <= 3) {
+    return days.length ? [days] : [];
+  }
+
+  const layouts: T[][][] = [];
+
+  function buildLayout(offset: number, columns: T[][]) {
+    const remaining = days.length - offset;
+    if (remaining === 0) {
+      layouts.push(columns);
+      return;
+    }
+
+    for (const size of [3, 2]) {
+      if (size > remaining || remaining - size === 1) {
+        continue;
+      }
+      buildLayout(offset + size, [...columns, days.slice(offset, offset + size)]);
+    }
+  }
+
+  buildLayout(0, []);
+
+  const score = (columns: T[][]) => {
+    const overflows = columns.map((column) => {
+      const contentHeight = column.reduce((height, day) => height + estimateHeight(day), 0);
+      const columnHeight = contentHeight + Math.max(0, column.length - 1) * gap;
+      return Math.max(0, columnHeight - availableHeight);
+    });
+
+    return {
+      overflowingColumns: overflows.filter(Boolean).length,
+      totalOverflow: overflows.reduce((total, overflow) => total + overflow, 0),
+      columnCount: columns.length
+    };
+  };
+
+  return layouts.sort((left, right) => {
+    const leftScore = score(left);
+    const rightScore = score(right);
+
+    return leftScore.overflowingColumns - rightScore.overflowingColumns
+      || leftScore.totalOverflow - rightScore.totalOverflow
+      || leftScore.columnCount - rightScore.columnCount;
+  })[0] ?? [];
+}

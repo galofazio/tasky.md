@@ -3,6 +3,8 @@
   inset: 0;
   z-index: 40;
   pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--motion-medium) ease;
 }
 
 .task-floating-modal {
@@ -18,6 +20,9 @@
   padding: 8px;
   overflow: visible;
   backdrop-filter: blur(18px);
+  transform: translateY(0) scale(1);
+  transform-origin: top left;
+  transition: transform var(--motion-medium) var(--ease-out-quart), background-color var(--motion-slow) ease, border-color var(--motion-slow) ease;
 }
 
 .task-floating-header {
@@ -326,6 +331,19 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
+  max-height: 32px;
+  opacity: 1;
+  overflow: hidden;
+  transform: translateY(0);
+  transition: max-height 200ms var(--ease-standard), opacity 180ms ease, transform 200ms var(--ease-out-quart);
+}
+
+.task-recurrence-weekdays[data-presence="entering"],
+.task-recurrence-weekdays[data-presence="exiting"] {
+  max-height: 0;
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
 }
 
 .task-weekday-chip {
@@ -483,6 +501,8 @@
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(22px);
   z-index: 5;
+  transform-origin: top left;
+  transition: opacity 180ms ease, transform 180ms var(--ease-standard);
 }
 
 .task-schedule-calendar {
@@ -593,7 +613,10 @@
   border-bottom: 1.5px solid currentColor;
   transform: translateY(-2px) rotate(45deg);
   flex: 0 0 auto;
+  transition: transform var(--motion-medium) var(--ease-out-quart);
 }
+
+[aria-expanded="true"] > .task-time-dropdown-chevron { transform: translateY(2px) rotate(225deg); }
 
 .task-time-dropdown-menu {
   position: absolute;
@@ -610,6 +633,8 @@
   border-radius: 8px;
   background: var(--background-3);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+  transform-origin: top;
+  transition: opacity 160ms ease, transform 160ms var(--ease-standard);
 }
 
 .task-time-option {
@@ -637,6 +662,7 @@
 .task-repeat-switch-thumb {
   width: 16px;
   height: 16px;
+  transition: transform var(--motion-medium) var(--ease-out-quart), background-color var(--motion-fast) ease;
 }
 
 .task-repeat-switch.is-on {
@@ -809,6 +835,8 @@
   border-radius: 8px;
   background: var(--background-3);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+  transform-origin: top;
+  transition: opacity 160ms ease, transform 160ms var(--ease-standard);
 }
 
 .task-priority-select {
@@ -846,6 +874,38 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  transition: transform var(--motion-fast) var(--ease-out-quart), background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.task-priority-cycle:active { transform: scale(0.94); }
+
+.task-priority-cycle-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.task-priority-cycle-option.is-entering { animation: priority-cycle-enter 300ms var(--ease-out-quart) both; }
+
+.task-priority-cycle-option.is-exiting {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  animation: priority-cycle-exit 300ms var(--ease-standard) both;
+  pointer-events: none;
+}
+
+@keyframes priority-cycle-enter {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes priority-cycle-exit {
+  from { opacity: 1; transform: translate(0, -50%); }
+  to { opacity: 0; transform: translate(-14px, -50%); }
 }
 
 .task-priority-cycle:hover {
@@ -873,7 +933,31 @@
   border-radius: 8px;
   background: var(--background-3);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+  transform-origin: top right;
+  transition: opacity 160ms ease, transform 160ms var(--ease-standard);
 }
+
+.task-recurrence-editor {
+  overflow: visible;
+  max-height: 180px;
+  transition: max-height 180ms var(--ease-standard), opacity 180ms ease, transform 180ms var(--ease-standard);
+}
+
+.task-schedule-editor[data-presence="entering"],
+.task-schedule-editor[data-presence="exiting"],
+.task-time-dropdown-menu[data-presence="entering"],
+.task-time-dropdown-menu[data-presence="exiting"],
+.task-unit-dropdown-menu[data-presence="entering"],
+.task-unit-dropdown-menu[data-presence="exiting"],
+.task-tag-dropdown-menu[data-presence="entering"],
+.task-tag-dropdown-menu[data-presence="exiting"] {
+  opacity: 0;
+  transform: translateY(-5px) scale(0.97);
+  pointer-events: none;
+}
+
+.task-recurrence-editor[data-presence="entering"],
+.task-recurrence-editor[data-presence="exiting"] { max-height: 0; opacity: 0; transform: translateY(-4px); overflow: hidden; pointer-events: none; }
 
 .task-tag-option {
   border: 1px solid transparent;

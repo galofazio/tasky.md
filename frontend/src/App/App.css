@@ -31,6 +31,39 @@
   min-width: 0;
 }
 
+.content-column[data-view="week"] > .week-grid,
+.content-column[data-view="browse"] > .browse-tasks-view,
+.assistant-view.is-active {
+  animation: view-enter var(--motion-slow) var(--ease-out-quart) backwards;
+}
+
+.filter-presence {
+  max-height: 72px;
+  opacity: 1;
+  overflow: visible;
+  transition: max-height 420ms var(--ease-standard), opacity 300ms ease;
+}
+
+.filter-presence > * { min-height: 0; }
+.filter-presence[data-presence="entering"],
+.filter-presence[data-presence="exiting"] { max-height: 0; opacity: 0; overflow: hidden; }
+.filter-presence[data-presence="exiting"] { pointer-events: none; transition-duration: 300ms, 220ms; }
+
+.modal-presence[data-presence="exiting"] { pointer-events: none; }
+.modal-presence[data-presence="entering"] .modal-backdrop,
+.modal-presence[data-presence="entering"] .task-floating-layer { opacity: 0; }
+.modal-presence[data-presence="exiting"] .modal-backdrop,
+.modal-presence[data-presence="exiting"] .task-floating-layer { opacity: 0; }
+.modal-presence[data-presence="entering"] .modal-card,
+.modal-presence[data-presence="exiting"] .modal-card { transform: translateY(10px) scale(0.98); }
+.modal-presence[data-presence="entering"] .task-floating-modal,
+.modal-presence[data-presence="exiting"] .task-floating-modal { transform: translateY(6px) scale(0.97); }
+
+@keyframes view-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .secondary-button,
 .primary-button {
   border: 1px solid transparent;
@@ -99,4 +132,5 @@
   .main-layout-calendar {
     padding: 16px 16px 0;
   }
+
 }
